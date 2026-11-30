@@ -122,6 +122,19 @@ public static partial class LevelLibrary
     static IEnumerable<BlockDef> Col(string t, float x, float y0, int n, float dy) { for (int i = 0; i < n; i++) yield return B(t, x, y0 + i * dy); }
     static IEnumerable<BlockDef> Cluster(string t, float cx, float cy, int rows, int cols, float s)
     { for (int r = 0; r < rows; r++) for (int c = 0; c < cols; c++) yield return B(t, cx + (c - (cols - 1) / 2f) * s, cy + (r - (rows - 1) / 2f) * s); }
+    // tutorial pieces
+    static IEnumerable<BlockDef> Onb1()
+    {   // front row: bombs and glass from x 190 to 350, two soap rows behind (all inside one bomb's reach)
+        foreach (var x in new[] { 190f, 270f, 350f }) yield return B("bathbomb", x, 520);
+        foreach (var x in new[] { 230f, 310f }) yield return B("glass", x, 520);
+        foreach (var y in new[] { 485f, 450f }) for (int i = 0; i < 5; i++) yield return B("soap", 190 + i * 40, y);
+    }
+    static IEnumerable<BlockDef> Pile(float x, float y)
+    {   // one bath bomb at the front with five props hugging it: any hit clears the pile
+        yield return B("bathbomb", x, y + 10);
+        yield return B("glass", x - 40, y + 10); yield return B("glass", x + 40, y + 10);
+        yield return B("soap", x - 20, y - 28); yield return B("soap", x + 20, y - 28); yield return B("soap", x, y - 62);
+    }
     static BlockDef LZ(float x, float y, string dir) => new BlockDef { type = "laser", x = x, y = y, r = 16, dir = dir };
     static IEnumerable<BlockDef> Plank(float x, float y, float w, float h = 34)
     {
@@ -187,14 +200,14 @@ public static partial class LevelLibrary
     //   Dễ = worst bot run + 2 · Vừa = median + 2 · Khó = median + 1 · Cực khó = median (every shot must count)
     static readonly Dictionary<int, int> MovesTable = new Dictionary<int, int>
     {
-        { 1, 7 }, { 2, 9 }, { 3, 7 }, { 4, 8 }, { 5, 12 }, { 6, 5 }, { 7, 14 }, { 8, 15 }, { 9, 8 }, { 10, 11 },
+        { 1, 3 }, { 2, 4 }, { 3, 4 }, { 4, 5 }, { 5, 4 }, { 6, 5 }, { 7, 14 }, { 8, 15 }, { 9, 8 }, { 10, 11 },
         { 11, 11 }, { 12, 6 }, { 13, 7 }, { 14, 6 }, { 15, 14 }, { 16, 8 }, { 17, 17 }, { 18, 3 }, { 19, 5 }, { 20, 7 },
         { 21, 6 }, { 22, 5 }, { 23, 3 }, { 24, 6 }, { 25, 7 }, { 26, 5 }, { 27, 8 }, { 28, 14 }, { 29, 3 }, { 30, 14 },
     };
     // (3-star par, 2-star par) in shots: ~best bot run / median bot run (clamped to the budget)
     static readonly Dictionary<int, (int, int)> ParTable = new Dictionary<int, (int, int)>
     {
-        { 1, (4, 5) }, { 2, (5, 6) }, { 3, (4, 5) }, { 4, (4, 5) }, { 5, (8, 9) }, { 6, (3, 4) }, { 7, (6, 8) }, { 8, (10, 13) }, { 9, (3, 4) },
+        { 1, (1, 2) }, { 2, (2, 3) }, { 3, (1, 2) }, { 4, (2, 3) }, { 5, (1, 2) }, { 6, (3, 4) }, { 7, (6, 8) }, { 8, (10, 13) }, { 9, (3, 4) },
         { 10, (9, 10) }, { 11, (6, 8) }, { 12, (3, 4) }, { 13, (4, 5) }, { 14, (5, 5) }, { 15, (10, 12) }, { 16, (3, 4) }, { 17, (11, 13) },
         { 18, (2, 2) }, { 19, (3, 4) }, { 20, (6, 7) }, { 21, (3, 4) }, { 22, (3, 4) }, { 23, (2, 2) }, { 24, (4, 5) }, { 25, (6, 7) },
         { 26, (3, 4) }, { 27, (5, 6) }, { 28, (9, 11) }, { 29, (2, 2) }, { 30, (12, 14) },
@@ -218,37 +231,29 @@ public static partial class LevelLibrary
         switch (n)
         {
             // ======== ONBOARDING: one new kind of breakable per level ========
-            case 1:
-                d = L(10, "Kéo vịt ra sau, thả để bắn!", (200, 790, null), (340, 790, null), (270, 690, null));
-                d.blocks.AddRange(PixelArt(ART_STAR, 270, 318, 34)); d.art = "star"; d.blocks.AddRange(Row("soap", 70, 500, 11, 40));
-                d.bumpers.Add(BumperL(500)); d.bumpers.Add(BumperR(500));
+            // Each tutorial level is over in 1-3 shots: one idea, no way to get stuck, a big payoff.
+            case 1:   // ONE shot wins: a wide wall of bath bombs right in front of the duck, anything you hit clears it all
+                d = L(3, "Kéo vịt ra sau, thả để bắn!", (270, 810, null));
+                d.blocks.AddRange(Onb1());
                 break;
-            case 2:
-                d = L(9, "Bắn vịt vào vịt để đẩy đi!", (270, 810, null));
-                foreach (var (bx, by) in new[] { (270f, 650f), (170f, 570f), (370f, 570f) }) d.ducks.Add(new DuckDef(bx, by, "normal", true));
-                d.blocks.AddRange(Cluster("soap", 270, 245, 3, 11, 40)); d.blocks.AddRange(Col("glass", 70, 380, 5, 40)); d.blocks.AddRange(Col("glass", 470, 380, 5, 40));
-                d.blocks.AddRange(Row("glass", 150, 410, 7, 40));
+            case 2:   // aim: two small piles, left and right -> two angled shots
+                d = L(4, "Kéo lệch sang bên để bắn chéo!", (270, 810, null));
+                d.blocks.AddRange(Pile(150, 450)); d.blocks.AddRange(Pile(390, 450));
                 break;
-            case 3:
-                d = L(7, "Bắn bom tắm: nổ cả vùng!", (200, 800, null), (340, 800, null), (270, 710, null));
-                d.blocks.AddRange(Cluster("glass", 270, 230, 3, 11, 40));
-                d.blocks.Add(B("bathbomb", 110, 340)); d.blocks.Add(B("bathbomb", 270, 340)); d.blocks.Add(B("bathbomb", 430, 340));
-                d.blocks.AddRange(Row("soap", 150, 340, 2, 40)); d.blocks.AddRange(Row("soap", 310, 340, 2, 40));
-                d.blocks.AddRange(Cluster("soap", 270, 430, 2, 11, 40)); d.blocks.Add(B("bathbomb", 190, 520)); d.blocks.Add(B("bathbomb", 350, 520));
-                d.bumpers.Add(BumperL(600)); d.bumpers.Add(BumperR(600));
+            case 3:   // chain: one bath bomb sets off the whole row
+                d = L(4, "Trúng 1 bom tắm: nổ cả dây!", (270, 810, null));
+                for (int i = 0; i < 5; i++) d.blocks.Add(B("bathbomb", 110 + i * 80, 460));
+                for (int i = 0; i < 4; i++) d.blocks.Add(B("glass", 150 + i * 80, 460));
+                d.blocks.AddRange(Row("soap", 110, 425, 9, 40)); d.blocks.AddRange(Row("glass", 110, 390, 9, 40));
                 break;
-            case 4:
-                d = L(12, "Vịt Sắt phá đĩa 3 lớp 1 phát", (270, 800, "heavy"));   // tray lesson: pick the right duck for the job
-                for (int i = 0; i < 5; i++) d.blocks.Add(B("plates", 110 + i * 80, 240));   // tutorial: fewer 3-hit plates
-                d.blocks.AddRange(Row("vase", 70, 320, 11, 40)); d.blocks.Add(B("chest", 270, 400));
-                d.blocks.AddRange(Cluster("glass", 270, 480, 2, 11, 40));
+            case 4:   // pick the right duck: two 3-layer plates, the Iron Duck breaks each in one hit
+                d = L(4, "Vịt Sắt phá đĩa 3 lớp 1 phát", (270, 810, "heavy"), (270, 810, "heavy"));
+                d.blocks.Add(B("plates", 210, 450)); d.blocks.Add(B("plates", 330, 450));
                 break;
-            case 5:
-                d = L(9, "Đổ 1 domino, đổ cả dây!", (200, 800, null), (340, 800, null), (270, 710, null));
-                d.blocks.AddRange(Cluster("glass", 270, 220, 2, 11, 40));
-                for (int i = 0; i < 19; i++) d.blocks.Add(Dom(60 + i * 22, 310, true, 0));
-                d.blocks.Add(B("bathbomb", 488, 310));
-                d.blocks.AddRange(Row("vase", 70, 380, 11, 40)); d.blocks.AddRange(Row("soap", 70, 440, 11, 40));
+            case 5:   // switch dock: a stone wall hides the pile from the first lily pad
+                d = L(4, "Đổi chỗ bắn để né tường đá!", (150, 820, null), (390, 800, null));
+                d.blocks.AddRange(Row("stone", 90, 620, 6, 40));
+                d.blocks.AddRange(Pile(390, 440));
                 break;
             // ======== GAMEPLAY ========
             case 6:

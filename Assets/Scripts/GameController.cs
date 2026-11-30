@@ -3426,7 +3426,7 @@ public class GameController : MonoBehaviour
         // first lessons: no combo help, no FRENZY bar (one idea at a time)
         bool help = false;   // calm HUD: the combo guide lives in the level intro, not a floating button
         if (comboHelp != null && comboHelp.activeSelf != help) comboHelp.SetActive(help);
-        bool fev = level > 2 || LevelLibrary.IsSandbox(level);
+        bool fev = level > LevelLibrary.Onboarding || LevelLibrary.IsSandbox(level);   // tutorial levels: one idea at a time, no FRENZY yet
         if (feverBar.gameObject.activeSelf != fev) feverBar.gameObject.SetActive(fev);
         if (!show) return;
         int now = moving ? shotSmash : 0, ghost = !moving && drag != null && aimVisible ? aimHits.Count : 0;
