@@ -42,7 +42,7 @@ public class SettingsPopup : MonoBehaviour
         UIKit.Place((RectTransform)resume.transform, 0.5f, 0, 0, 226, 660, 130); resumeTxt = UIKit.BtnText(resume);
 
         // reset: a quiet text link, red only once armed (two taps)
-        reset = UIKit.Btn(card, "", Color.white, Danger, 30, OnReset, "Reset"); UIKit.Place((RectTransform)reset.transform, 0.5f, 0, 0, 112, 460, 64);
+        reset = UIKit.Btn(card, "", Color.white, Danger, 34, OnReset, "Reset"); UIKit.Place((RectTransform)reset.transform, 0.5f, 0, 0, 112, 600, 70);
         var rs = reset.GetComponent<Shadow>(); if (rs) rs.enabled = false;
         root.gameObject.SetActive(false);
     }

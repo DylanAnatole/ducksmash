@@ -14,16 +14,16 @@
     @media (max-aspect-ratio: 9/16) {
       #unity-canvas { width: 100vw; height: 100vh; height: 100dvh; border-radius: 0; box-shadow: none; }
     }
-    #loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: #5a4a8a; font-weight: 700; }
-    #bar { width: 220px; height: 14px; border-radius: 7px; background: #e9d6ee; overflow: hidden; }
-    #fill { width: 0; height: 100%; background: #9a88ee; transition: width .2s; }
+    #loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: #24408e; font-weight: 700; }
+    #bar { width: min(64vw, 260px); height: 18px; border-radius: 10px; background: #dbe8ff; border: 3px solid #24408e; overflow: hidden; box-sizing: content-box; }
+    #fill { width: 0; height: 100%; background: linear-gradient(#ffe066, #ffb300); transition: width .2s; }
     #warn { position: fixed; left: 50%; top: 8px; transform: translateX(-50%); }
   </style>
 </head>
 <body>
   <div id="wrap"><canvas id="unity-canvas" tabindex="-1"></canvas></div>
   <div id="loading"><img src="logo.png" alt="Duck Smash" style="width:min(78vw,340px);height:auto"><div id="bar"><div id="fill"></div></div><div id="lmsg" style="font-weight:600;font-size:14px">Đang tải 0%</div>
-    <button id="retry" style="display:none;padding:10px 18px;border:0;border-radius:10px;background:#9a88ee;color:#fff;font-weight:700"
+    <button id="retry" style="display:none;padding:10px 18px;border:0;border-radius:10px;background:#2f6fe0;color:#fff;font-weight:700"
       onclick="location.reload()">Lâu quá? Chạm để tải lại</button>
     <div id="tip" style="font-weight:600;font-size:13px;opacity:.75;max-width:280px;text-align:center"></div></div>
   <div id="warn"></div>

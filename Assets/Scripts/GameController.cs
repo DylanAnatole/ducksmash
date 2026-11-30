@@ -310,7 +310,9 @@ public class GameController : MonoBehaviour
         moves = startMoves = L.moves; state = "play"; moving = false; shotSmash = streak = pushes = score = 0;
         if (level > LevelLibrary.Onboarding && !LevelLibrary.IsSandbox(level) && PlayerPrefs.GetInt("ds_frenzy_tut", 0) == 0) { PlayerPrefs.SetInt("ds_frenzy_tut", 1); frenzyTut = true; }
         frenzyShot = bossKilled = rewarded = false; hardLevel = L.hard || (level >= 1 && level <= LevelLibrary.Count && LevelLibrary.Tier(level) >= 2); target = null; hint = level <= LevelLibrary.Onboarding || LevelLibrary.IsSandbox(level) ? L.hint : ""; freeze = shake = 0; drag = null;
-        foreach (var kv in boostImg) if (kv.Value) kv.Value.gameObject.SetActive(level > LevelLibrary.Onboarding);   // tutorial: no boosters, just ducks and breakables
+        foreach (var kv in boostImg) if (kv.Value) kv.Value.gameObject.SetActive(level > LevelLibrary.Onboarding);
+        if (starPreviewRoot != null) starPreviewRoot.gameObject.SetActive(!LevelLibrary.IsSandbox(level));   // smash / sandbox levels keep no stars
+        if (starCapBg != null) starCapBg.gameObject.SetActive(!LevelLibrary.IsSandbox(level));   // tutorial: no boosters, just ducks and breakables
 
         FxKit.Clear(); ClearTags();
         cam.cullingMask = ~0;
@@ -1649,6 +1651,7 @@ public class GameController : MonoBehaviour
         ChooseKind(kind); return true;
     }
 
+    Image starCapBg; RectTransform starPreviewRoot;
     Texture2D DuckIcon(string kind)
     {
         if (duckIcons.TryGetValue(kind, out var t) && t) return t;
@@ -1821,7 +1824,7 @@ public class GameController : MonoBehaviour
                 {   // explain it once, the first time it happens
                     PlayerPrefs.SetInt("ds_frenzy_tut", 1); PlayerPrefs.Save();
                     introTitle.text = "DUCK FRENZY!"; introTitle.color = Color.white;
-                    introBody.text = "<b>FRENZY!</b>\n<size=28>Phát sau bắn 5 vịt</size>";
+                    introBody.text = "<b>FRENZY!</b>\n<size=34>Phát sau bắn 5 vịt</size>";
                     introMax = introTimer = 5f; introRoot.gameObject.SetActive(true); introRoot.SetAsLastSibling();
                 }
             }
@@ -1894,7 +1897,7 @@ public class GameController : MonoBehaviour
         // reminder of the combo ducks the player has already unlocked
         var known = LevelLibrary.Specials.Where(s => LevelLibrary.Unlocked(s.kind, level) && LevelLibrary.NewSpecialAt(level) != s).ToList();
         string combos = "";   // no combo recipe reminder on every level (players found it patronising); the COMBO ? guide has it
-        introBody.text = "<b>Phá sạch bồn</b>\n<size=28><color=#c98a00>3 sao: " + par3 + " vịt</color></size>";
+        introBody.text = "<b>Phá sạch bồn</b>\n<size=34><color=#c98a00>3 sao: " + par3 + " vịt</color></size>";
         introMax = introTimer = 1.6f;
         if (LevelLibrary.IsSandbox(level)) { introBody.text = "<b>" + (string.IsNullOrEmpty(L.hint) ? "Phá sạch bồn" : L.hint) + "</b>"; introMax = introTimer = 3f; }   // sandboxes keep no stars
         // onboarding: level 1 = how to play in 3 steps; levels 2-5 = the one new thing this level teaches
@@ -1907,7 +1910,7 @@ public class GameController : MonoBehaviour
         else if (!string.IsNullOrEmpty(L.hint) && !LevelLibrary.IsSandbox(level))
         {   // one short line about what's special here (shelves, rings, hard level...), then the goal
             // two short lines: the idea of the level, then key / rule / goal
-            introBody.text = "<b>" + L.hint + "</b>\n<size=28><color=#c98a00>3 sao: " + par3 + " vịt</color></size>";
+            introBody.text = "<b>" + L.hint + "</b>\n<size=34><color=#c98a00>3 sao: " + par3 + " vịt</color></size>";
             introMax = introTimer = level <= LevelLibrary.Onboarding || level == 19 || level == 23 ? 5f : 4.5f;
         }
 
@@ -1916,7 +1919,7 @@ public class GameController : MonoBehaviour
         if (nw != null)
         {
             introTitle.text = "VỊT MỚI: " + Cap(nw.name).Replace("Vịt ", "").ToUpper();
-            introBody.text = "<b>" + nw.how + "</b>\n<size=28><color=#a14a00>" + nw.use + "</color></size>";
+            introBody.text = "<b>" + nw.how + "</b>\n<size=34><color=#a14a00>" + nw.use + "</color></size>";
             if (introIcon != null) { introIcon.texture = DuckIcon(nw.kind); introIcon.gameObject.SetActive(true); UIKit.Place(introBody.rectTransform, 0.5f, 0.5f, 70, -30, 780, 160); }
             introMax = introTimer = 6f;
             traySpecials.Add(nw.kind); if (moves < traySpecials.Count + 1) moves = startMoves = traySpecials.Count + 1;
@@ -3214,17 +3217,18 @@ public class GameController : MonoBehaviour
         var ml = UIKit.Label(mb, "VỊT", 30, new Color(1f, 0.88f, 0.4f)); ml.rectTransform.offsetMax = new Vector2(0, -86);
         // level name on a plate whose art follows the tier (blue / red cat plate / purple cat plate)
         levelPlate = UIKit.SkinPanel(topIn, "bar_blue", "LevelPlate", 0.8f); UIKit.Place(levelPlate.rectTransform, 0, 0.5f, 465, 38, 470, 84);
-        levelTxt = UIKit.Outlined(UIKit.Label(levelPlate.transform, "", 38, Color.white), new Color(0.1f, 0.1f, 0.3f, 0.6f), 2); levelTxt.rectTransform.offsetMin = new Vector2(0, 4);
+        levelTxt = UIKit.Outlined(UIKit.Label(levelPlate.transform, "", 38, Color.white), new Color(0.08f, 0.1f, 0.3f, 0.85f), 3); levelTxt.rectTransform.offsetMin = new Vector2(0, 4);
         // goal bar: kit track + green fill, the count sits on the bar
         var ob = UIKit.SkinPanel(topIn, "bar_track", "ObjBar", 0.9f).rectTransform; UIKit.Place(ob, 0, 0.5f, 465, -34, 470, 58);
         objFill = UIKit.SkinPanel(ob, "bar_green", "Fill", 1.8f).rectTransform;
         objFill.anchorMin = Vector2.zero; objFill.anchorMax = new Vector2(0, 1); objFill.offsetMin = new Vector2(4, 4); objFill.offsetMax = new Vector2(-4, -4); objFill.pivot = new Vector2(0, 0.5f);
         goalsTxt = UIKit.Outlined(UIKit.Label(ob, "", 36, Color.white), new Color(0.1f, 0.12f, 0.3f, 0.9f), 2);
-        goalsTxt.horizontalOverflow = HorizontalWrapMode.Overflow; goalsTxt.verticalOverflow = VerticalWrapMode.Overflow;
+        goalsTxt.horizontalOverflow = HorizontalWrapMode.Overflow; goalsTxt.verticalOverflow = VerticalWrapMode.Overflow; goalsTxt.rectTransform.offsetMin = new Vector2(0, 5); goalsTxt.rectTransform.offsetMax = new Vector2(0, 5);   // glyphs sat low on the bar
         // stars matter: big, with a caption saying how many shots are left for them
-        var sp = UIKit.Rect("StarPreview", topIn); UIKit.Place(sp, 0, 0.5f, 828, 6, 190, 62);
+        var sp = UIKit.Rect("StarPreview", topIn); UIKit.Place(sp, 0, 0.5f, 828, 6, 190, 62); starPreviewRoot = sp;
         starPreview = UIKit.StarRow(sp, 3, 58, 4);
-        starCap = UIKit.Outlined(UIKit.Label(topIn, "", 30, Ink), Color.white, 2); starCap.horizontalOverflow = HorizontalWrapMode.Overflow; UIKit.Place(starCap.rectTransform, 0, 0.5f, 828, -48, 260, 38);
+        starCapBg = UIKit.SkinPanel(topIn, "pill_cream", "StarCapBg", 1.6f); starCapBg.raycastTarget = false; UIKit.Place(starCapBg.rectTransform, 0, 0.5f, 822, -46, 236, 46);   // same cream pill as the hint
+        starCap = UIKit.Label(topIn, "", 28, Ink); starCap.fontStyle = FontStyle.Bold; starCap.horizontalOverflow = HorizontalWrapMode.Overflow; UIKit.Place(starCap.rectTransform, 0, 0.5f, 822, -45, 236, 40);
         aimCount = UIKit.Outlined(UIKit.Label(hud, "", 64, Color.white), Ink, 4); aimCount.verticalOverflow = VerticalWrapMode.Overflow; aimCount.horizontalOverflow = HorizontalWrapMode.Overflow; aimCount.lineSpacing = 0.85f;
         aimCount.rectTransform.anchorMin = aimCount.rectTransform.anchorMax = new Vector2(0.5f, 0.5f); aimCount.rectTransform.sizeDelta = new Vector2(300, 100);
         aimCount.gameObject.SetActive(false);
@@ -3330,7 +3334,7 @@ public class GameController : MonoBehaviour
         var ish = ic.gameObject.AddComponent<Shadow>(); ish.effectColor = new Color(0.3f, 0.2f, 0.5f, 0.3f); ish.effectDistance = new Vector2(0, -12);
         introPlate = UIKit.SkinPanel(introRoot, "bar_blue", "IntroPlate", 0.8f); UIKit.Place(introPlate.rectTransform, 0.5f, 1, 0, -8, 520, 88);
         introTitle = UIKit.Outlined(UIKit.Label(introPlate.transform, "", 40, Color.white), new Color(0.1f, 0.1f, 0.3f, 0.6f), 2); introTitle.rectTransform.offsetMin = new Vector2(0, 4);
-        introBody = UIKit.Label(introRoot, "", 32, Ink); UIKit.Place(introBody.rectTransform, 0.5f, 0.5f, 0, -30, 920, 160);
+        introBody = UIKit.Label(introRoot, "", 42, Ink); introBody.lineSpacing = 1.05f; UIKit.Place(introBody.rectTransform, 0.5f, 0.5f, 0, -30, 920, 160);
         introIcon = UIKit.Rect("NewDuck", introRoot).gameObject.AddComponent<RawImage>(); introIcon.raycastTarget = false; UIKit.Place(introIcon.rectTransform, 0, 0.5f, 110, -30, 130, 130); introIcon.gameObject.SetActive(false);
         introRoot.gameObject.SetActive(false);
         // tutorial hand (white fingertip)
@@ -3530,8 +3534,8 @@ public class GameController : MonoBehaviour
         int proj = nextShot <= par3 ? 3 : nextShot <= par2 ? 2 : 1;
         if (starCap != null)
         {
-            string sc = state != "play" ? "" : proj >= 3 ? "3 sao: còn " + Mathf.Max(0, par3 - shotsTaken) + " vịt" : proj == 2 ? "2 sao: còn " + Mathf.Max(0, par2 - shotsTaken) + " vịt" : "Phá hết là qua";
-            if (starCap.text != sc) starCap.text = sc;
+            string sc = state != "play" || LevelLibrary.IsSandbox(level) ? "" : proj >= 3 ? "3 sao: còn " + Mathf.Max(0, par3 - shotsTaken) + " vịt" : proj == 2 ? "2 sao: còn " + Mathf.Max(0, par2 - shotsTaken) + " vịt" : "Phá hết là qua";
+            if (starCap.text != sc) { starCap.text = sc; if (starCapBg != null) starCapBg.gameObject.SetActive(sc.Length > 0); }
         }
         if (projShown < 0 || state != "play" || moves > shownMovesMax) { projShown = proj; shownMovesMax = moves; }
         if (proj < projShown) { starLossT = 1f; starLostIdx = proj; projShown = proj; Sfx.Play("squeak", 0.45f, 0.6f); PopText("-1 sao", new Vector2(110, 150), new Color(1f, 0.85f, 0.3f), 40); }
@@ -3665,8 +3669,9 @@ public class GameController : MonoBehaviour
         introTimer = 0; introRoot.gameObject.SetActive(false); popupRoot.SetAsLastSibling();
         popLevel.text = LevelLibrary.Title(level).ToUpper();
         if (UIKit.Skin("ribbon_orange") != null) popHeader.sprite = UIKit.Skin(win ? "ribbon_orange" : "ribbon_purple"); else popHeader.color = win ? new Color(0.3f, 0.75f, 0.4f) : new Color(0.95f, 0.42f, 0.36f);
-        popStat.gameObject.SetActive(win); popProg.gameObject.SetActive(!win); popSad.gameObject.SetActive(!win);
-        popStars.gameObject.SetActive(win);
+        bool sandbox = LevelLibrary.IsSandbox(level);
+        popStat.gameObject.SetActive(win && !sandbox); popProg.gameObject.SetActive(!win); popSad.gameObject.SetActive(!win || sandbox);
+        popStars.gameObject.SetActive(win && !sandbox);
         popBody.rectTransform.anchoredPosition = new Vector2(0, win ? -500 : -640); popProg.anchoredPosition = new Vector2(0, -515);   // lose: progress first, then the tip
         if (win)
         {
@@ -3679,6 +3684,7 @@ public class GameController : MonoBehaviour
             if (bossKilled) keep.Add("Đã hạ Vua Bánh Quy!");
             if (newArt) keep.Add("Tranh mới vào Album!");
             string starLine = stars >= 3 ? "Dùng " + shotsTaken + " vịt · tuyệt vời!" : "Dùng " + shotsTaken + " vịt · <color=#d97a00>" + (stars + 1) + " sao: chỉ " + (stars == 2 ? par3 : par2) + " vịt</color>";
+            if (sandbox) { popTitle.text = "PHÁ SẠCH!"; starLine = "Dùng " + shotsTaken + " vịt"; popSad.texture = DuckIcon("normal"); popSad.color = Color.white; }
             popBody.text = starLine + (keep.Count > 0 ? "\n<size=32><color=#c0640a>" + string.Join(" · ", keep) + "</color></size>" : "");
             popReward.text = "+0 xu";
             UIKit.BtnText(popA).text = HasNext ? "MÀN TIẾP" : "VỀ BẢN ĐỒ";

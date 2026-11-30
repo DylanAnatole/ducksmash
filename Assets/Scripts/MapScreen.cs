@@ -60,8 +60,8 @@ public class MapScreen : MonoBehaviour
             seg.localEulerAngles = new Vector3(0, 0, Mathf.Atan2(b.y - a.y, b.x - a.x) * Mathf.Rad2Deg);
         }
         // section banners
-        Banner("HƯỚNG DẪN  ·  MÀN 1–5", 190, NodePos(1).y - 20, Teal);
-        Banner("THỬ THÁCH  ·  MÀN 6–" + LevelLibrary.Count, -270, NodePos(6).y - 90, PurpleDark);
+        Banner("HƯỚNG DẪN  ·  MÀN 1–5", 220, NodePos(1).y - 20, Teal);
+        Banner("THỬ THÁCH  ·  MÀN 6–" + LevelLibrary.Count, -230, NodePos(6).y - 90, PurpleDark);
         Banner("ĐÍCH: MÀN " + LevelLibrary.Count + " · CỰC KHÓ", 0, NodePos(LevelLibrary.Count).y + 340, new Color(1f, 0.55f, 0.3f));   // end of the road
 
         for (int n = 1; n <= LevelLibrary.Count; n++)
@@ -83,7 +83,7 @@ public class MapScreen : MonoBehaviour
             }
             var num = UIKit.Outlined(UIKit.Label(img.transform, n.ToString(), boss ? 64 : 58, Color.white), Ink, 3);
             // every level after the tutorial shows its difficulty tier; tutorial levels show what they teach
-            var tag = UIKit.Label(img.transform, n > LevelLibrary.Onboarding ? LevelLibrary.TierName(tier).ToUpper() : LevelLibrary.NewSpecialAt(n) != null ? "VỊT MỚI" : "", 28, Color.white); tag.fontSize = 28; tag.rectTransform.offsetMin = new Vector2(0, -size * 0.62f); tag.rectTransform.offsetMax = new Vector2(0, -size * 0.38f);   // pill sits on the node rim (no clash with the next node)
+            var tag = UIKit.Label(img.transform, n > LevelLibrary.Onboarding ? LevelLibrary.TierName(tier).ToUpper() : LevelLibrary.NewSpecialAt(n) != null ? "VỊT MỚI" : "", 32, Color.white); tag.fontSize = 32; tag.rectTransform.offsetMin = new Vector2(0, -size * 0.62f); tag.rectTransform.offsetMax = new Vector2(0, -size * 0.38f);   // pill sits on the node rim (no clash with the next node)
             if (tag.text.Length > 0)
             {   // pill behind the tag text
                 var pill = UIKit.Panel(img.transform, n > LevelLibrary.Onboarding ? LevelLibrary.TierColor(tier) : Ink, "TagPill"); pill.raycastTarget = false;
@@ -107,7 +107,7 @@ public class MapScreen : MonoBehaviour
                 brt.anchoredPosition = bgrt.anchoredPosition;
                 artBadges[n] = (badge, art);
             }
-            nodeStars[n] = UIKit.StarRow(st.transform, 3, 40, 2);
+            nodeStars[n] = UIKit.StarRow(st.transform, 3, 44, 2);
         }
 
         // the player's duck stands on the current level node
@@ -177,7 +177,7 @@ public class MapScreen : MonoBehaviour
     {
         var p = UIKit.SkinPanel(parent, "currency", "Pill", 1.2f).rectTransform; UIKit.Place(p, 0, 0.5f, x + 210, y, 230, 68);
         icon = UIKit.Dot(p, iconCol, "Icon"); UIKit.Place(icon.rectTransform, 0, 0.5f, 18, 2, 70, 70); icon.raycastTarget = false; icon.preserveAspect = true;   // icon overlaps the left cap, like the studio games
-        var t = UIKit.Outlined(UIKit.Label(p, "", 32, Color.white), new Color(0.1f, 0.25f, 0.5f, 0.9f), 2); UIKit.Place(t.rectTransform, 0.5f, 0.5f, 20, 2, 170, 64);
+        var t = UIKit.Outlined(UIKit.Label(p, "", 36, Color.white), new Color(0.1f, 0.25f, 0.5f, 0.9f), 2); UIKit.Place(t.rectTransform, 0.5f, 0.5f, 20, 2, 170, 64);
         return t;
     }
     RawImage duckMark; readonly List<(RectTransform rt, float speed, float phase)> bubbles = new List<(RectTransform, float, float)>();
@@ -224,8 +224,8 @@ public class MapScreen : MonoBehaviour
     {
         var bi = UIKit.Skin("plate_title") != null ? UIKit.SkinPanel(content, "plate_title", "Banner", 1.1f) : UIKit.Panel(content, c, "Banner");
         var b = bi.rectTransform; bi.raycastTarget = false;
-        b.anchorMin = b.anchorMax = new Vector2(0.5f, 0); b.sizeDelta = new Vector2(480, 100); b.anchoredPosition = new Vector2(x, y);
-        var bl = UIKit.Outlined(UIKit.Label(b, text, 28, Color.white), new Color(0.25f, 0.05f, 0.45f, 0.7f), 2); bl.rectTransform.offsetMin = new Vector2(0, -4);
+        b.anchorMin = b.anchorMax = new Vector2(0.5f, 0); b.sizeDelta = new Vector2(540, 108); b.anchoredPosition = new Vector2(x, y);
+        var bl = UIKit.Outlined(UIKit.Label(b, text, 32, Color.white), new Color(0.25f, 0.05f, 0.45f, 0.7f), 2); bl.rectTransform.offsetMin = new Vector2(0, -4);
     }
 
     // zig-zag: 4 columns going up
