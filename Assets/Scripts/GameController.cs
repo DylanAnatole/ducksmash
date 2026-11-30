@@ -3160,7 +3160,7 @@ public class GameController : MonoBehaviour
         var rot = Quaternion.Euler(Mathf.Lerp(55f, 66f, tallT), 0, 0); cam.transform.rotation = rot;   // 9:16 keeps the 3/4 toy view
         var focus = new Vector3(0, 0, -0.25f);
         float refH = 1080f * Screen.height / Mathf.Max(1, Screen.width);   // canvas height in reference units (fit-width scaler)
-        float botFrac = 178f / refH, topFrac = 1f - 214f / refH;          // slim HUD: boosters below, one bar above; the duck rug is part of the board
+        float botFrac = 224f / refH, topFrac = 1f - 256f / refH;          // keep the rug above the hint pill and the tub under the FRENZY bar (short 9:16 screens)
         float w = TW * K / 2 - 0.1f, h = TH * K / 2 + 0.05f;              // rims may crop a touch at the sides: bigger toys
         float zb = float.IsNaN(rugZ) ? -h : rugZ - 0.75f;
         Vector3[] corners = { new Vector3(-w, 0.5f, h), new Vector3(w, 0.5f, h), new Vector3(-w * 0.85f, 0, zb), new Vector3(w * 0.85f, 0, zb) };
@@ -3213,18 +3213,18 @@ public class GameController : MonoBehaviour
         movesTxt = UIKit.Outlined(UIKit.Label(mb, "10", 66, Color.white), new Color(0.2f, 0.05f, 0.4f, 0.45f), 2); movesTxt.rectTransform.offsetMin = new Vector2(0, 30);
         var ml = UIKit.Label(mb, "VỊT", 30, new Color(1f, 0.88f, 0.4f)); ml.rectTransform.offsetMax = new Vector2(0, -86);
         // level name on a plate whose art follows the tier (blue / red cat plate / purple cat plate)
-        levelPlate = UIKit.SkinPanel(topIn, "bar_blue", "LevelPlate", 0.8f); UIKit.Place(levelPlate.rectTransform, 0, 0.5f, 465, 38, 450, 80);
-        levelTxt = UIKit.Outlined(UIKit.Label(levelPlate.transform, "", 32, Color.white), new Color(0.1f, 0.1f, 0.3f, 0.6f), 2); levelTxt.rectTransform.offsetMin = new Vector2(0, 4);
+        levelPlate = UIKit.SkinPanel(topIn, "bar_blue", "LevelPlate", 0.8f); UIKit.Place(levelPlate.rectTransform, 0, 0.5f, 465, 38, 470, 84);
+        levelTxt = UIKit.Outlined(UIKit.Label(levelPlate.transform, "", 38, Color.white), new Color(0.1f, 0.1f, 0.3f, 0.6f), 2); levelTxt.rectTransform.offsetMin = new Vector2(0, 4);
         // goal bar: kit track + green fill, the count sits on the bar
-        var ob = UIKit.SkinPanel(topIn, "bar_track", "ObjBar", 0.9f).rectTransform; UIKit.Place(ob, 0, 0.5f, 465, -32, 470, 50);
+        var ob = UIKit.SkinPanel(topIn, "bar_track", "ObjBar", 0.9f).rectTransform; UIKit.Place(ob, 0, 0.5f, 465, -34, 470, 58);
         objFill = UIKit.SkinPanel(ob, "bar_green", "Fill", 1.8f).rectTransform;
         objFill.anchorMin = Vector2.zero; objFill.anchorMax = new Vector2(0, 1); objFill.offsetMin = new Vector2(4, 4); objFill.offsetMax = new Vector2(-4, -4); objFill.pivot = new Vector2(0, 0.5f);
-        goalsTxt = UIKit.Outlined(UIKit.Label(ob, "", 32, Color.white), new Color(0.1f, 0.12f, 0.3f, 0.9f), 2);
+        goalsTxt = UIKit.Outlined(UIKit.Label(ob, "", 36, Color.white), new Color(0.1f, 0.12f, 0.3f, 0.9f), 2);
         goalsTxt.horizontalOverflow = HorizontalWrapMode.Overflow; goalsTxt.verticalOverflow = VerticalWrapMode.Overflow;
         // stars matter: big, with a caption saying how many shots are left for them
         var sp = UIKit.Rect("StarPreview", topIn); UIKit.Place(sp, 0, 0.5f, 828, 6, 190, 62);
         starPreview = UIKit.StarRow(sp, 3, 58, 4);
-        starCap = UIKit.Outlined(UIKit.Label(topIn, "", 28, Ink), Color.white, 2); starCap.horizontalOverflow = HorizontalWrapMode.Overflow; UIKit.Place(starCap.rectTransform, 0, 0.5f, 828, -48, 260, 38);
+        starCap = UIKit.Outlined(UIKit.Label(topIn, "", 30, Ink), Color.white, 2); starCap.horizontalOverflow = HorizontalWrapMode.Overflow; UIKit.Place(starCap.rectTransform, 0, 0.5f, 828, -48, 260, 38);
         aimCount = UIKit.Outlined(UIKit.Label(hud, "", 64, Color.white), Ink, 4); aimCount.verticalOverflow = VerticalWrapMode.Overflow; aimCount.horizontalOverflow = HorizontalWrapMode.Overflow; aimCount.lineSpacing = 0.85f;
         aimCount.rectTransform.anchorMin = aimCount.rectTransform.anchorMax = new Vector2(0.5f, 0.5f); aimCount.rectTransform.sizeDelta = new Vector2(300, 100);
         aimCount.gameObject.SetActive(false);
@@ -3271,8 +3271,8 @@ public class GameController : MonoBehaviour
         BuildTray();
         // booster bar
         var bar = UIKit.Rect("Boosters", hud); UIKit.Place(bar, 0.5f, 0, 0, 80, 1060, 136);
-        var mapBtn = UIKit.Btn(bar, "BẢN ĐỒ", Purple, Color.white, 26, App.ShowMap, "Map");
-        UIKit.Place((RectTransform)mapBtn.transform, 0, 0.5f, 92, 4, 156, 116); UIKit.BtnText(mapBtn).lineSpacing = 0.9f;
+        var mapBtn = UIKit.Btn(bar, "BẢN\nĐỒ", Purple, Color.white, 32, App.ShowMap, "Map");
+        UIKit.Place((RectTransform)mapBtn.transform, 0, 0.5f, 100, 4, 150, 128); UIKit.BtnText(mapBtn).lineSpacing = 0.85f;
         string[] keys = { "hammer", "bomb", "moves" };
         for (int i = 0; i < 3; i++)
         {
@@ -3298,7 +3298,7 @@ public class GameController : MonoBehaviour
         var csh = card.gameObject.AddComponent<Shadow>(); csh.effectColor = new Color(0.05f, 0.1f, 0.2f, 0.35f); csh.effectDistance = new Vector2(0, -16);
         popHeader = UIKit.SkinPanel(card, "ribbon_orange", "Header"); UIKit.Place(popHeader.rectTransform, 0.5f, 1, 0, -40, 1040, 250);
         var hdrLow = UIKit.Panel(popHeader.transform, new Color(0, 0, 0, 0f), "HeaderLip"); var hl2 = hdrLow.rectTransform; hl2.anchorMin = new Vector2(0, 0); hl2.anchorMax = new Vector2(1, 0); hl2.sizeDelta = new Vector2(0, 14); hl2.anchoredPosition = new Vector2(0, 7);
-        popLevel = UIKit.Label(card, "", 32, new Color(0.35f, 0.38f, 0.55f)); UIKit.Place(popLevel.rectTransform, 0.5f, 1, 0, -205, 860, 44);
+        popLevel = UIKit.Label(card, "", 36, new Color(0.35f, 0.38f, 0.55f)); popLevel.fontStyle = FontStyle.Bold; UIKit.Place(popLevel.rectTransform, 0.5f, 1, 0, -205, 860, 44);
         popTitle = UIKit.Outlined(UIKit.Label(popHeader.transform, "", 68, Color.white), new Color(0.3f, 0.12f, 0.05f, 0.45f), 3); UIKit.Place(popTitle.rectTransform, 0.5f, 1, 0, -105, 860, 100);
         popStars = UIKit.Label(card, "", 130, Yellow); UIKit.Place(popStars.rectTransform, 0.5f, 1, 0, -345, 860, 170);
         sunburst = UIKit.Rect("Sunburst", popStars.transform).gameObject.AddComponent<RawImage>(); sunburst.raycastTarget = false;
@@ -3530,7 +3530,7 @@ public class GameController : MonoBehaviour
         int proj = nextShot <= par3 ? 3 : nextShot <= par2 ? 2 : 1;
         if (starCap != null)
         {
-            string sc = state != "play" ? "" : proj >= 3 ? "3 sao: còn " + Mathf.Max(0, par3 - shotsTaken) + " phát" : proj == 2 ? "2 sao: còn " + Mathf.Max(0, par2 - shotsTaken) + " phát" : "Phá hết để qua màn";
+            string sc = state != "play" ? "" : proj >= 3 ? "3 sao: còn " + Mathf.Max(0, par3 - shotsTaken) + " vịt" : proj == 2 ? "2 sao: còn " + Mathf.Max(0, par2 - shotsTaken) + " vịt" : "Phá hết là qua";
             if (starCap.text != sc) starCap.text = sc;
         }
         if (projShown < 0 || state != "play" || moves > shownMovesMax) { projShown = proj; shownMovesMax = moves; }
