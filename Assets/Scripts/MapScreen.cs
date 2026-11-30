@@ -105,8 +105,8 @@ public class MapScreen : MonoBehaviour
 
         // the player's duck stands on the current level node
         duckMark = UIKit.Rect("YouAreHere", content).gameObject.AddComponent<RawImage>(); duckMark.raycastTarget = false;
-        duckMark.texture = LevelLibrary.ArtTexture("duck", false);
-        var dm = duckMark.rectTransform; dm.anchorMin = dm.anchorMax = new Vector2(0.5f, 0); dm.sizeDelta = new Vector2(104, 88);
+        duckMark.texture = Resources.Load<Texture2D>("Art/duck_normal") ?? LevelLibrary.ArtTexture("duck", false);
+        var dm = duckMark.rectTransform; dm.anchorMin = dm.anchorMax = new Vector2(0.5f, 0); dm.sizeDelta = new Vector2(108, 108);
         var shadowDot = UIKit.Dot(dm, new Color(0.23f, 0.18f, 0.42f, 0.25f), "Shadow"); shadowDot.raycastTarget = false;
         shadowDot.rectTransform.anchorMin = shadowDot.rectTransform.anchorMax = new Vector2(0.5f, 0); shadowDot.rectTransform.sizeDelta = new Vector2(70, 16);
         shadowDot.rectTransform.anchoredPosition = new Vector2(0, -6); shadowDot.transform.SetAsFirstSibling();
@@ -114,11 +114,20 @@ public class MapScreen : MonoBehaviour
         var head = UIKit.Panel(root, new Color(0, 0, 0, 0), "Header").rectTransform; UIKit.Place(head, 0.5f, 1, 0, -128, 1040, 220); head.GetComponent<Image>().raycastTarget = false;
         var headIn = UIKit.Panel(head, new Color(0, 0, 0, 0), "Inner").rectTransform; UIKit.Stretch(headIn, 0, 8, 0, 0); headIn.GetComponent<Image>().raycastTarget = false;
         // game name on the kit's purple cat-ear plate (studio style: floating header pieces, no slab)
-        var plate = UIKit.SkinPanel(headIn, "plate_title", "TitlePlate", 0.9f); UIKit.Place(plate.rectTransform, 0, 0.5f, 300, 38, 560, 140); plate.raycastTarget = false;
-        var title = UIKit.Outlined(UIKit.Label(plate.transform, "Duck Smash", 58, Color.white), new Color(0.25f, 0.05f, 0.45f, 0.7f), 3); title.rectTransform.offsetMin = new Vector2(0, -6);
+        var logoTex = Resources.Load<Texture2D>("Art/logo");
+        if (logoTex != null)
+        {   // drawn logo (Gemini) instead of the text plate
+            var logo = UIKit.Rect("Logo", headIn).gameObject.AddComponent<RawImage>(); logo.texture = logoTex; logo.raycastTarget = false;
+            UIKit.Place(logo.rectTransform, 0, 0.5f, 225, 30, 370, 149);
+        }
+        else
+        {
+            var plate = UIKit.SkinPanel(headIn, "plate_title", "TitlePlate", 0.9f); UIKit.Place(plate.rectTransform, 0, 0.5f, 300, 38, 560, 140); plate.raycastTarget = false;
+            var title = UIKit.Outlined(UIKit.Label(plate.transform, "Duck Smash", 58, Color.white), new Color(0.25f, 0.05f, 0.45f, 0.7f), 3); title.rectTransform.offsetMin = new Vector2(0, -6);
+        }
         var sub = UIKit.Label(headIn, "", 1, Color.clear); sub.gameObject.SetActive(false);
-        coinsTxt = Pill(headIn, -50, -72, Yellow, out var coinIcon); if (UIKit.Skin("coin") != null) { coinIcon.sprite = UIKit.Skin("coin"); coinIcon.color = Color.white; }
-        starsTxt = Pill(headIn, 200, -72, Yellow, out var starIcon); starIcon.sprite = UIKit.Star; starIcon.color = Color.white; starIcon.preserveAspect = true;
+        coinsTxt = Pill(headIn, -50, -86, Yellow, out var coinIcon); if (UIKit.Skin("coin") != null) { coinIcon.sprite = UIKit.Skin("coin"); coinIcon.color = Color.white; }
+        starsTxt = Pill(headIn, 200, -86, Yellow, out var starIcon); starIcon.sprite = UIKit.Star; starIcon.color = Color.white; starIcon.preserveAspect = true;
         boostTxt = UIKit.Label(headIn, "", 1, Color.clear); boostTxt.gameObject.SetActive(false);   // booster counts live in-game now
         var gear = UIKit.Btn(headIn, "", Color.white, Ink, 30, () => App.OpenSettings(false), "Settings");
         UIKit.Place((RectTransform)gear.transform, 1, 0.5f, -78, 0, 116, 116);

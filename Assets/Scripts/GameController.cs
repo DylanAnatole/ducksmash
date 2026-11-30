@@ -1437,7 +1437,7 @@ public class GameController : MonoBehaviour
         var l = UIKit.Label(rt, text, 30, Color.white); l.raycastTarget = false; l.fontStyle = FontStyle.Bold;
         if (duckIcon)
         {
-            if (tagDuckIcon == null) tagDuckIcon = LevelLibrary.ArtTexture("duck", false);
+            if (tagDuckIcon == null) tagDuckIcon = Resources.Load<Texture2D>("Art/duck_normal") ?? LevelLibrary.ArtTexture("duck", false);
             var ic = UIKit.Rect("Icon", rt).gameObject.AddComponent<RawImage>(); ic.texture = tagDuckIcon; ic.raycastTarget = false;
             UIKit.Place(ic.rectTransform, 0, 0.5f, 30, 2, 40, 34);
             l.rectTransform.offsetMin = new Vector2(44, 0);
@@ -1652,6 +1652,8 @@ public class GameController : MonoBehaviour
     Texture2D DuckIcon(string kind)
     {
         if (duckIcons.TryGetValue(kind, out var t) && t) return t;
+        var drawn = Resources.Load<Texture2D>("Art/duck_" + kind);   // hand-drawn sticker icons (Gemini)
+        if (drawn != null) return duckIcons[kind] = drawn;
         Color body = kind == "heavy" ? new Color(0.62f, 0.66f, 0.76f) : kind == "bomb" ? new Color(1f, 0.42f, 0.36f) : kind == "zap" ? new Color(0.45f, 0.75f, 1f)
                    : kind == "rocket" ? new Color(1f, 0.62f, 0.25f) : kind == "rainbow" ? new Color(0.85f, 0.55f, 1f) : new Color(1f, 0.85f, 0.29f);
         return duckIcons[kind] = LevelLibrary.DuckIcon(body);
@@ -1686,7 +1688,7 @@ public class GameController : MonoBehaviour
                 var rt = (RectTransform)b.transform; UIKit.Place(rt, 0.5f, 0.5f, x0 + i * w, 0, w - 16, 104);
                 var bg = b.GetComponent<Image>();
                 var ic = UIKit.Rect("Icon", rt).gameObject.AddComponent<RawImage>(); ic.texture = DuckIcon(k); ic.raycastTarget = false;
-                UIKit.Place(ic.rectTransform, 0.5f, 0.5f, -30, 10, 70, 60);
+                UIKit.Place(ic.rectTransform, 0.5f, 0.5f, -30, 12, 76, 76);
                 var cnt = UIKit.Outlined(UIKit.Label(rt, "x" + TrayCount(k), 36, Color.white), Ink, 3); cnt.raycastTarget = false;
                 UIKit.Place(cnt.rectTransform, 0.5f, 0.5f, 40, 12, 90, 50);
                 var nm = UIKit.Label(rt, k == "normal" ? "Thường" : Cap(KindTag(k) ?? k), 22, Ink); nm.raycastTarget = false;
@@ -3282,7 +3284,7 @@ public class GameController : MonoBehaviour
             var lbl = UIKit.BtnText(b); lbl.fontSize = 28; lbl.rectTransform.offsetMin = new Vector2(0, 10); lbl.rectTransform.offsetMax = new Vector2(0, -88);   // name along the bottom
             lbl.alignment = TextAnchor.LowerCenter;
             var bIcon = UIKit.Rect("Icon", b.transform).gameObject.AddComponent<RawImage>(); bIcon.raycastTarget = false;
-            UIKit.Place(bIcon.rectTransform, 0.5f, 0.5f, 0, 14, 68, 68); bIcon.texture = BoosterIcon(k);
+            UIKit.Place(bIcon.rectTransform, 0.5f, 0.5f, 0, 16, 84, 84); bIcon.texture = BoosterIcon(k);
             var badge = UIKit.Dot(b.transform, Color.white, "Badge"); UIKit.Place(badge.rectTransform, 1, 1, -14, -16, 48, 48); badge.raycastTarget = false;
             if (UIKit.Skin("badge_yellow") != null) badge.sprite = UIKit.Skin("badge_yellow"); else badge.color = Yellow;
             var bt = UIKit.Label(badge.transform, "", 26, Ink); boostBadge[k] = bt; boostBadgeImg[k] = badge;
@@ -3392,6 +3394,8 @@ public class GameController : MonoBehaviour
     };
     static Texture2D BoosterIcon(string k)
     {
+        var drawn = Resources.Load<Texture2D>("Art/boost_" + k);
+        if (drawn != null) return drawn;
         string[] rows = k == "hammer" ? new[] {
             ".DDDDDDDD.", "DSSSSSSSSD", "DSSSSSSSSD", ".DDDNNDDD.", "....NN....", "....NN....", "....NN....", "....NN....", "....NN....", "...KNNK...", }
         : k == "bomb" ? new[] {
