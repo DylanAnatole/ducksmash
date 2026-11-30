@@ -424,7 +424,7 @@ public class GameController : MonoBehaviour
         if (aimRoot == null) BuildAim(); else aimVisible = true;
         MarkKeys();
         bumpTeach = level > LevelLibrary.Onboarding && ducks.Count >= 3 && PlayerPrefs.GetInt("ds_bump_tut", 0) == 0;
-        if (level > LevelLibrary.Onboarding && keyName != "" && !LevelLibrary.IsSandbox(level)) hint = "Câu đố: " + levelTip;
+        if (level > LevelLibrary.Onboarding && keyName != "" && !LevelLibrary.IsSandbox(level)) hint = levelTip;
         ShowIntro(L);
         popupRoot.gameObject.SetActive(false);
         bossBar.gameObject.SetActive(L.boss);
@@ -1730,7 +1730,7 @@ public class GameController : MonoBehaviour
     void Launch(Duck d, Vector2 v)
     {
         if (d == loaded) { if (d.kind != "normal") traySpecials.Remove(d.kind); loaded = null; d.passive = true; trayDirty = true; }
-        d.v = v; d.hot = true; moves--; moving = true; shotClock = 0; shotsTaken++; if (shotsTaken == 1) foreach (var k in keyTags) if (k) { tags.Remove(k); Destroy(k.gameObject); } shotSmash = 0; hint = level > LevelLibrary.Onboarding && !keySolved && keyName != "" ? "Câu đố: " + levelTip : ""; pushes = 0; frenzyShot = false; shotBanks = 0; shotClears = 0; dominoFalls = 0;
+        d.v = v; d.hot = true; moves--; moving = true; shotClock = 0; shotsTaken++; if (shotsTaken == 1) foreach (var k in keyTags) if (k) { tags.Remove(k); Destroy(k.gameObject); } shotSmash = 0; hint = level > LevelLibrary.Onboarding && !keySolved && keyName != "" ? levelTip : ""; pushes = 0; frenzyShot = false; shotBanks = 0; shotClears = 0; dominoFalls = 0;
         foreach (var k in ducks) k.charged = true;
         d.stretch = 0.22f; d.pullVis = 0;
         Sfx.Play("shoot"); Sfx.Play("squeak", 0.5f, 1.3f); Sfx.Buzz(18);
@@ -1817,7 +1817,7 @@ public class GameController : MonoBehaviour
                 {   // explain it once, the first time it happens
                     PlayerPrefs.SetInt("ds_frenzy_tut", 1); PlayerPrefs.Save();
                     introTitle.text = "DUCK FRENZY!"; introTitle.color = Color.white;
-                    introBody.text = "<b>FRENZY đầy!</b>\n<size=28>Phát sau: <b>5 vịt</b> lao ra, <b>xuyên qua</b> đồ vật</size>";
+                    introBody.text = "<b>FRENZY!</b>\n<size=28>Phát sau bắn 5 vịt</size>";
                     introMax = introTimer = 5f; introRoot.gameObject.SetActive(true); introRoot.SetAsLastSibling();
                 }
             }
@@ -1890,22 +1890,19 @@ public class GameController : MonoBehaviour
         // reminder of the combo ducks the player has already unlocked
         var known = LevelLibrary.Specials.Where(s => LevelLibrary.Unlocked(s.kind, level) && LevelLibrary.NewSpecialAt(level) != s).ToList();
         string combos = "";   // no combo recipe reminder on every level (players found it patronising); the COMBO ? guide has it
-        introBody.text = "Phá sạch <b>" + GoalsLeft() + "</b> món\n<size=28><color=#c98a00>3 sao khi chỉ dùng " + par3 + " vịt</color></size>";
+        introBody.text = "<b>Phá sạch bồn</b>\n<size=28><color=#c98a00>3 sao: " + par3 + " vịt</color></size>";
         introMax = introTimer = 1.6f;
         // onboarding: level 1 = how to play in 3 steps; levels 2-5 = the one new thing this level teaches
         if (level == 1)
         {
             introTitle.text = "CÁCH CHƠI";
-            introBody.text = "Chạm vịt · <b>kéo ra sau</b> · thả tay để bắn\n<size=28><color=#5b3cc4>Phá sạch mọi món trong bồn</color></size>";
+            introBody.text = "<b>Kéo ra sau · thả để bắn</b>";
             introMax = introTimer = 6f;
         }
         else if (!string.IsNullOrEmpty(L.hint) && !LevelLibrary.IsSandbox(level))
         {   // one short line about what's special here (shelves, rings, hard level...), then the goal
             // two short lines: the idea of the level, then key / rule / goal
-            introBody.text = "<b>" + L.hint + "</b>\n<size=28><color=#a14a00>"
-                + (keyName != "" && level > LevelLibrary.Onboarding ? "Chìa khoá: <b>" + keyName.Split(':')[0] + "</b> · " : "")
-                + "<color=" + LevelLibrary.TierHex(LevelLibrary.Tier(level)) + ">" + LevelLibrary.TierName(LevelLibrary.Tier(level)) + "</color> · "
-                + GoalsLeft() + " món · <color=#c98a00>3 sao: " + par3 + " vịt</color></color></size>";
+            introBody.text = "<b>" + L.hint + "</b>\n<size=28><color=#c98a00>3 sao: " + par3 + " vịt</color></size>";
             introMax = introTimer = level <= LevelLibrary.Onboarding || level == 19 || level == 23 ? 5f : 4.5f;
         }
 
@@ -1914,12 +1911,12 @@ public class GameController : MonoBehaviour
         if (nw != null)
         {
             introTitle.text = "VỊT MỚI: " + Cap(nw.name).Replace("Vịt ", "").ToUpper();
-            introBody.text = "<b>Cách tạo:</b> " + nw.how + "\n<b>Tác dụng:</b> " + nw.use + "\n<size=26><color=#a14a00>Tặng 1 con để thử ngay!</color></size>";
+            introBody.text = "<b>" + nw.how + "</b>\n<size=28><color=#a14a00>" + nw.use + "</color></size>";
             if (introIcon != null) { introIcon.texture = DuckIcon(nw.kind); introIcon.gameObject.SetActive(true); UIKit.Place(introBody.rectTransform, 0.5f, 0.5f, 70, -30, 780, 160); }
             introMax = introTimer = 6f;
             traySpecials.Add(nw.kind); if (moves < traySpecials.Count + 1) moves = startMoves = traySpecials.Count + 1;
             loadKind = nw.kind; LoadDuck(false); trayDirty = true;
-            hint = "Thử ngay " + Cap(nw.name) + "!";
+            hint = "Thử " + Cap(nw.name) + "!";
         }
         if (nw == null && introIcon != null) { introIcon.gameObject.SetActive(false); UIKit.Place(introBody.rectTransform, 0.5f, 0.5f, 0, -30, 920, 160); }
         introBody.verticalOverflow = VerticalWrapMode.Overflow; introBody.horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -2990,13 +2987,13 @@ public class GameController : MonoBehaviour
         }
         if (portals.Count > 0) { keyName = "CỐNG NƯỚC"; foreach (var pt in portals) { keyPts.Add(pt.a); keyPts.Add(pt.b); } }
         else if (flows.Count > 0) { keyName = "DÒNG CHẢY"; foreach (var f in flows) keyPts.Add(f.r.center); }
-        if (keyPts.Count == 0) Pick("laser", 2, "LASER: xoá cả hàng", new Color(0.6f, 0.4f, 1f));
-        if (keyPts.Count == 0) Pick("bathbomb", 2, "BOM: nổ lan", new Color(0.65f, 0.42f, 1f));
-        if (keyPts.Count == 0) Pick("screw", 2, "CHÂN KỆ: gãy là đổ", new Color(1f, 0.6f, 0.25f));
-        if (keyPts.Count == 0) Pick("domino", 1, "DOMINO: đổ cả dây", new Color(0.4f, 0.35f, 0.6f));
-        if (keyPts.Count == 0) Pick("ring", 2, "PHAO: húc cho trượt", new Color(1f, 0.42f, 0.4f));
+        if (keyPts.Count == 0) Pick("laser", 2, "LASER", new Color(0.6f, 0.4f, 1f));
+        if (keyPts.Count == 0) Pick("bathbomb", 2, "BOM", new Color(0.65f, 0.42f, 1f));
+        if (keyPts.Count == 0) Pick("screw", 2, "CHÂN KỆ", new Color(1f, 0.6f, 0.25f));
+        if (keyPts.Count == 0) Pick("domino", 1, "DOMINO", new Color(0.4f, 0.35f, 0.6f));
+        if (keyPts.Count == 0) Pick("ring", 2, "PHAO", new Color(1f, 0.42f, 0.4f));
         if (keyPts.Count == 0 && bumpers.Count > 0) { keyName = "ĐỆM CAO SU"; foreach (var m in bumpers) keyPts.Add(new Vector2(m.x + m.w / 2, m.y + m.h / 2)); }
-        if (keyPts.Count == 0) Pick("ice", 1, "BĂNG: 2 cú", new Color(0.45f, 0.75f, 1f));
+        if (keyPts.Count == 0) Pick("ice", 1, "BĂNG", new Color(0.45f, 0.75f, 1f));
         if (keyPts.Count == 0 && ducks.Count >= 5)
         {   // billiards level: the rack of ducks IS the puzzle
             keyName = "HÚC VỊT"; float maxY = ducks.Max(x => x.p.y);
@@ -3589,7 +3586,7 @@ public class GameController : MonoBehaviour
             feverMode = 1; feverShownInt = shownF * 100 + ghost;
             feverTxt.text = "FRENZY " + shownF + "/" + (int)FEVER_MAX + (ghost > 0 ? "  <color=#ffe066>+" + ghost + "</color>" : "");
         }
-        if (frenzyTut && state == "play" && !moving && string.IsNullOrEmpty(hint) && feverBar.gameObject.activeSelf) { frenzyTut = false; hint = "FRENZY: phá đủ " + (int)FEVER_MAX + " món → phát sau bắn 5 vịt!"; }
+        if (frenzyTut && state == "play" && !moving && string.IsNullOrEmpty(hint) && feverBar.gameObject.activeSelf) { frenzyTut = false; hint = "FRENZY đầy → bắn 5 vịt"; }
         if (comboRow != null)
         {   // combo row: the next special duck one shot can make, live while the shot runs
             var nt2 = NextTier(moving ? shotSmash : 0);

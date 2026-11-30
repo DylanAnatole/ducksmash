@@ -89,10 +89,10 @@ public static partial class LevelLibrary
     public class SpecialInfo { public string kind, name, how, use; public int level; }
     public static readonly SpecialInfo[] Specials =
     {
-        new SpecialInfo { kind = "bomb",    level = 12, name = "VỊT BOM",      how = "Phá 10 món trong 1 phát", use = "Nổ ở cú chạm đầu" },
-        new SpecialInfo { kind = "zap",     level = 14, name = "VỊT SÉT",      how = "Húc vịt 3 lần trong 1 phát", use = "Va chạm là phóng sét" },
-        new SpecialInfo { kind = "rocket",  level = 16, name = "VỊT TÊN LỬA",  how = "Phá 16 món trong 1 phát", use = "Lao thẳng, xuyên khối" },
-        new SpecialInfo { kind = "rainbow", level = 18, name = "VỊT CẦU VỒNG", how = "Phá 25 món trong 1 phát", use = "Chạm là sét đánh 16 món" },
+        new SpecialInfo { kind = "bomb",    level = 12, name = "VỊT BOM",      how = "Phá 10 món / 1 phát", use = "Nổ khi chạm" },
+        new SpecialInfo { kind = "zap",     level = 14, name = "VỊT SÉT",      how = "Húc 3 vịt / 1 phát", use = "Chạm là phóng sét" },
+        new SpecialInfo { kind = "rocket",  level = 16, name = "VỊT TÊN LỬA",  how = "Phá 16 món / 1 phát", use = "Bay thẳng, xuyên khối" },
+        new SpecialInfo { kind = "rainbow", level = 18, name = "VỊT CẦU VỒNG", how = "Phá 25 món / 1 phát", use = "Sét đánh 16 món" },
     };
     public static bool Unlocked(string kind, int n)
     {
@@ -200,7 +200,7 @@ public static partial class LevelLibrary
     //   Dễ = worst bot run + 2 · Vừa = median + 2 · Khó = median + 1 · Cực khó = median + 0-1 (every shot must count)
     static readonly Dictionary<int, int> MovesTable = new Dictionary<int, int>
     {
-        { 1, 3 }, { 2, 4 }, { 3, 4 }, { 4, 5 }, { 5, 4 },
+        { 1, 3 }, { 2, 4 }, { 3, 4 }, { 4, 5 }, { 5, 5 },
         // 6-30 measured (best-play bot, 4-5 runs each); spare shots shrink as the game goes on
         { 6, 5 }, { 7, 14 }, { 8, 9 }, { 9, 5 }, { 10, 17 }, { 11, 8 }, { 12, 8 }, { 13, 8 }, { 14, 6 }, { 15, 10 },
         { 16, 5 }, { 17, 7 }, { 18, 5 }, { 19, 7 }, { 20, 7 }, { 21, 6 }, { 22, 9 }, { 23, 7 }, { 24, 7 }, { 25, 6 },
@@ -209,7 +209,7 @@ public static partial class LevelLibrary
     // (3-star par, 2-star par) in shots: ~best bot run / median bot run (clamped to the budget)
     static readonly Dictionary<int, (int, int)> ParTable = new Dictionary<int, (int, int)>
     {
-        { 1, (1, 2) }, { 2, (2, 3) }, { 3, (1, 2) }, { 4, (2, 3) }, { 5, (1, 2) },
+        { 1, (1, 2) }, { 2, (2, 3) }, { 3, (2, 3) }, { 4, (3, 4) }, { 5, (3, 4) },
         { 6, (2, 3) }, { 7, (5, 8) }, { 8, (6, 7) }, { 9, (2, 3) }, { 10, (10, 14) }, { 11, (5, 6) }, { 12, (5, 6) }, { 13, (4, 6) },
         { 14, (2, 3) }, { 15, (7, 9) }, { 16, (2, 3) }, { 17, (4, 5) }, { 18, (3, 4) }, { 19, (3, 5) }, { 20, (6, 7) }, { 21, (4, 5) },
         { 22, (5, 8) }, { 23, (3, 5) }, { 24, (4, 6) }, { 25, (5, 6) }, { 26, (3, 4) }, { 27, (4, 6) }, { 28, (3, 4) }, { 29, (4, 5) }, { 30, (5, 7) },
@@ -234,28 +234,27 @@ public static partial class LevelLibrary
         {
             // ======== ONBOARDING: one new kind of breakable per level ========
             // Each tutorial level is over in 1-3 shots: one idea, no way to get stuck, a big payoff.
-            case 1:   // ONE shot wins: a wide wall of bath bombs right in front of the duck, anything you hit clears it all
-                d = L(3, "Kéo vịt ra sau, thả để bắn!", (270, 810, null));
-                d.blocks.AddRange(Onb1());
+            // Tutorial: NO mechanics at all - only pieces that break in one touch (glass, soap).
+            // One dock, plain ducks; each level is over in 1-3 shots.
+            case 1:   // one shot: a small tight pile straight ahead
+                d = L(3, "Kéo ra sau, thả để bắn", (270, 810, null));
+                d.blocks.AddRange(Col("soap", 270, 500, 4, 36));
                 break;
-            case 2:   // aim: two small piles, left and right -> two angled shots
-                d = L(4, "Kéo lệch sang bên để bắn chéo!", (270, 810, null));
-                d.blocks.AddRange(Pile(150, 450)); d.blocks.AddRange(Pile(390, 450));
+            case 2:   // aim: two short columns, left and right (the duck goes straight through a column)
+                d = L(4, "Kéo lệch để bắn chéo", (270, 810, null));
+                d.blocks.AddRange(Col("glass", 170, 470, 3, 36)); d.blocks.AddRange(Col("soap", 370, 470, 3, 36));
                 break;
-            case 3:   // chain: one bath bomb sets off the whole row
-                d = L(4, "Trúng 1 bom tắm: nổ cả dây!", (270, 810, null));
-                for (int i = 0; i < 5; i++) d.blocks.Add(B("bathbomb", 110 + i * 80, 460));
-                for (int i = 0; i < 4; i++) d.blocks.Add(B("glass", 150 + i * 80, 460));
-                d.blocks.AddRange(Row("soap", 110, 425, 9, 40)); d.blocks.AddRange(Row("glass", 110, 390, 9, 40));
+            case 3:   // two columns, one shot each
+                d = L(4, "Mỗi cột 1 phát!", (270, 810, null));
+                d.blocks.AddRange(Col("soap", 210, 440, 4, 36)); d.blocks.AddRange(Col("glass", 330, 440, 4, 36));
                 break;
-            case 4:   // pick the right duck: two 3-layer plates, the Iron Duck breaks each in one hit
-                d = L(4, "Vịt Sắt phá đĩa 3 lớp 1 phát", (270, 810, "heavy"), (270, 810, "heavy"));
-                d.blocks.Add(B("plates", 210, 450)); d.blocks.Add(B("plates", 330, 450));
+            case 4:   // three columns: pick the order
+                d = L(5, "Phá sạch bồn", (270, 810, null));
+                d.blocks.AddRange(Col("soap", 150, 420, 3, 36)); d.blocks.AddRange(Col("glass", 270, 460, 4, 36)); d.blocks.AddRange(Col("soap", 390, 420, 3, 36));
                 break;
-            case 5:   // switch dock: a stone wall hides the pile from the first lily pad
-                d = L(4, "Đổi chỗ bắn để né tường đá!", (150, 820, null), (390, 800, null));
-                d.blocks.AddRange(Row("stone", 90, 620, 6, 40));
-                d.blocks.AddRange(Pile(390, 440));
+            case 5:   // last tutorial: three tall columns side by side
+                d = L(5, "Ngắm thẳng từng cột", (270, 810, null));
+                d.blocks.AddRange(Col("glass", 190, 400, 5, 36)); d.blocks.AddRange(Col("soap", 270, 400, 5, 36)); d.blocks.AddRange(Col("glass", 350, 400, 5, 36));
                 break;
             default:
                 if (n > Onboarding && n <= Count) { d = Puzzle(n); break; }   // hand-designed campaign levels (LevelPuzzles.cs)
