@@ -310,6 +310,7 @@ public class GameController : MonoBehaviour
         moves = startMoves = L.moves; state = "play"; moving = false; shotSmash = streak = pushes = score = 0;
         if (level > LevelLibrary.Onboarding && !LevelLibrary.IsSandbox(level) && PlayerPrefs.GetInt("ds_frenzy_tut", 0) == 0) { PlayerPrefs.SetInt("ds_frenzy_tut", 1); frenzyTut = true; }
         frenzyShot = bossKilled = rewarded = false; hardLevel = L.hard || (level >= 1 && level <= LevelLibrary.Count && LevelLibrary.Tier(level) >= 2); target = null; hint = level <= LevelLibrary.Onboarding || LevelLibrary.IsSandbox(level) ? L.hint : ""; freeze = shake = 0; drag = null;
+        foreach (var kv in boostImg) if (kv.Value) kv.Value.gameObject.SetActive(level > LevelLibrary.Onboarding);   // tutorial: no boosters, just ducks and breakables
 
         FxKit.Clear(); ClearTags();
         cam.cullingMask = ~0;
@@ -350,8 +351,8 @@ public class GameController : MonoBehaviour
                 if (b.type != "screw" && b.type != "plank" && Mathf.Abs(b.p.x - pl.p.x) < pl.w / 2 + 4 && Mathf.Abs(b.p.y - pl.p.y) < pl.h / 2 + 4) b.under = pl;
         }
         blocks.Sort((a, b) => (a.type == "screw" ? 0 : 1).CompareTo(b.type == "screw" ? 0 : 1));
-        // golden bonus cookies (+1 move): a reason to aim at a specific spot
-        if (n >= 4)
+        // one golden coin piece per level (gives coins): a reason to aim at a specific spot - not in the tutorial
+        if (n > LevelLibrary.Onboarding)
         {
             var rng = new System.Random(n * 31 + 7);
             var pool = blocks.Where(b => (b.type == "cookie" || b.type == "soap" || b.type == "glass") && b.under == null).ToList();
@@ -541,10 +542,11 @@ public class GameController : MonoBehaviour
         // calm bath rug: one soft neutral colour, rounded ends, no pattern (it is the stage for the waiting ducks)
         var mat = Art.Mat(new Color(0.93f, 0.9f, 0.86f), 0.2f);
         var edge = Art.Mat(new Color(0.84f, 0.8f, 0.76f), 0.2f);
-        Art.Prim(PrimitiveType.Cube, root, new Vector3(0, -0.32f, bottom), new Vector3(6.6f, 0.1f, 2.2f), edge);
-        foreach (float x in new[] { -3.3f, 3.3f }) Art.Prim(PrimitiveType.Cylinder, root, new Vector3(x, -0.32f, bottom), new Vector3(2.2f, 0.05f, 2.2f), edge);
-        Art.Prim(PrimitiveType.Cube, root, new Vector3(0, -0.28f, bottom), new Vector3(6.4f, 0.12f, 2.0f), mat);
-        foreach (float x in new[] { -3.2f, 3.2f }) Art.Prim(PrimitiveType.Cylinder, root, new Vector3(x, -0.28f, bottom), new Vector3(2.0f, 0.065f, 2.0f), mat);
+        // narrower than the tub so its round ends never get cut off on tall phones
+        Art.Prim(PrimitiveType.Cube, root, new Vector3(0, -0.32f, bottom), new Vector3(5.4f, 0.1f, 2.2f), edge);
+        foreach (float x in new[] { -2.7f, 2.7f }) Art.Prim(PrimitiveType.Cylinder, root, new Vector3(x, -0.32f, bottom), new Vector3(2.2f, 0.05f, 2.2f), edge);
+        Art.Prim(PrimitiveType.Cube, root, new Vector3(0, -0.28f, bottom), new Vector3(5.2f, 0.12f, 2.0f), mat);
+        foreach (float x in new[] { -2.6f, 2.6f }) Art.Prim(PrimitiveType.Cylinder, root, new Vector3(x, -0.28f, bottom), new Vector3(2.0f, 0.065f, 2.0f), mat);
         // plain shelf behind the faucet
         rugZ = bottom;
         Art.Bake(root, "decor", 0.5f, OUTLINE_W);
@@ -1090,7 +1092,7 @@ public class GameController : MonoBehaviour
                         a.hot = b.hot = true; a.squash = b.squash = 0.2f; var mid = (a.p + b.p) / 2;
                         bool newBoost = !a.boost || !b.boost; a.boost = b.boost = true;
                         if (bumpTeach) { bumpTeach = false; PlayerPrefs.SetInt("ds_bump_tut", 1); PlayerPrefs.Save(); }
-                        if (!keySolved && keyName == "HÚC VỊT" && state == "play") { keySolved = true; keyPts.Clear(); hint = ""; PopText("ĐÚNG CHÌA KHOÁ!", mid + new Vector2(0, -120), new Color(1f, 0.85f, 0.3f), 58); Sfx.Play("star", 0.8f, 1.5f); }   // both ducks are powered up: they now break 2 hits per touch
+                        if (!keySolved && keyName == "HÚC VỊT" && state == "play") { keySolved = true; keyPts.Clear(); hint = ""; Sfx.Play("star", 0.8f, 1.5f); }   // both ducks are powered up: they now break 2 hits per touch
                         if (newBoost) { FxKit.Shockwave(W(mid), 2.6f, new Color(1f, 0.85f, 0.3f, 0.9f), 0.35f); FxKit.StarBurst(W(mid, 0.4f), 8); }
                         Splash(mid, 8); FxKit.Sparkle(W(mid), Color.white, 8); AddRing(mid, 38 + Mathf.Min(pushes, 6) * 6, new Color(0.55f, 0.95f, 1f, 0.75f)); Shake(0.15f); HitStop(0.03f); pushes++; shotSmash++; comboPulse = 0.18f;
                         PopText(LevelLibrary.Unlocked("zap", level) && pushes == ZAP_PUSHES ? "ĐỦ 3 CỐC → VỊT SÉT!" : pushes == 1 ? "PHÁ x2!" : LevelLibrary.Unlocked("zap", level) && pushes < ZAP_PUSHES ? "CỐC! " + pushes + "/" + ZAP_PUSHES : "CỐC x" + pushes + "!", mid, pushes == 1 ? new Color(1f, 0.85f, 0.3f) : Color.white, 46 + Mathf.Min(20, pushes * 4));
@@ -1146,7 +1148,7 @@ public class GameController : MonoBehaviour
         if (!keySolved && keyType != "" && b.type == keyType && state == "play")
         {   // the player found the trick: say so, so the puzzle idea sticks
             keySolved = true; keyPts.Clear(); hint = "";
-            PopText("ĐÚNG CHÌA KHOÁ!", b.p + new Vector2(0, -60), new Color(1f, 0.85f, 0.3f), 58); Sfx.Play("star", 0.8f, 1.5f);
+            Sfx.Play("star", 0.8f, 1.5f);
         }
         if (b.tag) { tags.Remove(b.tag); Destroy(b.tag.gameObject); b.tag = null; }
         if (state == "play")
@@ -1604,7 +1606,7 @@ public class GameController : MonoBehaviour
         if (sig != rugSig)
         {
             ClearRug(); rugSig = sig;
-            float gap = Mathf.Min(1.55f, 7.4f / Mathf.Max(1, ks.Count)), x0 = -(ks.Count - 1) * gap / 2f;
+            float gap = Mathf.Min(1.5f, 6.0f / Mathf.Max(1, ks.Count)), x0 = -(ks.Count - 1) * gap / 2f;
             for (int i = 0; i < ks.Count; i++)
             {
                 var tmp = new Duck { kind = ks[i] }; BuildDuckView(tmp);
@@ -1892,6 +1894,7 @@ public class GameController : MonoBehaviour
         string combos = "";   // no combo recipe reminder on every level (players found it patronising); the COMBO ? guide has it
         introBody.text = "<b>Phá sạch bồn</b>\n<size=28><color=#c98a00>3 sao: " + par3 + " vịt</color></size>";
         introMax = introTimer = 1.6f;
+        if (LevelLibrary.IsSandbox(level)) { introBody.text = "<b>" + (string.IsNullOrEmpty(L.hint) ? "Phá sạch bồn" : L.hint) + "</b>"; introMax = introTimer = 3f; }   // sandboxes keep no stars
         // onboarding: level 1 = how to play in 3 steps; levels 2-5 = the one new thing this level teaches
         if (level == 1)
         {
@@ -2177,6 +2180,15 @@ public class GameController : MonoBehaviour
         EventSystem.current.RaycastAll(ped, hits); return hits.Count > 0;
     }
     // test: press where the duck is DRAWN, pull `pull` screen px in screen direction `dir`, release. Returns "launched" or why not.
+    // hold a pull without releasing (for screenshots of the aiming UI); DebugAimRelease lets go
+    public void DebugAimHold(Vector2 dir, float pull)
+    {
+        if (loaded == null || loaded.view == null) return;
+        var sp = (Vector2)cam.WorldToScreenPoint(loaded.view.position + Vector3.up * 0.45f);
+        simInput = true; simPos = sp; simDown = true; simHeld = true; simUp = false; HandleInput(); simDown = false;
+        for (int i = 1; i <= 10; i++) { simPos = sp + dir.normalized * pull * i / 10f; HandleInput(); }
+    }
+    public void DebugAimRelease() { simHeld = false; simUp = true; HandleInput(); simUp = false; simInput = false; }
     public string DebugTouchShot(Vector2 dir, float pull)
     {
         if (loaded == null || loaded.view == null) return "no duck";
@@ -3280,7 +3292,7 @@ public class GameController : MonoBehaviour
         // a row of two secondary buttons (retry + map) so the map is always one tap away
         popupRoot = UIKit.Stretch(UIKit.Rect("Popup", hud));
         var dim = popupRoot.gameObject.AddComponent<Image>(); dim.color = new Color(0.08f, 0.12f, 0.22f, 0.55f);
-        var card = UIKit.SkinPanel(popupRoot, "panel", "Card").rectTransform; UIKit.Place(card, 0.5f, 0.5f, 0, -20, 900, 1120);
+        var card = UIKit.SkinPanel(popupRoot, "panel", "Card").rectTransform; UIKit.Place(card, 0.5f, 0.5f, 0, -20, 900, 1050);   // snug: no dead band between the stat row and the buttons
         var csh = card.gameObject.AddComponent<Shadow>(); csh.effectColor = new Color(0.05f, 0.1f, 0.2f, 0.35f); csh.effectDistance = new Vector2(0, -16);
         popHeader = UIKit.SkinPanel(card, "ribbon_orange", "Header"); UIKit.Place(popHeader.rectTransform, 0.5f, 1, 0, -40, 1040, 250);
         var hdrLow = UIKit.Panel(popHeader.transform, new Color(0, 0, 0, 0f), "HeaderLip"); var hl2 = hdrLow.rectTransform; hl2.anchorMin = new Vector2(0, 0); hl2.anchorMax = new Vector2(1, 0); hl2.sizeDelta = new Vector2(0, 14); hl2.anchoredPosition = new Vector2(0, 7);
@@ -3300,10 +3312,10 @@ public class GameController : MonoBehaviour
         var coinDot = UIKit.Dot(popStat, Color.white, "Coin"); UIKit.Place(coinDot.rectTransform, 0, 0.5f, 62, 0, 70, 70);
         if (UIKit.Skin("coin") != null) coinDot.sprite = UIKit.Skin("coin"); else coinDot.color = Yellow;
         popReward = UIKit.Label(popStat, "", 50, new Color(0.75f, 0.45f, 0f)); UIKit.Place(popReward.rectTransform, 0.5f, 0.5f, 26, 0, 420, 90);
-        popProg = UIKit.SkinPanel(card, "bar_track", "Prog", 0.6f).rectTransform; UIKit.Place(popProg, 0.5f, 1, 0, -620, 640, 52);
-        popProgFill = UIKit.Panel(popProg, new Color(1f, 0.55f, 0.35f), "Fill").rectTransform;
+        popProg = UIKit.SkinPanel(card, "bar_track", "Prog", 1.3f).rectTransform; UIKit.Place(popProg, 0.5f, 1, 0, -620, 660, 64);   // thin rim, readable text
+        { var pf = UIKit.Panel(popProg, new Color(1f, 0.55f, 0.35f), "Fill"); if (UIKit.Skin("bar_red") != null) { pf.sprite = UIKit.Skin("bar_red"); pf.type = Image.Type.Sliced; pf.color = Color.white; pf.pixelsPerUnitMultiplier = 1.8f; } popProgFill = pf.rectTransform; }
         popProgFill.anchorMin = Vector2.zero; popProgFill.anchorMax = new Vector2(0.5f, 1); popProgFill.offsetMin = new Vector2(5, 5); popProgFill.offsetMax = new Vector2(-5, -5);
-        popProgTxt = UIKit.Outlined(UIKit.Label(popProg, "", 28, Color.white), new Color(0.1f, 0.12f, 0.3f), 2);
+        popProgTxt = UIKit.Outlined(UIKit.Label(popProg, "", 32, Color.white), new Color(0.1f, 0.12f, 0.3f), 2);
         var paBg = UIKit.Dot(card, new Color(0.92f, 0.94f, 0.98f), "ArtBg"); UIKit.Place(paBg.rectTransform, 0.5f, 1, 360, -250, 130, 130); paBg.raycastTarget = false;
         popArt = UIKit.Rect("Art", paBg.transform).gameObject.AddComponent<RawImage>(); UIKit.Place(popArt.rectTransform, 0.5f, 0.5f, 0, 0, 96, 96); popArt.raycastTarget = false;
         popArtBg = paBg.gameObject; popArtBg.SetActive(false);
@@ -3339,7 +3351,7 @@ public class GameController : MonoBehaviour
             hpx.texture = UIKit.Skin("hand").texture; hpx.rectTransform.sizeDelta = new Vector2(140, 140);
             hpx.rectTransform.anchoredPosition = new Vector2(70 - 0.2f * 140, -(0.85f * 140 - 70));
         }
-        var hl = UIKit.Label(hand.transform, "KÉO", 26, Ink); hl.name = "HandLabel"; hl.rectTransform.offsetMin = new Vector2(0, -150); hl.rectTransform.offsetMax = new Vector2(0, -120);
+        var hl = UIKit.Outlined(UIKit.Label(hand.transform, "KÉO", 32, Ink), Color.white, 3); hl.name = "HandLabel"; hl.horizontalOverflow = HorizontalWrapMode.Overflow; hl.rectTransform.offsetMin = new Vector2(150, -10); hl.rectTransform.offsetMax = new Vector2(150, -10);   // beside the hand, not on the rug duck
         handRt.gameObject.SetActive(false);
         // animated UI lives in a nested canvas: moving labels no longer force a rebuild of the whole HUD
         dynLayer = UIKit.Stretch(UIKit.Rect("DynamicUI", hud));
@@ -3620,7 +3632,7 @@ public class GameController : MonoBehaviour
         }
         if (boss != null) { bossFill.anchorMax = new Vector2(Mathf.Clamp01((float)boss.hp / boss.max), 1); bossTxt.text = boss.alive ? "VUA BÁNH QUY " + Mathf.Max(0, boss.hp) + "/" + boss.max : "HẠ GỤC!"; if (!boss.alive && bossBar.gameObject.activeSelf) bossBar.gameObject.SetActive(false); }
         string ht = target == "hammer" ? "Chạm vào một khối để đập vỡ (chạm Búa để huỷ)" : target == "bomb" ? "Chạm chỗ muốn thả bom nước" : moving ? "" : hint;
-        hintPanel.gameObject.SetActive(!string.IsNullOrEmpty(ht) && state == "play"); hintTxt.text = ht;
+        hintPanel.gameObject.SetActive(!string.IsNullOrEmpty(ht) && state == "play" && !introRoot.gameObject.activeSelf); hintTxt.text = ht;   // the intro card already says it
         bool showCombo = moving && shotSmash >= 4;
         comboTxt.gameObject.SetActive(showCombo);
         if (showCombo)
@@ -3634,7 +3646,7 @@ public class GameController : MonoBehaviour
             if (level > LevelLibrary.Onboarding)
                 for (int ti = TIERS.Length - 1; ti >= 0; ti--)   // TIERS run big -> small: find the smallest one not yet reached
                     if (shotSmash < TIERS[ti].need && LevelLibrary.Unlocked(TIERS[ti].kind, level)) { nextTier = "\n<size=40>còn " + (TIERS[ti].need - shotSmash) + " → " + Cap(TIERS[ti].name) + "</size>"; break; }
-            comboTxt.text = "PHÁ " + shotSmash + nextTier + (shotBanks > 0 ? "\n<size=40>điểm x" + (shotBanks + 1) + "</size>" : "");
+            comboTxt.text = "PHÁ " + shotSmash + nextTier;   // no score multiplier line: score is not shown anywhere else
             }
             comboTxt.color = shotSmash >= 25 ? Color.HSVToRGB(t * 1.5f % 1f, 0.55f, 1f) : shotSmash >= 16 ? new Color(1f, 0.35f, 0.2f) : shotSmash >= 10 ? new Color(1f, 0.6f, 0.3f) : Yellow;
             comboTxt.rectTransform.localScale = Vector3.one * (1 + comboPulse * 2.5f + Mathf.Min(shotSmash, 30) * 0.006f);
@@ -3662,7 +3674,7 @@ public class GameController : MonoBehaviour
             var keep = new List<string>();
             if (bossKilled) keep.Add("Đã hạ Vua Bánh Quy!");
             if (newArt) keep.Add("Tranh mới vào Album!");
-            string starLine = stars >= 3 ? "Dùng " + shotsTaken + " vịt · tối đa 3 sao" : "Dùng " + shotsTaken + " vịt · <color=#d97a00>còn " + (stars == 2 ? par3 : par2) + " vịt là thêm sao</color>";
+            string starLine = stars >= 3 ? "Dùng " + shotsTaken + " vịt · tuyệt vời!" : "Dùng " + shotsTaken + " vịt · <color=#d97a00>" + (stars + 1) + " sao: chỉ " + (stars == 2 ? par3 : par2) + " vịt</color>";
             popBody.text = starLine + (keep.Count > 0 ? "\n<size=32><color=#c0640a>" + string.Join(" · ", keep) + "</color></size>" : "");
             popReward.text = "+0 xu";
             UIKit.BtnText(popA).text = HasNext ? "MÀN TIẾP" : "VỀ BẢN ĐỒ";

@@ -38,7 +38,7 @@ public class MapScreen : MonoBehaviour
         var hit = view.gameObject.AddComponent<Image>(); hit.color = new Color(0, 0, 0, 0);
         content = UIKit.Rect("Content", view);
         content.anchorMin = new Vector2(0, 0); content.anchorMax = new Vector2(1, 0); content.pivot = new Vector2(0.5f, 0);
-        float height = Bottom + (LevelLibrary.Count - 1) * NodeGap + 400;
+        float height = NodePos(LevelLibrary.Count).y + 470;   // just past the finish banner: no empty sky above the last level
         content.sizeDelta = new Vector2(0, height); content.anchoredPosition = Vector2.zero;
         scroll.content = content; scroll.horizontal = false; scroll.vertical = true; scroll.movementType = ScrollRect.MovementType.Clamped;
         scroll.viewport = view; scroll.scrollSensitivity = 40;
@@ -53,8 +53,8 @@ public class MapScreen : MonoBehaviour
             seg.localEulerAngles = new Vector3(0, 0, Mathf.Atan2(b.y - a.y, b.x - a.x) * Mathf.Rad2Deg);
         }
         // section banners
-        Banner("HƯỚNG DẪN  ·  MÀN 1–5", 150, NodePos(1).y - 20, Teal);
-        Banner("THỬ THÁCH  ·  MÀN 6–" + LevelLibrary.Count, -200, NodePos(6).y - 90, PurpleDark);
+        Banner("HƯỚNG DẪN  ·  MÀN 1–5", 190, NodePos(1).y - 20, Teal);
+        Banner("THỬ THÁCH  ·  MÀN 6–" + LevelLibrary.Count, -270, NodePos(6).y - 90, PurpleDark);
         Banner("ĐÍCH: MÀN " + LevelLibrary.Count + " · CỰC KHÓ", 0, NodePos(LevelLibrary.Count).y + 340, new Color(1f, 0.55f, 0.3f));   // end of the road
 
         for (int n = 1; n <= LevelLibrary.Count; n++)
@@ -171,20 +171,20 @@ public class MapScreen : MonoBehaviour
     {
         albumRoot = UIKit.Stretch(UIKit.Rect("AlbumPopup", root));
         var dim = albumRoot.gameObject.AddComponent<Image>(); dim.color = new Color(0.08f, 0.12f, 0.22f, 0.6f);
-        var card = UIKit.SkinPanel(albumRoot, "panel", "Card").rectTransform; UIKit.Place(card, 0.5f, 0.5f, 0, 0, 980, 1500);
+        var card = UIKit.SkinPanel(albumRoot, "panel", "Card").rectTransform; UIKit.Place(card, 0.5f, 0.5f, 0, 0, 980, 1590);   // room for the close button below the grid
         var ahead = UIKit.SkinPanel(card, "ribbon_purple", "Header"); UIKit.Place(ahead.rectTransform, 0.5f, 1, 0, -40, 1080, 250);
         albumTitle = UIKit.Outlined(UIKit.Label(ahead.transform, "", 64, Color.white), new Color(0, 0, 0, 0.18f), 3);
         var ids = LevelLibrary.ArtIds;
         for (int i = 0; i < ids.Length; i++)
         {
             int col = i % 3, row = i / 3;   // 3 x 4 grid (12 pictures)
-            var cell = UIKit.Panel(card, new Color(0.94f, 0.95f, 0.98f), "Art" + i).rectTransform; UIKit.Place(cell, 0.5f, 1, (col - 1) * 305, -330 - row * 290, 285, 275);
+            var cell = UIKit.Panel(card, new Color(0.94f, 0.95f, 0.98f), "Art" + i).rectTransform; UIKit.Place(cell, 0.5f, 1, (col - 1) * 305, -330 - row * 285, 285, 270);
             var img = UIKit.Rect("Pic", cell).gameObject.AddComponent<RawImage>(); UIKit.Place(img.rectTransform, 0.5f, 0.5f, 0, 22, 190, 180);
             albumImgs.Add(img);
             var nm = UIKit.Label(cell, "", 28, Ink); UIKit.Place(nm.rectTransform, 0.5f, 0, 0, 26, 280, 40); albumNames.Add(nm);
         }
         var close = UIKit.Btn(card, "ĐÓNG", new Color(0.3f, 0.75f, 0.4f), Color.white, 44, () => { Sfx.Play("click"); albumRoot.gameObject.SetActive(false); }, "Close");
-        UIKit.Place((RectTransform)close.transform, 0.5f, 0, 0, 90, 400, 120);
+        UIKit.Place((RectTransform)close.transform, 0.5f, 0, 0, 112, 400, 116);
         albumRoot.gameObject.SetActive(false);
     }
 
@@ -206,7 +206,7 @@ public class MapScreen : MonoBehaviour
     {
         var bi = UIKit.Skin("plate_title") != null ? UIKit.SkinPanel(content, "plate_title", "Banner", 1.1f) : UIKit.Panel(content, c, "Banner");
         var b = bi.rectTransform; bi.raycastTarget = false;
-        b.anchorMin = b.anchorMax = new Vector2(0.5f, 0); b.sizeDelta = new Vector2(560, 104); b.anchoredPosition = new Vector2(x, y);
+        b.anchorMin = b.anchorMax = new Vector2(0.5f, 0); b.sizeDelta = new Vector2(480, 100); b.anchoredPosition = new Vector2(x, y);
         var bl = UIKit.Outlined(UIKit.Label(b, text, 28, Color.white), new Color(0.25f, 0.05f, 0.45f, 0.7f), 2); bl.rectTransform.offsetMin = new Vector2(0, -4);
     }
 
@@ -215,7 +215,7 @@ public class MapScreen : MonoBehaviour
     {
         int i = n - 1; float[] xs = { -270, -90, 90, 270 };   // kept clear of the side buttons
         int row = i / 4, col = i % 4; if (row % 2 == 1) col = 3 - col;
-        float y = Bottom + i * NodeGap * 0.62f + row * 90;
+        float y = Bottom + i * NodeGap * 0.62f + row * 130;   // extra room at each turn: stacked nodes never overlap
         return new Vector2(xs[col], y);
     }
 

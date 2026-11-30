@@ -97,7 +97,7 @@ public static partial class LevelLibrary
             case 7:   // EASY: shelves - snap both legs and everything on it crashes
                 d.hint = "Gãy chân kệ, kệ đổ";
                 Pic(d, "star", 15, 205);
-                d.blocks.AddRange(Shelf(270, 420, 440, "glass", "vase", "glass", "soap", "glass", "vase", "glass"));
+                d.blocks.AddRange(Shelf(270, 420, 280, "glass", "vase", "soap", "vase", "glass"));   // narrow: open lanes on both sides lead up to the picture
                 Fill(d, "soap", 150, 390, 520, 520);
                 return Ducks(d, "normal", "normal", "normal");
             case 8:   // MEDIUM: a domino snake runs between the rows; a bath bomb waits at its tail
@@ -145,7 +145,7 @@ public static partial class LevelLibrary
                 d.hint = "Nảy đệm cao su vào";
                 Pic(d, "fish", 15, 205);
                 Mix(d, 150, 390, 360, 480, "vase", "glass", "soap");
-                StoneRow(d, 150, 390, 540);
+                StoneRow(d, 190, 350, 540);   // corners open: a straight shot still does something, a pad bank does more
                 Mix(d, 70, 70, 360, 480, "glass", "soap"); Mix(d, 470, 470, 360, 480, "soap", "glass");
                 Pad(d, 40, 420, 14, 150); Pad(d, 500, 420, 14, 150);
                 Fill(d, "soap", 150, 390, 610, 610);
