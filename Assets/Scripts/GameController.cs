@@ -1626,7 +1626,7 @@ public class GameController : MonoBehaviour
             r.view.localScale = Vector3.Lerp(r.view.localScale, Vector3.one * s, 1 - Mathf.Exp(-12f * dt));
             if (r.tag)
             {
-                r.tag.anchoredPosition = WorldToHud(new Vector3(basePos.x, -0.2f, rugZ - 0.62f));   // under its feet: the duck stays visible
+                r.tag.anchoredPosition = WorldToHud(new Vector3(basePos.x, -0.2f, rugZ - 0.46f));   // under its feet: the duck stays visible
                 var t = r.tag.GetComponentInChildren<Text>(); string tx = "x" + TrayCount(r.kind);
                 if (t && t.text != tx) t.text = tx;
                 r.tag.localScale = Vector3.one * (sel ? 1.12f : 0.95f);
@@ -2040,6 +2040,13 @@ public class GameController : MonoBehaviour
 
     Camera UiCam => App.Canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : cam;
 
+    // keep a floating label fully on screen (16 units from each side)
+    Vector2 ClampTag(RectTransform tag, Vector2 p)
+    {
+        float half = hud.rect.width * 0.5f - tag.sizeDelta.x * 0.5f * tag.localScale.x - 16f;
+        if (half > 0) p.x = Mathf.Clamp(p.x, -half, half);
+        return p;
+    }
     Vector2 WorldToHud(Vector3 world)
     {
         RectTransformUtility.ScreenPointToLocalPointInRectangle(hud, cam.WorldToScreenPoint(world), UiCam, out var lp);
@@ -2795,7 +2802,7 @@ public class GameController : MonoBehaviour
             if (d.trail) d.trail.emitting = spd > 260 && d.spawnT <= 0;
             string want = d.clone ? null : KindTag(d.kind);
             if (want != d.tagKind) { if (d.tag) { tags.Remove(d.tag); Destroy(d.tag.gameObject); } d.tag = want != null ? MakeTag(want, KindColor(d.kind), false) : null; d.tagKind = want; }
-            if (d.tag) d.tag.anchoredPosition = WorldToHud(W(d.p, 0.9f)) + new Vector2(0, 52);
+            if (d.tag) d.tag.anchoredPosition = ClampTag(d.tag, WorldToHud(W(d.p, 0.9f)) + new Vector2(0, 52));
             if (spd < 20 && d.spawnT <= 0 && UnityEngine.Random.value < dt * 0.5f) FxKit.Ripple(W(d.p), 0.75f);   // lazy idle ripples
             if (spd < 20 && !moving && drag == null && state == "play" && d.spawnT <= 0 && !d.clone && UnityEngine.Random.value < dt * 0.05f)
             {   // idle charm: now and then a duck gives a little quack and bounce
@@ -2875,7 +2882,7 @@ public class GameController : MonoBehaviour
                 if (!b.blinking && b.blinkT < 0) { b.blinking = true; foreach (var f in b.faces) if (f) f.sharedMaterial = Art.FaceBlink(); }
                 else if (b.blinking && b.blinkT < -0.13f) { b.blinking = false; b.blinkT = UnityEngine.Random.Range(3f, 8f); foreach (var f in b.faces) if (f) f.sharedMaterial = Art.FaceNormal(); }
             }
-            if (b.tag) b.tag.anchoredPosition = WorldToHud(W(b.p, 1.2f)) + new Vector2(0, (b.type == "gold" ? -70 : 58) + Mathf.Sin(t * 3f + b.p.x) * 6f);   // gold sits under the HUD: label goes below it
+            if (b.tag) b.tag.anchoredPosition = ClampTag(b.tag, WorldToHud(W(b.p, 1.2f)) + new Vector2(0, (b.type == "gold" ? -70 : 58) + Mathf.Sin(t * 3f + b.p.x) * 6f));   // gold sits under the HUD: label goes below it
             if (b.type == "screw") b.view.localEulerAngles = new Vector3(0, t * 30 + b.p.x, 0);
         }
         for (int i = dying.Count - 1; i >= 0; i--)
@@ -3247,8 +3254,8 @@ public class GameController : MonoBehaviour
         bigTxt = UIKit.Outlined(UIKit.Label(hud, "", 84, Color.white), Ink, 5); UIKit.Place(bigTxt.rectTransform, 0.5f, 0.5f, 0, 120, 1000, 200);
         bigTxt.color = new Color(1, 1, 1, 0);
         // hint
-        hintPanel = UIKit.SkinPanel(hud, "pill_cream", "Hint", 1.6f).rectTransform; UIKit.Place(hintPanel, 0.5f, 0, 0, 186, 940, 62);
-        hintTxt = UIKit.Label(hintPanel, "", 30, Ink); hintTxt.fontStyle = FontStyle.Bold; hintTxt.horizontalOverflow = HorizontalWrapMode.Wrap;
+        hintPanel = UIKit.SkinPanel(hud, "pill_cream", "Hint", 1.6f).rectTransform; UIKit.Place(hintPanel, 0.5f, 0, 0, 182, 920, 56);
+        hintTxt = UIKit.Label(hintPanel, "", 28, Ink); hintTxt.fontStyle = FontStyle.Bold; hintTxt.horizontalOverflow = HorizontalWrapMode.Wrap;
         BuildTray();
         // booster bar
         var bar = UIKit.Rect("Boosters", hud); UIKit.Place(bar, 0.5f, 0, 0, 80, 1060, 136);

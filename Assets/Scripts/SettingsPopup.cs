@@ -16,7 +16,7 @@ public class SettingsPopup : MonoBehaviour
     {
         root = UIKit.Stretch(UIKit.Rect("Settings", canvas));
         var dim = root.gameObject.AddComponent<Image>(); dim.color = new Color(0.08f, 0.12f, 0.22f, 0.6f);
-        card = UIKit.SkinPanel(root, "panel", "Card").rectTransform; UIKit.Place(card, 0.5f, 0.5f, 0, 0, 860, 1080);
+        card = UIKit.SkinPanel(root, "panel", "Card").rectTransform; UIKit.Place(card, 0.5f, 0.5f, 0, 0, 860, 1120);
         var csh = card.gameObject.AddComponent<Shadow>(); csh.effectColor = new Color(0.05f, 0.1f, 0.2f, 0.35f); csh.effectDistance = new Vector2(0, -16);
         var head = UIKit.SkinPanel(card, "ribbon_purple", "Header"); UIKit.Place(head.rectTransform, 0.5f, 1, 0, -30, 1000, 240);
         var lip = UIKit.Panel(head.transform, new Color(0, 0, 0, 0f), "Lip"); var lrt = lip.rectTransform; lrt.anchorMin = Vector2.zero; lrt.anchorMax = new Vector2(1, 0); lrt.sizeDelta = new Vector2(0, 12); lrt.anchoredPosition = new Vector2(0, 6);
@@ -35,14 +35,14 @@ public class SettingsPopup : MonoBehaviour
         vib = RowToggle(2, "Rung", () => { SaveData.Vibration = !SaveData.Vibration; Refresh(); });
 
         replay = UIKit.Btn(card, "Chơi lại", Yellow, Ink, 40, () => { Close(); App.Game.Restart(); }, "Replay");
-        UIKit.Place((RectTransform)replay.transform, 0.5f, 0, -170, 330, 320, 112);
+        UIKit.Place((RectTransform)replay.transform, 0.5f, 0, -170, 368, 320, 112);
         toMap = UIKit.Btn(card, "Bản đồ", Blue, Color.white, 40, () => { Close(); App.ShowMap(); }, "ToMap");
-        UIKit.Place((RectTransform)toMap.transform, 0.5f, 0, 170, 330, 320, 112);
+        UIKit.Place((RectTransform)toMap.transform, 0.5f, 0, 170, 368, 320, 112);
         var resume = UIKit.Btn(card, "TIẾP TỤC", On, Color.white, 50, Close, "Resume");
-        UIKit.Place((RectTransform)resume.transform, 0.5f, 0, 0, 190, 660, 130); resumeTxt = UIKit.BtnText(resume);
+        UIKit.Place((RectTransform)resume.transform, 0.5f, 0, 0, 226, 660, 130); resumeTxt = UIKit.BtnText(resume);
 
         // reset: a quiet text link, red only once armed (two taps)
-        reset = UIKit.Btn(card, "", Color.white, Danger, 30, OnReset, "Reset"); UIKit.Place((RectTransform)reset.transform, 0.5f, 0, 0, 68, 460, 70);
+        reset = UIKit.Btn(card, "", Color.white, Danger, 30, OnReset, "Reset"); UIKit.Place((RectTransform)reset.transform, 0.5f, 0, 0, 112, 460, 64);
         var rs = reset.GetComponent<Shadow>(); if (rs) rs.enabled = false;
         root.gameObject.SetActive(false);
     }
@@ -93,7 +93,7 @@ public class SettingsPopup : MonoBehaviour
         confirmReset = false;
         replay.gameObject.SetActive(inGame); toMap.gameObject.SetActive(inGame);
         resumeTxt.text = inGame ? "TIẾP TỤC" : "XONG";
-        card.sizeDelta = new Vector2(860, inGame ? 1080 : 940);   // no replay/map row on the map screen: a shorter card
+        card.sizeDelta = new Vector2(860, inGame ? 1120 : 980);   // no replay/map row on the map screen: a shorter card
         root.gameObject.SetActive(true); root.SetAsLastSibling(); Refresh(); Time.timeScale = 0f; // pause gameplay while open
     }
 

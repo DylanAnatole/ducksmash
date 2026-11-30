@@ -273,9 +273,12 @@ public class MapScreen : MonoBehaviour
         // duck hops on the current node
         if (duckMark != null)
         {
-            var np = NodePos(Mathf.Min(SaveData.MaxLevel, LevelLibrary.Count));
+            int cur = Mathf.Min(SaveData.MaxLevel, LevelLibrary.Count); var np = NodePos(cur);
             float hop = Mathf.Abs(Mathf.Sin(Time.time * 3.2f)) * 26f;
-            duckMark.rectTransform.anchoredPosition = np + new Vector2(-6, 212 + hop);   // above the star row
+            // stand on the node's rim; lift above the star row only when that row is showing
+            int ct = LevelLibrary.Tier(cur); float half = (ct == 3 ? 200 : ct == 2 ? 175 : 150) * 0.56f;
+            bool starsUp = nodeStars.TryGetValue(cur, out var sr) && sr.Length > 0 && sr[0].gameObject.activeSelf;
+            duckMark.rectTransform.anchoredPosition = np + new Vector2(-6, (starsUp ? 212 : half + 34) + hop);
             duckMark.rectTransform.localScale = new Vector3(1f + (hop < 3f ? 0.12f : 0f), 1f - (hop < 3f ? 0.1f : 0f), 1f);   // squash on landing
         }
         // bubbles rise and sway, then wrap to the bottom
