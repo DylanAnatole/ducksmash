@@ -199,7 +199,7 @@ public class MapScreen : MonoBehaviour
             var cell = UIKit.Panel(card, new Color(0.94f, 0.95f, 0.98f), "Art" + i).rectTransform; UIKit.Place(cell, 0.5f, 1, (col - 1) * 305, -330 - row * 285, 285, 270);
             var img = UIKit.Rect("Pic", cell).gameObject.AddComponent<RawImage>(); UIKit.Place(img.rectTransform, 0.5f, 0.5f, 0, 24, 196, 196);
             albumImgs.Add(img);
-            var nm = UIKit.Label(cell, "", 28, Ink); UIKit.Place(nm.rectTransform, 0.5f, 0, 0, 26, 280, 40); albumNames.Add(nm);
+            var nm = UIKit.Label(cell, "", 32, Ink); nm.fontStyle = FontStyle.Bold; UIKit.Place(nm.rectTransform, 0.5f, 0, 0, 24, 280, 44); albumNames.Add(nm);
         }
         var close = UIKit.Btn(card, "ĐÓNG", new Color(0.3f, 0.75f, 0.4f), Color.white, 44, () => { Sfx.Play("click"); albumRoot.gameObject.SetActive(false); }, "Close");
         UIKit.Place((RectTransform)close.transform, 0.5f, 0, 0, 112, 400, 116);
