@@ -131,13 +131,13 @@ public class MapScreen : MonoBehaviour
         // bottom dock: album · PLAY · smash levels · sandbox
         var dock = UIKit.SkinPanel(root, "panel", "Dock", 1.4f).rectTransform; UIKit.Place(dock, 0.5f, 0, 0, 105, 1040, 190);
         var dsh = dock.gameObject.AddComponent<Shadow>(); dsh.effectColor = new Color(0.1f, 0.2f, 0.4f, 0.18f); dsh.effectDistance = new Vector2(0, 8);
-        var album = UIKit.Btn(dock, "ALBUM", Teal, Color.white, 30, OpenAlbum, "Album");
+        var album = UIKit.Btn(dock, "ALBUM", Teal, Color.white, 34, OpenAlbum, "Album");
         UIKit.Place((RectTransform)album.transform, 0.5f, 0.5f, -390, 4, 170, 130);
         playBtn = UIKit.Btn(dock, "", new Color(0.3f, 0.75f, 0.4f), Color.white, 46, () => { Sfx.Play("click"); App.StartLevel(Mathf.Min(SaveData.MaxLevel, LevelLibrary.Count)); }, "Play");
         UIKit.Place((RectTransform)playBtn.transform, 0.5f, 0.5f, -95, 4, 380, 140);
-        var smash = UIKit.Btn(dock, "PHÁ ĐỒ", new Color(0.55f, 0.4f, 0.95f), Color.white, 30, () => { Sfx.Play("click"); App.StartLevel(LevelLibrary.SmashLevel); }, "SmashLevels");
+        var smash = UIKit.Btn(dock, "PHÁ ĐỒ", new Color(0.55f, 0.4f, 0.95f), Color.white, 34, () => { Sfx.Play("click"); App.StartLevel(LevelLibrary.SmashLevel); }, "SmashLevels");
         UIKit.Place((RectTransform)smash.transform, 0.5f, 0.5f, 200, 4, 170, 130);
-        var test = UIKit.Btn(dock, "MÀN THỬ", Red, Color.white, 30, () => { Sfx.Play("click"); App.StartLevel(LevelLibrary.TestLevel); }, "TestLevel");
+        var test = UIKit.Btn(dock, "MÀN THỬ", Red, Color.white, 34, () => { Sfx.Play("click"); App.StartLevel(LevelLibrary.TestLevel); }, "TestLevel");
         UIKit.Place((RectTransform)test.transform, 0.5f, 0.5f, 390, 4, 170, 130);
         foreach (var b in new[] { album, smash, test }) UIKit.BtnText(b).lineSpacing = 0.9f;
 

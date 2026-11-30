@@ -3209,7 +3209,7 @@ public class GameController : MonoBehaviour
         // moves: purple kit tile with a gold rim (the "how many ducks left" number is the most important thing)
         var mb = UIKit.SkinPanel(topIn, "booster", "Moves", 1.8f).rectTransform; UIKit.Place(mb, 0, 0.5f, 82, 0, 150, 136);
         movesTxt = UIKit.Outlined(UIKit.Label(mb, "10", 66, Color.white), new Color(0.2f, 0.05f, 0.4f, 0.45f), 2); movesTxt.rectTransform.offsetMin = new Vector2(0, 30);
-        var ml = UIKit.Label(mb, "VỊT", 26, new Color(1f, 0.88f, 0.4f)); ml.rectTransform.offsetMax = new Vector2(0, -88);
+        var ml = UIKit.Label(mb, "VỊT", 30, new Color(1f, 0.88f, 0.4f)); ml.rectTransform.offsetMax = new Vector2(0, -86);
         // level name on a plate whose art follows the tier (blue / red cat plate / purple cat plate)
         levelPlate = UIKit.SkinPanel(topIn, "bar_blue", "LevelPlate", 0.8f); UIKit.Place(levelPlate.rectTransform, 0, 0.5f, 465, 38, 450, 80);
         levelTxt = UIKit.Outlined(UIKit.Label(levelPlate.transform, "", 32, Color.white), new Color(0.1f, 0.1f, 0.3f, 0.6f), 2); levelTxt.rectTransform.offsetMin = new Vector2(0, 4);
@@ -3217,12 +3217,12 @@ public class GameController : MonoBehaviour
         var ob = UIKit.SkinPanel(topIn, "bar_track", "ObjBar", 0.9f).rectTransform; UIKit.Place(ob, 0, 0.5f, 465, -32, 470, 50);
         objFill = UIKit.SkinPanel(ob, "bar_green", "Fill", 1.8f).rectTransform;
         objFill.anchorMin = Vector2.zero; objFill.anchorMax = new Vector2(0, 1); objFill.offsetMin = new Vector2(4, 4); objFill.offsetMax = new Vector2(-4, -4); objFill.pivot = new Vector2(0, 0.5f);
-        goalsTxt = UIKit.Outlined(UIKit.Label(ob, "", 28, Color.white), new Color(0.1f, 0.12f, 0.3f, 0.9f), 2);
+        goalsTxt = UIKit.Outlined(UIKit.Label(ob, "", 32, Color.white), new Color(0.1f, 0.12f, 0.3f, 0.9f), 2);
         goalsTxt.horizontalOverflow = HorizontalWrapMode.Overflow; goalsTxt.verticalOverflow = VerticalWrapMode.Overflow;
         // stars matter: big, with a caption saying how many shots are left for them
         var sp = UIKit.Rect("StarPreview", topIn); UIKit.Place(sp, 0, 0.5f, 828, 6, 190, 62);
         starPreview = UIKit.StarRow(sp, 3, 58, 4);
-        starCap = UIKit.Outlined(UIKit.Label(topIn, "", 22, Ink), Color.white, 2); UIKit.Place(starCap.rectTransform, 0, 0.5f, 828, -46, 240, 34);
+        starCap = UIKit.Outlined(UIKit.Label(topIn, "", 28, Ink), Color.white, 2); starCap.horizontalOverflow = HorizontalWrapMode.Overflow; UIKit.Place(starCap.rectTransform, 0, 0.5f, 828, -48, 260, 38);
         aimCount = UIKit.Outlined(UIKit.Label(hud, "", 64, Color.white), Ink, 4); aimCount.verticalOverflow = VerticalWrapMode.Overflow; aimCount.horizontalOverflow = HorizontalWrapMode.Overflow; aimCount.lineSpacing = 0.85f;
         aimCount.rectTransform.anchorMin = aimCount.rectTransform.anchorMax = new Vector2(0.5f, 0.5f); aimCount.rectTransform.sizeDelta = new Vector2(300, 100);
         aimCount.gameObject.SetActive(false);
@@ -3235,7 +3235,7 @@ public class GameController : MonoBehaviour
         // FRENZY meter: how much is banked, what a full bar gives, and what this shot will add
         // FRENZY meter: labelled, with an icon and the count; tap = how it works
         var fbg = UIKit.SkinPanel(hud, "bar_track", "FrenzyRow", 1.3f); feverBar = fbg.rectTransform; fbg.raycastTarget = false;
-        UIKit.Place(feverBar, 0.5f, 1, 20, -222, 640, 44);   // compact: sits just under the top row, centred on the tub
+        UIKit.Place(feverBar, 0.5f, 1, 20, -224, 660, 52);   // compact: sits just under the top row, centred on the tub
         var ftrack = UIKit.Rect("Track", feverBar); UIKit.Stretch(ftrack, 4, 4, 4, 4);
         feverGhost = UIKit.Panel(ftrack, new Color(1f, 1f, 1f, 0.35f), "Ghost").rectTransform;
         var ff = UIKit.Panel(ftrack, new Color(1f, 0.42f, 0.68f), "Fill"); feverFill = ff.rectTransform;
@@ -3245,7 +3245,7 @@ public class GameController : MonoBehaviour
         var fo = fIcon.gameObject.AddComponent<Outline>(); fo.effectColor = Color.white; fo.effectDistance = new Vector2(3, -3);
         var fDuck = UIKit.Rect("Duck", fIcon.transform).gameObject.AddComponent<RawImage>(); fDuck.raycastTarget = false; UIKit.Place(fDuck.rectTransform, 0.5f, 0.5f, 0, 2, 44, 44); fDuck.texture = DuckIcon("normal");
         
-        feverTxt = UIKit.Outlined(UIKit.Label(feverBar, "FRENZY 0/70", 26, Color.white), new Color(0.3f, 0.05f, 0.2f, 0.55f), 2); feverTxt.rectTransform.offsetMin = new Vector2(24, 0);
+        feverTxt = UIKit.Outlined(UIKit.Label(feverBar, "FRENZY 0/70", 32, Color.white), new Color(0.3f, 0.05f, 0.2f, 0.55f), 2); feverTxt.rectTransform.offsetMin = new Vector2(24, 0);
         var fl = UIKit.Label(feverBar, "", 1, Color.clear); fl.gameObject.SetActive(false);
         feverHint = UIKit.Label(feverBar, "", 1, Color.clear); feverHint.enabled = false;
         comboRow = null;   // no persistent combo explainer: each special duck is introduced on its unlock level
@@ -3264,8 +3264,8 @@ public class GameController : MonoBehaviour
         bigTxt = UIKit.Outlined(UIKit.Label(hud, "", 84, Color.white), Ink, 5); UIKit.Place(bigTxt.rectTransform, 0.5f, 0.5f, 0, 120, 1000, 200);
         bigTxt.color = new Color(1, 1, 1, 0);
         // hint
-        hintPanel = UIKit.SkinPanel(hud, "pill_cream", "Hint", 1.6f).rectTransform; UIKit.Place(hintPanel, 0.5f, 0, 0, 182, 920, 56);
-        hintTxt = UIKit.Label(hintPanel, "", 28, Ink); hintTxt.fontStyle = FontStyle.Bold; hintTxt.horizontalOverflow = HorizontalWrapMode.Wrap;
+        hintPanel = UIKit.SkinPanel(hud, "pill_cream", "Hint", 1.6f).rectTransform; UIKit.Place(hintPanel, 0.5f, 0, 0, 184, 940, 62);
+        hintTxt = UIKit.Label(hintPanel, "", 32, Ink); hintTxt.fontStyle = FontStyle.Bold; hintTxt.horizontalOverflow = HorizontalWrapMode.Wrap;
         BuildTray();
         // booster bar
         var bar = UIKit.Rect("Boosters", hud); UIKit.Place(bar, 0.5f, 0, 0, 80, 1060, 136);
@@ -3279,7 +3279,7 @@ public class GameController : MonoBehaviour
             UIKit.Place((RectTransform)b.transform, 0, 0.5f, 350 + i * 190, 4, 164, 128);
             var bimg = b.GetComponent<Image>();
             if (UIKit.Skin("booster") != null) { bimg.sprite = UIKit.Skin("booster"); bimg.type = Image.Type.Sliced; bimg.color = Color.white; bimg.pixelsPerUnitMultiplier = 1.8f; }
-            var lbl = UIKit.BtnText(b); lbl.fontSize = 24; lbl.rectTransform.offsetMin = new Vector2(0, 10); lbl.rectTransform.offsetMax = new Vector2(0, -88);   // name along the bottom
+            var lbl = UIKit.BtnText(b); lbl.fontSize = 28; lbl.rectTransform.offsetMin = new Vector2(0, 10); lbl.rectTransform.offsetMax = new Vector2(0, -88);   // name along the bottom
             lbl.alignment = TextAnchor.LowerCenter;
             var bIcon = UIKit.Rect("Icon", b.transform).gameObject.AddComponent<RawImage>(); bIcon.raycastTarget = false;
             UIKit.Place(bIcon.rectTransform, 0.5f, 0.5f, 0, 14, 68, 68); bIcon.texture = BoosterIcon(k);
