@@ -43,10 +43,10 @@ public static partial class LevelLibrary
     // The tier is enforced by the move budget (see MovesTable): easy = generous, extreme = almost no spare shot.
     static readonly int[] TierOf = { 0,
         0, 0, 0, 0, 0,      //  1- 5 onboarding
-        0, 1, 1, 0, 2,      //  6-10
-        1, 0, 1, 2, 3,      // 11-15
-        0, 1, 2, 1, 3,      // 16-20
-        0, 1, 2, 1, 3,      // 21-25
+        0, 0, 1, 0, 2,      //  6-10  new pieces alone, milestone at 10
+        0, 1, 1, 0, 2,      // 11-15
+        1, 0, 2, 1, 3,      // 16-20  first EXTREME at 20
+        1, 2, 1, 2, 3,      // 21-25
         1, 2, 1, 2, 3 };    // 26-30
     public static int Tier(int n) => n >= 1 && n < TierOf.Length ? TierOf[n] : 1;
     public static string TierName(int t) => t == 0 ? "Dễ" : t == 1 ? "Vừa" : t == 2 ? "Khó" : "Cực khó";
@@ -197,20 +197,22 @@ public static partial class LevelLibrary
 
     // Move budgets from smart-bot runs (dock + kind choice, unlimited moves, 5 runs/level), set by TIER and with
     // no refunds in play any more (bumps, coins, chests and combos no longer give moves):
-    //   Dễ = worst bot run + 2 · Vừa = median + 2 · Khó = median + 1 · Cực khó = median (every shot must count)
+    //   Dễ = worst bot run + 2 · Vừa = median + 2 · Khó = median + 1 · Cực khó = median + 0-1 (every shot must count)
     static readonly Dictionary<int, int> MovesTable = new Dictionary<int, int>
     {
-        { 1, 3 }, { 2, 4 }, { 3, 4 }, { 4, 5 }, { 5, 4 }, { 6, 5 }, { 7, 14 }, { 8, 15 }, { 9, 8 }, { 10, 11 },
-        { 11, 11 }, { 12, 6 }, { 13, 7 }, { 14, 6 }, { 15, 14 }, { 16, 8 }, { 17, 17 }, { 18, 3 }, { 19, 5 }, { 20, 7 },
-        { 21, 6 }, { 22, 5 }, { 23, 3 }, { 24, 6 }, { 25, 7 }, { 26, 5 }, { 27, 8 }, { 28, 14 }, { 29, 3 }, { 30, 14 },
+        { 1, 3 }, { 2, 4 }, { 3, 4 }, { 4, 5 }, { 5, 4 },
+        // 6-30 measured (best-play bot, 4-5 runs each); spare shots shrink as the game goes on
+        { 6, 5 }, { 7, 14 }, { 8, 9 }, { 9, 5 }, { 10, 17 }, { 11, 8 }, { 12, 8 }, { 13, 8 }, { 14, 6 }, { 15, 10 },
+        { 16, 5 }, { 17, 7 }, { 18, 5 }, { 19, 7 }, { 20, 7 }, { 21, 6 }, { 22, 9 }, { 23, 7 }, { 24, 7 }, { 25, 6 },
+        { 26, 5 }, { 27, 7 }, { 28, 6 }, { 29, 6 }, { 30, 8 },
     };
     // (3-star par, 2-star par) in shots: ~best bot run / median bot run (clamped to the budget)
     static readonly Dictionary<int, (int, int)> ParTable = new Dictionary<int, (int, int)>
     {
-        { 1, (1, 2) }, { 2, (2, 3) }, { 3, (1, 2) }, { 4, (2, 3) }, { 5, (1, 2) }, { 6, (3, 4) }, { 7, (6, 8) }, { 8, (10, 13) }, { 9, (3, 4) },
-        { 10, (9, 10) }, { 11, (6, 8) }, { 12, (3, 4) }, { 13, (4, 5) }, { 14, (5, 5) }, { 15, (10, 12) }, { 16, (3, 4) }, { 17, (11, 13) },
-        { 18, (2, 2) }, { 19, (3, 4) }, { 20, (6, 7) }, { 21, (3, 4) }, { 22, (3, 4) }, { 23, (2, 2) }, { 24, (4, 5) }, { 25, (6, 7) },
-        { 26, (3, 4) }, { 27, (5, 6) }, { 28, (9, 11) }, { 29, (2, 2) }, { 30, (12, 14) },
+        { 1, (1, 2) }, { 2, (2, 3) }, { 3, (1, 2) }, { 4, (2, 3) }, { 5, (1, 2) },
+        { 6, (2, 3) }, { 7, (5, 8) }, { 8, (6, 7) }, { 9, (2, 3) }, { 10, (10, 14) }, { 11, (5, 6) }, { 12, (5, 6) }, { 13, (4, 6) },
+        { 14, (2, 3) }, { 15, (7, 9) }, { 16, (2, 3) }, { 17, (4, 5) }, { 18, (3, 4) }, { 19, (3, 5) }, { 20, (6, 7) }, { 21, (4, 5) },
+        { 22, (5, 8) }, { 23, (3, 5) }, { 24, (4, 6) }, { 25, (5, 6) }, { 26, (3, 4) }, { 27, (4, 6) }, { 28, (3, 4) }, { 29, (4, 5) }, { 30, (5, 7) },
     };
 
     static LevelDef L(int moves, string hint, params (float x, float y, string k)[] ducks)
@@ -255,81 +257,12 @@ public static partial class LevelLibrary
                 d.blocks.AddRange(Row("stone", 90, 620, 6, 40));
                 d.blocks.AddRange(Pile(390, 440));
                 break;
-            // ======== GAMEPLAY ========
-            case 6:
-                d = L(5, "Phá nhiều 1 phát → FRENZY", (200, 800, null), (340, 800, null), (270, 710, null));
-                d.blocks.AddRange(PixelArt(ART_DUCK, 270, 330, 26)); d.art = "duck";
-                d.blocks.AddRange(Row("soap", 70, 520, 11, 40));
-                d.bumpers.Add(BumperL(580, 160)); d.bumpers.Add(BumperR(580, 160));
-                d.ducks.Add(new DuckDef(170, 610, "normal")); d.ducks.Add(new DuckDef(370, 610, "normal"));
-                break;
-            case 7:   // ducks in the MIDDLE floor between the shelves: shoot up at one shelf's legs, down at the other's
-                d = L(12, "Bắn lên hay bắn xuống kệ?", (150, 455, null), (270, 455, null), (390, 455, null));
-                d.blocks.AddRange(Shelf(270, 230, 420, "glass", "vase", "glass", "vase", "glass", "vase", "glass", "vase"));
-                d.blocks.AddRange(Row("soap", 70, 300, 11, 40));
-                d.blocks.AddRange(Shelf(270, 370, 420, "vase", "glass", "glass", "vase", "glass", "glass", "vase", "glass"));
-                d.blocks.AddRange(Shelf(270, 560, 360, "glass", "vase", "glass", "vase", "glass", "vase"));
-                d.blocks.AddRange(Row("glass", 70, 640, 11, 40));
-                d.ducks.Add(new DuckDef(200, 760, "normal")); d.ducks.Add(new DuckDef(340, 760, "normal"));
-                break;
-            case 8:   // iron ducks in the MIDDLE: smash up into the plate towers, or down into the bottom pile
-                d = L(9, "Vịt Sắt: phá lên, phá xuống", (120, 500, null), (210, 480, "heavy"), (330, 480, "heavy"), (420, 500, null), (270, 830, null));
-                foreach (var p in new[] { (190, 260), (350, 260), (190, 340), (350, 340) }) d.blocks.Add(B("stone", p.Item1, p.Item2));
-                d.blocks.Add(B("chest", 270, 250)); d.blocks.Add(B("chest", 270, 340));
-                d.blocks.AddRange(Col("plates", 85, 220, 6, 40)); d.blocks.AddRange(Col("plates", 455, 220, 6, 40));
-                d.blocks.AddRange(Row("vase", 70, 600, 11, 40)); d.blocks.AddRange(Cluster("glass", 270, 680, 2, 10, 40));
-                d.blocks.Add(B("bathbomb", 110, 760)); d.blocks.Add(B("bathbomb", 430, 760));
-                break;
-            case 9:
-                d = L(5, "Vịt Bom: nổ ở cú chạm đầu!", (150, 810, null), (270, 810, "bomb"), (390, 810, null));
-                d.blocks.AddRange(PixelArt(ART_HEART, 270, 320, 28)); d.art = "heart"; d.blocks.Add(LZ(60, 300, "h")); d.blocks.Add(LZ(480, 252, "h"));
-                d.blocks.AddRange(Shelf(270, 520, 340, "glass", "vase", "glass", "vase", "glass", "vase"));
-                d.blocks.AddRange(Row("soap", 70, 590, 11, 40));
-                d.ducks.Add(new DuckDef(70, 420, "normal")); d.ducks.Add(new DuckDef(470, 420, "normal"));   // two ducks beside the heart: shoot it sideways
-                break;
-            case 10:
-                d = L(15, "Ngắm qua khe đá", (150, 810, "heavy"), (270, 810, null), (390, 810, null));
-                d.blocks.AddRange(Shelf(270, 215, 440, "glass", "vase", "glass", "vase", "glass", "vase", "glass", "vase"));
-                for (int i = 0; i < 11; i++) d.blocks.Add(B(i == 2 || i == 5 || i == 8 ? "stone" : "glass", 70 + i * 40, 290));   // lanes along the walls stay open for bank shots at the shelf legs
-                for (int i = 0; i < 19; i++) d.blocks.Add(Dom(60 + i * 22, 350, true, 0));
-                d.blocks.Add(B("bathbomb", 488, 350));
-                for (int i = 0; i < 7; i++) d.blocks.Add(B("plates", 90 + i * 60, 415));
-                d.blocks.AddRange(Row("vase", 70, 480, 11, 40));
-                for (int i = 0; i < 11; i++) d.blocks.Add(B(i == 2 || i == 8 ? "stone" : "soap", 70 + i * 40, 540));
-                d.blocks.AddRange(Shelf(270, 610, 360, "glass", "vase", "glass", "vase", "glass", "vase"));
-                // flipped upside down: the ducks start at the TOP and shoot down through the stone gaps
-                foreach (var b in d.blocks) b.y = 1020 - b.y;
-                foreach (var dk in d.ducks) dk.y = 1020 - dk.y;
-                d.hint = "Ngắm qua khe đá, bắn xuống";
-                break;
-            case 11:
-                d = L(10, "Vịt Sét: giật 3 món gần nhất!", (150, 810, null), (270, 810, "zap"), (390, 810, null), (270, 720, "zap"));
-                for (int r = 0; r < 7; r++) d.blocks.AddRange(Row(r % 3 == 2 ? "plates" : (r == 1 || r == 4 ? "vase" : "glass"), 70, 200 + r * 42, 11, 40));
-                d.blocks.Add(B("bathbomb", 270, 620)); d.blocks.Add(B("chest", 150, 620)); d.blocks.Add(B("chest", 390, 620));
-                d.ducks.Add(new DuckDef(200, 530, "normal")); d.ducks.Add(new DuckDef(340, 530, "normal"));
-                d.bumpers.Add(BumperL(660)); d.bumpers.Add(BumperR(660));
-                break;
-            case 12:   // ducks on the SIDE WALLS next to the picture, one more at the bottom
-                d = L(6, "Bắn ngang vào bức tranh", (60, 250, null), (480, 250, "heavy"), (60, 400, null), (270, 820, null));
-                d.blocks.AddRange(PixelArt(ART_STRAW, 270, 300, 28)); d.art = "straw"; d.blocks.Add(LZ(270, 470, "h"));
-                for (int i = 0; i < 19; i++) d.blocks.Add(Dom(60 + i * 22, 530, true, 0));
-                d.blocks.Add(B("bathbomb", 488, 530));
-                d.blocks.AddRange(Shelf(270, 610, 380, "vase", "glass", "glass", "vase", "glass", "glass", "vase"));
-                break;
-            case 13:   // BILLIARDS: a rack of ducks in the middle, the cue duck at the bottom - break the rack and every duck flies off powered up
-                d = L(6, "Bắn vào đàn vịt: tung khắp bồn!", (270, 820, "heavy"));
-                foreach (var (bx, by) in new[] { (270f, 610f), (248f, 572f), (292f, 572f), (226f, 534f), (270f, 534f), (314f, 534f) }) d.ducks.Add(new DuckDef(bx, by, "normal", true));
-                d.blocks.AddRange(PixelArt(ART_FISH, 270, 250, 26)); d.art = "fish";
-                d.blocks.AddRange(Row("soap", 150, 410, 7, 40));
-                d.blocks.AddRange(Col("glass", 70, 400, 9, 40)); d.blocks.AddRange(Col("vase", 470, 400, 9, 40));
-                foreach (var x in new[] { 110f, 170f, 370f, 430f }) d.blocks.Add(B("plates", x, 760));
-                break;
             default:
-                if (n >= 14 && n <= Count) { d = Puzzle(n); break; }   // hand-designed puzzle levels (LevelPuzzles.cs)
+                if (n > Onboarding && n <= Count) { d = Puzzle(n); break; }   // hand-designed campaign levels (LevelPuzzles.cs)
                 d = IsHard(n) ? HardLevel(n) : Procedural(n);
                 break;
         }
-        if (n <= 13) d.bumpers.Clear();   // early game: no side bumpers until the player can judge power + angle
+        if (n <= Onboarding) d.bumpers.Clear();   // tutorial: no bumpers
         if (n >= 14 && !IsHard(n)) AddDriftingGold(d, n);
         d.boss = false; d.hard = IsHard(n);
         // unlock levels gift one special by transforming a plain duck: make sure there is one

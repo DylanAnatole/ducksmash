@@ -45,9 +45,10 @@ public class GameController : MonoBehaviour
         (10, "bomb",    "VỊT BOM",      new Color(1f, 0.4f, 0.35f)),
     };
     const int ZAP_PUSHES = 3;   // 3+ billiard knocks in one shot -> lightning duck
+    static readonly System.Random blinkRng = new System.Random();
     class Block
     {
-        public Renderer[] faces; public bool scared, blinking, shiver; public float ouch; public float blinkT = UnityEngine.Random.Range(1f, 7f);
+        public Renderer[] faces; public bool scared, blinking, shiver; public float ouch; public float blinkT = 1f + (float)blinkRng.NextDouble() * 6f;   // System.Random: safe inside static/field initialisers
         public string type; public Vector2 p; public float w, h, r; public bool rect; public int hp, max; public bool alive = true;
         public float hit, falling; public Block under, plankRef; public List<Block> screws; public string dir; public Color color;
         public float mvCx, mvAmp, mvSp; public int pid; public Transform view; public Vector3 baseScale = Vector3.one;
