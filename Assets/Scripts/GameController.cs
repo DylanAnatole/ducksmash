@@ -3673,7 +3673,7 @@ public class GameController : MonoBehaviour
             popTitle.text = level == LevelLibrary.Count ? "PHÁ ĐẢO!" : hardLevel ? "VƯỢT MÀN KHÓ!" : (stars >= 3 ? "XUẤT SẮC!" : level <= LevelLibrary.Onboarding ? "GIỎI LẮM!" : "HOÀN THÀNH!");
             popStars.text = "";
             popArtBg.SetActive(newArt);
-            if (newArt) popArt.texture = LevelLibrary.ArtTexture(levelArt, false);
+            if (newArt) popArt.texture = MapScreen.AlbumTex(levelArt, false);
             for (int i = 0; i < 3; i++) { popStarImgs[i].gameObject.SetActive(true); UIKit.SetStar(popStarImgs[i], i < stars, Yellow, new Color(0.8f, 0.83f, 0.9f)); popStarImgs[i].rectTransform.localScale = Vector3.one * (i == 1 ? 1.2f : 1f); }
             var keep = new List<string>();
             if (bossKilled) keep.Add("Đã hạ Vua Bánh Quy!");

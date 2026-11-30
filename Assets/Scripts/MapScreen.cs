@@ -20,6 +20,13 @@ public class MapScreen : MonoBehaviour
         root = UIKit.Stretch(UIKit.Rect("MapScreen", canvas));
         var bg = root.gameObject.AddComponent<RawImage>();
         bg.texture = Art.TileTex(new Color(0.94f, 0.97f, 1f), new Color(0.86f, 0.92f, 0.98f)); bg.uvRect = new Rect(0, 0, 2, 3.6f);   // calm pale-blue bathroom tiles
+        var bgArt = Resources.Load<Texture2D>("Art/map_bg");
+        if (bgArt != null)
+        {   // drawn bathroom backdrop (Gemini), cropped to fill any screen shape
+            var ba = UIKit.Rect("BgArt", root).gameObject.AddComponent<RawImage>(); ba.texture = bgArt; ba.raycastTarget = false;
+            ba.rectTransform.anchorMin = ba.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            var fit = ba.gameObject.AddComponent<AspectRatioFitter>(); fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent; fit.aspectRatio = (float)bgArt.width / bgArt.height;
+        }
 
         // soap bubbles drifting up behind the path
         var bub = UIKit.Stretch(UIKit.Rect("Bubbles", root)); bub.gameObject.AddComponent<Canvas>();
@@ -159,9 +166,11 @@ public class MapScreen : MonoBehaviour
     static Texture2D BadgeTex(string id, bool locked)
     {
         string k = id + (locked ? "_l" : "");
-        if (!badgeTex.TryGetValue(k, out var t) || t == null) badgeTex[k] = t = LevelLibrary.ArtTexture(id, locked);
+        if (!badgeTex.TryGetValue(k, out var t) || t == null) badgeTex[k] = t = AlbumTex(id, locked);
         return t;
     }
+    // drawn album picture (Gemini) with a flat silhouette while locked; pixel art as fallback
+    public static Texture2D AlbumTex(string id, bool locked) => Resources.Load<Texture2D>("Art/art_" + id + (locked ? "_locked" : "")) ?? LevelLibrary.ArtTexture(id, locked);
     Button playBtn;
     // white pill with an icon on the left and a number
     Text Pill(RectTransform parent, float x, float y, Color iconCol, out Image icon)
@@ -188,7 +197,7 @@ public class MapScreen : MonoBehaviour
         {
             int col = i % 3, row = i / 3;   // 3 x 4 grid (12 pictures)
             var cell = UIKit.Panel(card, new Color(0.94f, 0.95f, 0.98f), "Art" + i).rectTransform; UIKit.Place(cell, 0.5f, 1, (col - 1) * 305, -330 - row * 285, 285, 270);
-            var img = UIKit.Rect("Pic", cell).gameObject.AddComponent<RawImage>(); UIKit.Place(img.rectTransform, 0.5f, 0.5f, 0, 22, 190, 180);
+            var img = UIKit.Rect("Pic", cell).gameObject.AddComponent<RawImage>(); UIKit.Place(img.rectTransform, 0.5f, 0.5f, 0, 24, 196, 196);
             albumImgs.Add(img);
             var nm = UIKit.Label(cell, "", 28, Ink); UIKit.Place(nm.rectTransform, 0.5f, 0, 0, 26, 280, 40); albumNames.Add(nm);
         }
@@ -204,7 +213,7 @@ public class MapScreen : MonoBehaviour
         for (int i = 0; i < ids.Length; i++)
         {
             bool got = SaveData.HasArt(ids[i]); if (got) have++;
-            albumImgs[i].texture = LevelLibrary.ArtTexture(ids[i], !got);
+            albumImgs[i].texture = AlbumTex(ids[i], !got);
             albumNames[i].text = got ? LevelLibrary.ArtName(ids[i]) : "???";
         }
         albumTitle.text = "ALBUM TRANH  " + have + "/" + ids.Length;
