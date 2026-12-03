@@ -19,13 +19,21 @@
     }
     #loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: #24408e; font-weight: 700; }
     #bar { width: min(64vw, 260px); height: 18px; border-radius: 10px; background: #dbe8ff; border: 3px solid #24408e; overflow: hidden; box-sizing: content-box; }
-    #fill { width: 0; height: 100%; background: linear-gradient(#ffe066, #ffb300); transition: width .2s; }
+    #fill { width: 0; height: 100%; transition: width .2s;
+      background: repeating-linear-gradient(-45deg, rgba(255,255,255,.35) 0 8px, rgba(255,255,255,0) 8px 16px), linear-gradient(#ffe066, #ffb300);
+      background-size: 22.6px 22.6px, 100% 100%; animation: stripes .6s linear infinite; }
+    @keyframes stripes { to { background-position: 22.6px 0, 0 0; } }
+    #loading { transition: opacity .4s ease; }
+    #loading.gone { opacity: 0; pointer-events: none; }
+    #logo { animation: bob 2.2s ease-in-out infinite; transform-origin: 50% 90%; }
+    @keyframes bob { 0%, 100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-8px) rotate(1.5deg); } }
+    @media (prefers-reduced-motion: reduce) { #logo, #fill { animation: none; } }
     #warn { position: fixed; left: 50%; top: 8px; transform: translateX(-50%); }
   </style>
 </head>
 <body>
   <div id="wrap"><canvas id="unity-canvas" tabindex="-1"></canvas></div>
-  <div id="loading"><img src="logo.png" alt="Duck Smash" style="width:min(78vw,340px);height:auto"><div id="bar"><div id="fill"></div></div><div id="lmsg" style="font-weight:600;font-size:14px">Đang tải 0%</div>
+  <div id="loading"><img id="logo" src="logo.png" alt="Duck Smash" style="width:min(78vw,340px);height:auto"><div id="bar"><div id="fill"></div></div><div id="lmsg" style="font-weight:600;font-size:14px">Đang tải 0%</div>
     <button id="retry" style="display:none;padding:10px 18px;border:0;border-radius:10px;background:#2f6fe0;color:#fff;font-weight:700"
       onclick="location.reload()">Lâu quá? Chạm để tải lại</button>
     <div id="tip" style="font-weight:600;font-size:13px;opacity:.75;max-width:280px;text-align:center"></div></div>
@@ -111,7 +119,10 @@
         document.querySelector("#fill").style.width = (100 * p) + "%";
         lmsg.textContent = p < 0.9 ? "Đang tải " + Math.round(p * 100) + "%" : "Đang khởi động...";
       })
-        .then(function () { started = true; document.querySelector("#loading").style.display = "none"; })
+        .then(function () {   // soft hand-off: the loading screen fades out over the first game frame
+          started = true; var l = document.querySelector("#loading"); l.classList.add("gone");
+          setTimeout(function () { l.style.display = "none"; }, 450);
+        })
         .catch(function (m) { lmsg.textContent = "Lỗi: " + m; document.querySelector("#retry").style.display = "block"; });
     };
     document.body.appendChild(s);
