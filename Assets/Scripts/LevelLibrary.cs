@@ -157,8 +157,9 @@ public static partial class LevelLibrary
 
     static readonly Dictionary<char, Color> PAL = new Dictionary<char, Color>
     {
-        { 'Y', Hex("ffd84a") }, { 'O', Hex("ff8a1f") }, { 'K', Hex("2b2b3b") }, { 'W', Color.white }, { 'R', Hex("ff4d6d") },
-        { 'P', Hex("ff9ec7") }, { 'G', Hex("5fd35f") }, { 'B', Hex("1f4fbf") }, { 'D', Hex("c7363f") }, { 'N', Hex("9a6233") },
+        // plain basic colours, calm (no neon); blue is a deep navy so it never melts into the blue water
+        { 'Y', Hex("f7cf3c") }, { 'O', Hex("f28a24") }, { 'K', Hex("2e2e3a") }, { 'W', Hex("f7f5f0") }, { 'R', Hex("e23c3c") },
+        { 'P', Hex("f49ac1") }, { 'G', Hex("43b04a") }, { 'B', Hex("1d3a8f") }, { 'D', Hex("b8312f") }, { 'N', Hex("8c5a2e") },
     };
     static Color Hex(string h) { ColorUtility.TryParseHtmlString("#" + h, out var c); return c; }
 
