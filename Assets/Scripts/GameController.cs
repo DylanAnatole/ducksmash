@@ -3883,6 +3883,11 @@ public class GameController : MonoBehaviour
         {
             SaveData.Coins -= CONTINUE_PRICE; moves = 5 + traySpecials.Count; state = "play"; LoadDuck(false); foreach (var b in blocks) b.blinkT = 0.05f; popupRoot.gameObject.SetActive(false); Sfx.Play("coin");
         }
+        else if (state == "lose")
+        {   // not enough coins: say how many are missing instead of a dead button
+            Sfx.Play("squeak", 0.5f, 0.7f); Sfx.Buzz(20);
+            UIKit.BtnText(popA).text = "Còn thiếu " + (CONTINUE_PRICE - SaveData.Coins) + " xu";
+        }
     }
 
     void OnPopB() => Restart();   // B is always "play again"; the map has its own button (C)
