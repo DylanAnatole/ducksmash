@@ -194,7 +194,7 @@ public static class DuckMeshArt
         var s = new Vector3(thick / 0.3f, thick / 0.3f, len);
         var rot = h >= w ? Quaternion.identity : Quaternion.Euler(0, 90, 0);
         foreach (Transform c in v) { c.localPosition = rot * Vector3.Scale(c.localPosition, s); c.localRotation = rot * c.localRotation; c.localScale = Vector3.Scale(c.localScale, s); }
-        Dress(v, "bumper", 0.8f, 0.0017f, Color.white, Color.white);
+        Dress(v, "prop_bumper", 0.8f, 0.0017f, Color.white, Color.white);   // yellow rubber: never mistaken for the pink soap next to it
         Mark(v);
         v.gameObject.AddComponent<PropIdle>().Kind = "bumper";
         return true;
@@ -297,6 +297,7 @@ public static class DuckMeshArt
             case "plates": return 0.6f;
             case "bathbomb": return 0.76f;
             case "ring": return 0.135f;
+            case "bumper": return 0.13f;
             default: return -1f;
         }
     }
