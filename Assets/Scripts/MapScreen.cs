@@ -82,6 +82,13 @@ public class MapScreen : MonoBehaviour
                 var srt = sp.rectTransform; srt.anchorMin = srt.anchorMax = new Vector2(0.3f, 0.76f); srt.sizeDelta = new Vector2(size * 0.13f, size * 0.09f); srt.localEulerAngles = new Vector3(0, 0, 35);
             }
             var num = UIKit.Outlined(UIKit.Label(img.transform, n.ToString(), boss ? 64 : 58, Color.white), Ink, 3);
+            var lockTex = Resources.Load<Texture2D>("Art/icon_lock");
+            if (lockTex != null)
+            {   // small padlock sticker on the node's lower right while the level is locked (Refresh toggles it)
+                var lk = UIKit.Rect("Lock", img.transform).gameObject.AddComponent<RawImage>(); lk.texture = lockTex; lk.raycastTarget = false;
+                lk.rectTransform.anchorMin = lk.rectTransform.anchorMax = new Vector2(0.82f, 0.2f); lk.rectTransform.sizeDelta = new Vector2(58, 58);
+                nodeLocks[n] = lk.gameObject;
+            }
             // every level after the tutorial shows its difficulty tier; tutorial levels show what they teach
             var tag = UIKit.Label(img.transform, n > LevelLibrary.Onboarding ? LevelLibrary.TierName(tier).ToUpper() : LevelLibrary.NewSpecialAt(n) != null ? "VỊT MỚI" : "", 32, Color.white); tag.fontSize = 32; tag.rectTransform.offsetMin = new Vector2(0, -size * 0.62f); tag.rectTransform.offsetMax = new Vector2(0, -size * 0.38f);   // pill sits on the node rim (no clash with the next node)
             if (tag.text.Length > 0)
@@ -260,6 +267,7 @@ public class MapScreen : MonoBehaviour
         else { scroll.verticalNormalizedPosition = to; scrollT = -1f; }
     }
     float scrollFrom, scrollTo, scrollT = -1f;
+    readonly Dictionary<int, GameObject> nodeLocks = new Dictionary<int, GameObject>();
     void GlideScroll()
     {
         if (scrollT < 0) return;
@@ -282,6 +290,7 @@ public class MapScreen : MonoBehaviour
             // open nodes: hard = orange, extreme = red; otherwise done = green, current = yellow, tutorial = teal. Locked = pale tint of that colour.
             Color c = tier == 3 ? new Color(0.9f, 0.25f, 0.25f) : tier == 2 ? new Color(1f, 0.55f, 0.15f) : n <= LevelLibrary.Onboarding ? Teal : s > 0 ? Green : Yellow;
             nd.img.color = open ? c : Color.Lerp(tier >= 2 ? c : Locked, Color.white, tier >= 2 ? 0.55f : 0f);
+            if (nodeLocks.TryGetValue(n, out var lk) && lk) lk.SetActive(!open);
             if (UIKit.Skin("node_grey") != null)
             {   // kit art: yellow = current, red = hard, purple = extreme, blue = done, grey = locked / tutorial
                 string sk = !open ? "node_grey" : n == max ? "node_yellow" : tier == 3 ? "node_purple" : tier == 2 ? "node_red" : "node_blue";
