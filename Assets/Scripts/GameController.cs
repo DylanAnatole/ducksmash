@@ -169,7 +169,7 @@ public class GameController : MonoBehaviour
     Text powerTxt; int shownPower = -1; bool halfShown; RawImage popArt; GameObject popArtBg;
     bool aimVisible = true; RectTransform dynLayer, objFill; int goalTotal, shownLeft = -1; float objTarget; float goalPulse; int shownMoves = -1, shownScore = -1, shownStreak = -1;
     float swoop, flashA, hudTick; Image flashImg; int comboShown = -1; Block bossBlock;
-    int dominoFalls, shotClears; string levelArt; bool newArt;
+    int dominoFalls, shotClears; string levelArt; bool newArt; int prevBest;   // stars this level had before this win (0 = first clear)
     bool HasNext => level < LevelLibrary.Count || (level >= LevelLibrary.SmashLevel && level < LevelLibrary.SmashLevel + LevelLibrary.SmashCount - 1);
     class Line { public List<Block> m; public bool hz, done; public float c, a, b; }
     readonly List<Line> lines = new List<Line>();
@@ -399,7 +399,7 @@ public class GameController : MonoBehaviour
             floorMat.color = fc; if (floorMat.HasProperty("_Color")) floorMat.SetColor("_Color", fc);
         }
         boosterBusy = false; if (boosterCo != null) { StopCoroutine(boosterCo); boosterCo = null; }
-        swoop = 1f; flashA = 0; curtainA = 1f; goalTotal = GoalsLeft(); shownLeft = -1; halfShown = false; idleT = 0; hintReady = false; hintSearch = -1; bumpMoves = 0; tutKind = tutDock = false; HideHint(); shownMoves = shownScore = shownStreak = -1; levelArt = L.art; hudTick = 0; comboShown = -1;
+        swoop = 1f; flashA = 0; curtainA = 1f; goalTotal = GoalsLeft(); shownLeft = -1; halfShown = false; idleT = 0; hintReady = false; hintSearch = -1; bumpMoves = 0; tutKind = tutDock = false; HideHint(); shownMoves = shownScore = shownStreak = -1; levelArt = L.art; hudTick = 0; comboShown = -1; prevBest = 0;
         bossBlock = blocks.FirstOrDefault(b => b.type == "boss");
         RefreshComboLabels(); comboShownFill = comboShownGhost = -1; if (guideRoot && guideRoot.gameObject.activeSelf) { guideRoot.gameObject.SetActive(false); Time.timeScale = 1f; }
         BuildLines();
@@ -1944,7 +1944,7 @@ public class GameController : MonoBehaviour
         if (!rewarded)
         {
             rewarded = true;
-            bool first = SaveData.GetStars(level) == 0;
+            prevBest = SaveData.GetStars(level); bool first = prevBest == 0;
             reward = 20 + stars * 10 + left * 5 + rushCoins + (hardLevel ? 80 : 0) + (first ? 20 : 0);
             SaveData.Coins += reward; SaveData.SetStars(level, stars);
             SaveData.MaxLevel = Mathf.Min(LevelLibrary.Count, Mathf.Max(SaveData.MaxLevel, level + 1));
@@ -3843,6 +3843,7 @@ public class GameController : MonoBehaviour
             var keep = new List<string>();
             if (bossKilled) keep.Add("Đã hạ Vua Bánh Quy!");
             if (newArt) keep.Add("Tranh mới vào Album!");
+            if (!sandbox && prevBest > 0 && stars > prevBest) keep.Add("Kỷ lục mới: " + prevBest + " → " + stars + " sao!");   // replayed for a better score
             string starLine = stars >= 3 ? "Dùng " + shotsTaken + " vịt · tuyệt vời!" : "Dùng " + shotsTaken + " vịt · <color=#d97a00>" + (stars + 1) + " sao: chỉ " + (stars == 2 ? par3 : par2) + " vịt</color>";
             if (sandbox) { popTitle.text = "PHÁ SẠCH!"; starLine = "Dùng " + shotsTaken + " vịt"; popSad.texture = DuckIcon("normal"); popSad.color = Color.white; }
             popBody.text = starLine + (keep.Count > 0 ? "\n<size=32><color=#c0640a>" + string.Join(" · ", keep) + "</color></size>" : "");
