@@ -282,7 +282,7 @@ public static partial class LevelLibrary
         if (MovesTable.TryGetValue(n, out var mv)) d.moves = mv;
         // campaign 6-30: the tier IS the spare-shot count over the median bot run, so every tier feels different:
         // Dễ +3 · Vừa +2 · Khó +1 · Cực khó +0 (every shot must count)
-        if (n > Onboarding && n <= Count && ParTable.TryGetValue(n, out var pt)) d.moves = pt.Item2 + SpareFor(Tier(n));
+        if (n > Onboarding && n <= Count && ParTable.TryGetValue(n, out var pt)) d.moves = Mathf.Max(d.moves, pt.Item2 + SpareFor(Tier(n)));   // never tighter than the measured budget
         d.moves = Mathf.Max(3, d.moves);
         if (ParTable.TryGetValue(n, out var par)) { d.par3 = par.Item1; d.par2 = par.Item2; }
         else { d.par3 = Mathf.CeilToInt(d.moves * 0.65f); d.par2 = Mathf.CeilToInt(d.moves * 0.85f); }   // hard levels + sandboxes
