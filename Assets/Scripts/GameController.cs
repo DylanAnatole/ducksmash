@@ -542,6 +542,33 @@ public class GameController : MonoBehaviour
     }
 
     // bathroom props around the tub (baked into one mesh -> 1 draw call)
+    static Texture2D rugDots;
+    static Texture2D RugDotsTex()
+    {   // stadium-shaped field of small dots in offset rows; transparent elsewhere
+        if (rugDots != null) return rugDots;
+        const int W = 620, H = 164; float R = H / 2f;
+        var tex = new Texture2D(W, H, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+        var px = new Color[W * H];
+        const float step = 34f, dotR = 5.5f, margin = 18f;
+        for (int y = 0; y < H; y++)
+            for (int x = 0; x < W; x++)
+            {
+                float cx = Mathf.Clamp(x, R, W - R), dx = x - cx, dy = y - R;
+                bool inside = dx * dx + dy * dy < (R - margin) * (R - margin);
+                float a = 0f;
+                if (inside)
+                {
+                    int row = Mathf.RoundToInt(y / step); float ox = (row % 2) * step * 0.5f;
+                    float gx = Mathf.Round((x - ox) / step) * step + ox, gy = row * step;
+                    float d = Mathf.Sqrt((x - gx) * (x - gx) + (y - gy) * (y - gy));
+                    a = Mathf.Clamp01(dotR + 0.8f - d);
+                }
+                px[y * W + x] = new Color(1, 1, 1, a);
+            }
+        tex.SetPixels(px); tex.Apply();
+        return rugDots = tex;
+    }
+
     void BuildDecor(float w, float h, float rim)
     {
         var root = Art.Root("Decor", world);
@@ -553,6 +580,11 @@ public class GameController : MonoBehaviour
             foreach (float x in new[] { -2.85f, 2.85f }) Art.Prim(PrimitiveType.Cylinder, root, new Vector3(x, -0.29f, bottom), new Vector3(2.06f, 0.03f, 2.06f), fill);
             Art.Bake(root, "rugfill", 0.25f, 0f);
             foreach (var r in root.GetComponentsInChildren<Renderer>()) { r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
+            // soft white polka dots on the mat (alpha texture shaped like the rug, so the round ends get dots too)
+            var dots = Art.NewPrim(PrimitiveType.Quad); dots.name = "RugDots"; dots.transform.SetParent(root, false);
+            dots.transform.position = new Vector3(0, -0.255f, bottom); dots.transform.eulerAngles = new Vector3(90, 0, 0); dots.transform.localScale = new Vector3(7.76f, 2.06f, 1f);
+            var dm = Art.Fade(new Color(1f, 1f, 1f, 0.5f)); dm.mainTexture = RugDotsTex(); dm.renderQueue = 2990;
+            var dr = dots.GetComponent<Renderer>(); dr.sharedMaterial = dm; dr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; dr.receiveShadows = false;
             rugZ = bottom; return;
         }
         // calm bath rug: one soft neutral colour, rounded ends, no pattern (it is the stage for the waiting ducks)
