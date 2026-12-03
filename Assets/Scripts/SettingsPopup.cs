@@ -30,9 +30,9 @@ public class SettingsPopup : MonoBehaviour
             UIKit.Place(bar.rectTransform, 0.5f, 0.5f, 0, 0, 46, 10); bar.rectTransform.localEulerAngles = new Vector3(0, 0, a);
         }
 
-        snd = RowToggle(0, "Âm thanh", () => { SaveData.Sound = !SaveData.Sound; Refresh(); });
-        mus = RowToggle(1, "Nhạc nền", () => { SaveData.Music = !SaveData.Music; Sfx.ApplySettings(); Refresh(); });
-        vib = RowToggle(2, "Rung", () => { SaveData.Vibration = !SaveData.Vibration; Refresh(); });
+        snd = RowToggle(0, "Âm thanh", "icon_sound", () => { SaveData.Sound = !SaveData.Sound; Refresh(); });
+        mus = RowToggle(1, "Nhạc nền", "icon_music", () => { SaveData.Music = !SaveData.Music; Sfx.ApplySettings(); Refresh(); });
+        vib = RowToggle(2, "Rung", "icon_vibe", () => { SaveData.Vibration = !SaveData.Vibration; Refresh(); });
 
         replay = UIKit.Btn(card, "Chơi lại", Yellow, Ink, 40, () => { Close(); App.Game.Restart(); }, "Replay");
         UIKit.Place((RectTransform)replay.transform, 0.5f, 0, -170, 368, 320, 112);
@@ -47,11 +47,19 @@ public class SettingsPopup : MonoBehaviour
         root.gameObject.SetActive(false);
     }
 
-    Button RowToggle(int i, string name, System.Action toggle)
+    Button RowToggle(int i, string name, string icon, System.Action toggle)
     {
         float y = -260 - i * 140;
         var row = UIKit.SkinPanel(card, "row", "Row" + i, 1.4f).rectTransform; UIKit.Place(row, 0.5f, 1, 0, y, 720, 116);
-        var lbl = UIKit.Label(row, name, 44, Ink, TextAnchor.MiddleLeft); UIKit.Place(lbl.rectTransform, 0, 0.5f, 260, 0, 420, 100);
+        var tex = Resources.Load<Texture2D>("Art/" + icon);
+        bool hasIcon = tex != null;
+        if (hasIcon)
+        {   // little sticker icon in front of the label
+            var ic = new GameObject("Icon", typeof(RectTransform), typeof(RawImage)).GetComponent<RawImage>();
+            ic.transform.SetParent(row, false); ic.texture = tex; ic.raycastTarget = false;
+            UIKit.Place(ic.rectTransform, 0, 0.5f, 74, 0, 92, 92);
+        }
+        var lbl = UIKit.Label(row, name, 44, Ink, TextAnchor.MiddleLeft); UIKit.Place(lbl.rectTransform, 0, 0.5f, hasIcon ? 340 : 260, 0, 420, 100);
         lbl.name = "RowLabel";
         // switch: pill track + white knob
         var b = UIKit.Btn(row, "", On, Color.white, 1, toggle, "Toggle" + i); UIKit.Place((RectTransform)b.transform, 1, 0.5f, -110, 0, 156, 80);
