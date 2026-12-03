@@ -1685,6 +1685,7 @@ public class GameController : MonoBehaviour
         ChooseKind(kind); return true;
     }
 
+    static string StarLeft(int stars, int left) => left > 0 ? stars + " sao: còn " + left + " vịt" : stars + " sao: phát này!";   // the duck in flight is the last one for these stars
     Image starCapBg; RectTransform starPreviewRoot, topBarRt, boosterBarRt; float lastCanvasScale;
     Texture2D DuckIcon(string kind)
     {
@@ -1854,13 +1855,13 @@ public class GameController : MonoBehaviour
             Sfx.Play("star", 1f, 1.2f); FxKit.StarBurst(W(270, 200, 0.5f), 16);
         }
         if (n >= 10 && state == "play") foreach (var dk in ducks) { dk.cheer = 0.9f + UnityEngine.Random.value * 0.2f; }   // the whole gang celebrates
-        if (n >= 6) { streak++; Sfx.Play("combo", 0.8f, 1f + streak * 0.06f); if (streak >= 1) PopText("Chuỗi " + (streak + 1) + " phát · Điểm x" + (streak + 1), new Vector2(270, 620), new Color(1f, 0.7f, 0.28f), 64); }
-        else if (streak > 0) { PopText("Mất chuỗi…", new Vector2(270, 620), new Color(0.8f, 0.84f, 0.9f), 44); streak = 0; }
-        if (!frenzyShot && !frenzyReady && (level > 2 || LevelLibrary.IsSandbox(level)))
+        if (n >= 6) { streak++; Sfx.Play("combo", 0.8f, 1f + streak * 0.06f); if (streak >= 1 && level > LevelLibrary.Onboarding) PopText("Chuỗi " + (streak + 1) + " phát!", new Vector2(270, 620), new Color(1f, 0.7f, 0.28f), 64); }   // no score is shown anywhere: no "x points"
+        else if (streak > 0) { if (level > LevelLibrary.Onboarding) PopText("Mất chuỗi…", new Vector2(270, 620), new Color(0.8f, 0.84f, 0.9f), 44); streak = 0; }
+        if (!frenzyShot && !frenzyReady && (level > LevelLibrary.Onboarding || LevelLibrary.IsSandbox(level)))   // no hidden FRENZY in the tutorial
         {
             float before = fever; fever = Mathf.Min(FEVER_MAX, fever + n);
             int gain = Mathf.RoundToInt(fever - before);
-            if (gain > 0) { feverPop.text = "+" + gain + " FRENZY"; feverPopT = 1.1f; feverPop.gameObject.SetActive(true); }
+            if (gain > 0 && level > LevelLibrary.Onboarding) { feverPop.text = "+" + gain + " FRENZY"; feverPopT = 1.1f; feverPop.gameObject.SetActive(true); }   // the tutorial has no FRENZY bar
             if (fever >= FEVER_MAX)
             {
                 frenzyReady = true; BigText("FRENZY SẴN SÀNG!", new Color(1f, 0.5f, 0.75f));
@@ -3278,7 +3279,7 @@ public class GameController : MonoBehaviour
         var ml = UIKit.Label(mb, "VỊT", 30, new Color(1f, 0.88f, 0.4f)); ml.rectTransform.offsetMax = new Vector2(0, -86);
         // level name on a plate whose art follows the tier (blue / red cat plate / purple cat plate)
         levelPlate = UIKit.SkinPanel(topIn, "bar_blue", "LevelPlate", 0.8f); UIKit.Place(levelPlate.rectTransform, 0, 0.5f, 283, 38, 216, 66);
-        levelTxt = UIKit.Outlined(UIKit.Label(levelPlate.transform, "", 32, Color.white), new Color(0.08f, 0.1f, 0.3f, 0.85f), 3); levelTxt.rectTransform.offsetMin = new Vector2(0, 4);
+        levelTxt = UIKit.Outlined(UIKit.Label(levelPlate.transform, "", 30, Color.white), new Color(0.08f, 0.1f, 0.3f, 0.85f), 3); levelTxt.rectTransform.offsetMin = new Vector2(0, 4);
         // goal bar: kit track + green fill, the count sits on the bar
         var ob = UIKit.SkinPanel(topIn, "bar_track", "ObjBar", 0.9f).rectTransform; UIKit.Place(ob, 0, 0.5f, 530, -46, 740, 62);   // long progress bar: how much of the tub is cleared
         objFill = UIKit.SkinPanel(ob, "bar_green", "Fill", 1.8f).rectTransform;
@@ -3595,7 +3596,7 @@ public class GameController : MonoBehaviour
         int proj = nextShot <= par3 ? 3 : nextShot <= par2 ? 2 : 1;
         if (starCap != null)
         {
-            string sc = state != "play" || LevelLibrary.IsSandbox(level) ? "" : proj >= 3 ? "3 sao: còn " + Mathf.Max(0, par3 - shotsTaken) + " vịt" : proj == 2 ? "2 sao: còn " + Mathf.Max(0, par2 - shotsTaken) + " vịt" : "Phá hết là qua";
+            string sc = state != "play" || LevelLibrary.IsSandbox(level) || shownLeft == 0 ? "" : proj >= 3 ? StarLeft(3, par3 - shotsTaken) : proj == 2 ? StarLeft(2, par2 - shotsTaken) : "Phá hết là qua";
             if (starCap.text != sc) { starCap.text = sc; if (starCapBg != null) starCapBg.gameObject.SetActive(sc.Length > 0); }
         }
         if (projShown < 0 || state != "play" || moves > shownMovesMax) { projShown = proj; shownMovesMax = moves; }
