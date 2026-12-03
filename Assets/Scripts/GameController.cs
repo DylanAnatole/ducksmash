@@ -1900,7 +1900,7 @@ public class GameController : MonoBehaviour
         }
         Sfx.Play("win");
         FxKit.Confetti(new Vector3(0, 0, 0), TW * K, 160);
-        for (int i = 0; i < stars; i++) { int k = i; Later(0.35f + k * 0.25f, () => Sfx.Play("star", 0.8f, 1f + k * 0.15f)); }
+        for (int i = 0; i < stars; i++) { int k = i; Later(0.35f + k * 0.25f, () => { Sfx.Play("star", 0.8f, 1f + k * 0.15f); Sfx.Buzz(12 + k * 8); }); }
         ShowPopup(true);
     }
 
@@ -3278,7 +3278,7 @@ public class GameController : MonoBehaviour
         var top = UIKit.Rect("TopBar", hud); UIKit.Place(top, 0.5f, 1, 0, -96, 1060, 172); topBarRt = top;
         var topIn = UIKit.Rect("Inner", top); UIKit.Stretch(topIn);
         // moves: purple kit tile with a gold rim (the "how many ducks left" number is the most important thing)
-        var mb = UIKit.SkinPanel(topIn, "booster", "Moves", 1.8f).rectTransform; UIKit.Place(mb, 0, 0.5f, 82, 0, 150, 136);
+        var mb = UIKit.SkinPanel(topIn, "booster", "Moves", 1.8f).rectTransform; UIKit.Place(mb, 0, 0.5f, 90, 0, 150, 136);
         movesTxt = UIKit.Outlined(UIKit.Label(mb, "10", 66, Color.white), new Color(0.2f, 0.05f, 0.4f, 0.45f), 2); movesTxt.rectTransform.offsetMin = new Vector2(0, 30);
         var ml = UIKit.Label(mb, "VỊT", 30, new Color(1f, 0.88f, 0.4f)); ml.rectTransform.offsetMax = new Vector2(0, -86);
         // level name on a plate whose art follows the tier (blue / red cat plate / purple cat plate)
