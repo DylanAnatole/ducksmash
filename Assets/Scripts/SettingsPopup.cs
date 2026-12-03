@@ -12,6 +12,8 @@ public class SettingsPopup : MonoBehaviour
         On = new Color(0.3f, 0.75f, 0.4f), Off = new Color(0.78f, 0.8f, 0.86f), Yellow = new Color(1f, 0.8f, 0.2f), Row = new Color(0.94f, 0.95f, 0.98f),
         Danger = new Color(0.92f, 0.36f, 0.32f);
 
+    Text titleTxt;
+
     public void Build(Transform canvas)
     {
         root = UIKit.Stretch(UIKit.Rect("Settings", canvas));
@@ -20,7 +22,7 @@ public class SettingsPopup : MonoBehaviour
         var csh = card.gameObject.AddComponent<Shadow>(); csh.effectColor = new Color(0.05f, 0.1f, 0.2f, 0.35f); csh.effectDistance = new Vector2(0, -16);
         var head = UIKit.SkinPanel(card, "ribbon_purple", "Header"); UIKit.Place(head.rectTransform, 0.5f, 1, 0, -30, 1000, 240);
         var lip = UIKit.Panel(head.transform, new Color(0, 0, 0, 0f), "Lip"); var lrt = lip.rectTransform; lrt.anchorMin = Vector2.zero; lrt.anchorMax = new Vector2(1, 0); lrt.sizeDelta = new Vector2(0, 12); lrt.anchoredPosition = new Vector2(0, 6);
-        var ht = UIKit.Outlined(UIKit.Label(head.transform, "CÀI ĐẶT", 60, Color.white), new Color(0.15f, 0.05f, 0.3f, 0.5f), 3); ht.rectTransform.offsetMin = new Vector2(0, 40);
+        var ht = titleTxt = UIKit.Outlined(UIKit.Label(head.transform, "CÀI ĐẶT", 60, Color.white), new Color(0.15f, 0.05f, 0.3f, 0.5f), 3); ht.rectTransform.offsetMin = new Vector2(0, 40);
         // round close (X) button on the header
         close = UIKit.Btn(card, "", Color.white, Ink, 40, Close, "CloseX"); UIKit.Place((RectTransform)close.transform, 1, 1, -40, -40, 110, 110);
         if (UIKit.Skin("close") != null) { var ci = close.GetComponent<Image>(); ci.sprite = UIKit.Skin("close"); ci.type = Image.Type.Simple; ci.color = Color.white; ci.pixelsPerUnitMultiplier = 1; }
@@ -100,6 +102,8 @@ public class SettingsPopup : MonoBehaviour
     {
         confirmReset = false;
         replay.gameObject.SetActive(inGame); toMap.gameObject.SetActive(inGame);
+        if (titleTxt != null) titleTxt.text = inGame ? "TẠM DỪNG" : "CÀI ĐẶT";
+        reset.gameObject.SetActive(!inGame);   // wiping all progress is a map-screen action, never one mis-tap away mid-level
         resumeTxt.text = inGame ? "TIẾP TỤC" : "XONG";
         card.sizeDelta = new Vector2(860, inGame ? 1120 : 980);   // no replay/map row on the map screen: a shorter card
         root.gameObject.SetActive(true); root.SetAsLastSibling(); Refresh(); Time.timeScale = 0f; // pause gameplay while open
