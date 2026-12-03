@@ -544,7 +544,15 @@ public class GameController : MonoBehaviour
     {
         var root = Art.Root("Decor", world);
         float top = h / 2 + rim + 1.0f, bottom = -h / 2 - rim - 1.3f;
-        if (DuckMeshArt.IsMesh(world.Find("BoardMesh"))) { rugZ = bottom; return; }   // rug is part of Board.fbx (shelf left out: the FRENZY bar would cover it)
+        if (DuckMeshArt.IsMesh(world.Find("BoardMesh")))
+        {   // Board.fbx's rug is only a rim: fill it with a lavender mat so the waiting ducks pop (shelf left out: the FRENZY bar covers it)
+            var fill = Art.Mat(new Color(0.80f, 0.74f, 0.98f), 0.25f);
+            Art.Prim(PrimitiveType.Cube, root, new Vector3(0, -0.29f, bottom), new Vector3(5.7f, 0.06f, 2.06f), fill);
+            foreach (float x in new[] { -2.85f, 2.85f }) Art.Prim(PrimitiveType.Cylinder, root, new Vector3(x, -0.29f, bottom), new Vector3(2.06f, 0.03f, 2.06f), fill);
+            Art.Bake(root, "rugfill", 0.25f, 0f);
+            foreach (var r in root.GetComponentsInChildren<Renderer>()) { r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
+            rugZ = bottom; return;
+        }
         // calm bath rug: one soft neutral colour, rounded ends, no pattern (it is the stage for the waiting ducks)
         var mat = Art.Mat(new Color(0.93f, 0.9f, 0.86f), 0.2f);
         var edge = Art.Mat(new Color(0.84f, 0.8f, 0.76f), 0.2f);

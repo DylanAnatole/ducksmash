@@ -22,7 +22,7 @@ public static class DuckMeshArt
     static readonly Dictionary<string, Material> mats = new Dictionary<string, Material>();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void ResetStatics() { outlineReady.Clear(); mats.Clear(); extraMeshes.Clear(); rainbowDone.Clear(); }
+    static void ResetStatics() { outlineReady.Clear(); mats.Clear(); extraMeshes.Clear(); rainbowDone.Clear(); rugDone.Clear(); }
 
     // Mọi model nạp từ FBX có một con rỗng tên "__mesh" (đi theo khi GameController clone template),
     // để biết mà bỏ qua Art.Bake
@@ -153,12 +153,24 @@ public static class DuckMeshArt
             var mf = mr.GetComponent<MeshFilter>();
             bool rug = mr.name == "Rug";
             if (mf != null) mf.sharedMesh = WithOutlineNormals(mf.sharedMesh, "board_" + mr.name);
+            if (rug && mf != null) TintRug(mf.sharedMesh);
             mr.sharedMaterial = VcMat(rug ? 0.2f : 0.85f, outline, Color.white, false);
             if (rug) { mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
             if (App.Mobile) { mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; mr.receiveShadows = false; }
         }
         Mark(t);
         return true;
+    }
+
+    // the rug rim: grey-white -> lavender (darker outer lip, lighter inner lip), matching the purple UI
+    static readonly HashSet<Mesh> rugDone = new HashSet<Mesh>();
+    static void TintRug(Mesh m)
+    {
+        if (m == null || rugDone.Contains(m)) return;
+        var cols = m.colors; if (cols.Length == 0) return;
+        Color dark = new Color(0.55f, 0.44f, 0.86f), light = new Color(0.88f, 0.84f, 1f);
+        for (int i = 0; i < cols.Length; i++) { var c = Color.Lerp(dark, light, Mathf.InverseLerp(0.78f, 0.92f, cols[i].r)); c.a = cols[i].a; cols[i] = c; }
+        m.colors = cols; rugDone.Add(m);
     }
 
     // ------------------------------------------------------------------ mesh phụ (Models/FBX/Extras + Prop_bumper)
