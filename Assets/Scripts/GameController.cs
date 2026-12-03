@@ -385,7 +385,7 @@ public class GameController : MonoBehaviour
         foreach (var b in blocks) { b.appear = 0; b.delay = 0.15f + (b.p.y - TY) / TH * 0.7f + UnityEngine.Random.value * 0.08f; }
         foreach (var b in blocks) MakeView(b);
         foreach (var cb in blocks) if (cb.type == "chest" && cb.view != null) cb.tag = MakeTag("2 vịt", new Color(1f, 0.7f, 0.2f), true);
-        if (level <= 19) foreach (var cb in blocks) if (cb.type == "ring" && cb.view != null) cb.tag = MakeTag("ĐẨY TRƯỢT", new Color(1f, 0.42f, 0.4f), false);
+        if (level <= 19) foreach (var cb in blocks) if (cb.type == "ring" && cb.view != null) cb.tag = MakeTag("ĐẨY TRƯỢT", new Color(0.92f, 0.66f, 0.1f), false);
         if (level <= 16) foreach (var cb in blocks) if (cb.type == "gold" && cb.mvAmp > 0 && cb.view != null) cb.tag = MakeTag("+XU", new Color(0.95f, 0.65f, 0.1f), false);   // coins only (no more free moves)
         // water colour by chapter: the bath changes as you progress (blue -> teal -> lavender bubble bath; hard = deeper)
         if (waterMat != null)

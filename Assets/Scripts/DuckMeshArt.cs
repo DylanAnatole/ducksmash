@@ -282,7 +282,8 @@ public static class DuckMeshArt
 
     // ------------------------------------------------------------------ one basic colour per family
     // Every look variant of a family wears the SAME plain colour, and no two families share one, so a piece is never
-    // mistaken for another while aiming: soap red-pink, glass green, vase orange, plates blue, bath bomb purple, ring yellow.
+    // mistaken for another while aiming: soap red-pink, glass green, vase orange, plates blue, bath bomb purple, ring yellow,
+    // domino black-and-white.
     // White / dark parts (labels, eyes, plate bodies) stay as they are; only the coloured parts are moved onto the family hue,
     // with saturation and brightness kept in a calm band (no neon, no glare).
     static float FamilyHue(string key)
@@ -298,6 +299,7 @@ public static class DuckMeshArt
             case "bathbomb": return 0.76f;
             case "ring": return 0.135f;
             case "bumper": return 0.13f;
+            case "domino": return 2f;   // special: classic black-and-white domino (no hue at all)
             default: return -1f;
         }
     }
@@ -310,8 +312,9 @@ public static class DuckMeshArt
         for (int i = 0; i < cs.Length; i++)
         {
             Color.RGBToHSV(cs[i], out var h, out var sat, out var val);
+            if (hue > 1f && sat < 0.22f && val >= 0.6f) { var w = new Color(0.96f, 0.95f, 0.92f) * Mathf.Lerp(0.92f, 1f, val); w.a = cs[i].a; cs[i] = w; continue; }   // domino body: one plain white
             if (sat < 0.22f || val < 0.3f) continue;   // whites, greys and dark details keep their look
-            var c = Color.HSVToRGB(hue, Mathf.Clamp(sat, 0.45f, 0.78f), Mathf.Clamp(val, 0.58f, 0.93f));
+            var c = hue > 1f ? new Color(0.2f, 0.2f, 0.25f) * Mathf.Lerp(0.9f, 1.25f, val) : Color.HSVToRGB(hue, Mathf.Clamp(sat, 0.45f, 0.78f), Mathf.Clamp(val, 0.58f, 0.93f));
             c.a = cs[i].a; cs[i] = c;
         }
         m.colors = cs;
