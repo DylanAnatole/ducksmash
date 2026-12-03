@@ -1604,7 +1604,14 @@ public class GameController : MonoBehaviour
         foreach (var k in traySpecials) if (!ks.Contains(k)) ks.Add(k);
         return ks;
     }
-    int TrayCount(string k) => k == "normal" ? TrayNormals() : traySpecials.Count(x => x == k);
+    int TrayCount(string k)
+    {   // plain loop: called every frame by the tray HUD, so no LINQ / closure garbage
+        if (k == "normal") return TrayNormals();
+        int n = 0; for (int i = 0; i < traySpecials.Count; i++) if (traySpecials[i] == k) n++;
+        return n;
+    }
+    static readonly string[] xStr = Enumerable.Range(0, 100).Select(i => "x" + i).ToArray();
+    static string XStr(int n) => n >= 0 && n < 100 ? xStr[n] : "x" + n;   // cached "x7" labels: no per-frame string building
 
     // put a duck of the chosen kind on the current dock (or re-skin the one already there)
     void LoadDuck(bool intro)
@@ -1718,7 +1725,7 @@ public class GameController : MonoBehaviour
             if (r.tag)
             {
                 r.tag.anchoredPosition = WorldToHud(new Vector3(basePos.x, -0.2f, rugZ - 0.46f));   // under its feet: the duck stays visible
-                var t = r.tag.GetComponentInChildren<Text>(); string tx = "x" + TrayCount(r.kind);
+                var t = r.tag.GetComponentInChildren<Text>(); string tx = XStr(TrayCount(r.kind));
                 if (t && t.text != tx) t.text = tx;
                 r.tag.localScale = Vector3.one * (sel ? 1.12f : 0.95f);
             }
@@ -1793,7 +1800,7 @@ public class GameController : MonoBehaviour
             c.bg.color = sel ? new Color(0.7f, 0.92f, 0.6f) : Color.white;   // green: reads against every duck colour
             float s = sel ? 1.05f + Mathf.Sin(Time.unscaledTime * 5f) * 0.02f : 1f;
             c.rt.localScale = Vector3.one * (s + trayPulse * 0.08f);
-            string tx = "x" + TrayCount(c.kind); if (c.count.text != tx) c.count.text = tx;
+            string tx = XStr(TrayCount(c.kind)); if (c.count.text != tx) c.count.text = tx;
         }
     }
 
