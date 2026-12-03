@@ -57,9 +57,9 @@ public class SettingsPopup : MonoBehaviour
         {   // little sticker icon in front of the label
             var ic = new GameObject("Icon", typeof(RectTransform), typeof(RawImage)).GetComponent<RawImage>();
             ic.transform.SetParent(row, false); ic.texture = tex; ic.raycastTarget = false;
-            UIKit.Place(ic.rectTransform, 0, 0.5f, 74, 0, 92, 92);
+            UIKit.Place(ic.rectTransform, 0, 0.5f, 78, 0, 104, 104);
         }
-        var lbl = UIKit.Label(row, name, 44, Ink, TextAnchor.MiddleLeft); UIKit.Place(lbl.rectTransform, 0, 0.5f, hasIcon ? 340 : 260, 0, 420, 100);
+        var lbl = UIKit.Label(row, name, 44, Ink, TextAnchor.MiddleLeft); UIKit.Place(lbl.rectTransform, 0, 0.5f, hasIcon ? 350 : 260, 0, 420, 100);
         lbl.name = "RowLabel";
         // switch: pill track + white knob
         var b = UIKit.Btn(row, "", On, Color.white, 1, toggle, "Toggle" + i); UIKit.Place((RectTransform)b.transform, 1, 0.5f, -110, 0, 156, 80);
