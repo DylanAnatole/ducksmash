@@ -280,6 +280,44 @@ public static class DuckMeshArt
         Dress(root, "frag_" + type, gloss, 0f, Color.white, Color.white);
     }
 
+    // ------------------------------------------------------------------ one basic colour per family
+    // Every look variant of a family wears the SAME plain colour, and no two families share one, so a piece is never
+    // mistaken for another while aiming: soap red-pink, glass green, vase orange, plates blue, bath bomb purple, ring yellow.
+    // White / dark parts (labels, eyes, plate bodies) stay as they are; only the coloured parts are moved onto the family hue,
+    // with saturation and brightness kept in a calm band (no neon, no glare).
+    static float FamilyHue(string key)
+    {
+        int us = key.IndexOf('_'); if (us < 0) return -1f;
+        string t = key.Substring(us + 1); int v = t.IndexOf("_v"); if (v >= 0) t = t.Substring(0, v);
+        switch (t)
+        {
+            case "soap": return 0.965f;
+            case "glass": return 0.37f;
+            case "vase": return 0.07f;
+            case "plates": return 0.6f;
+            case "bathbomb": return 0.76f;
+            case "ring": return 0.135f;
+            default: return -1f;
+        }
+    }
+    static readonly Dictionary<Mesh, Mesh> recolored = new Dictionary<Mesh, Mesh>();
+    static Mesh Recolor(Mesh src, float hue)
+    {
+        if (recolored.TryGetValue(src, out var done) && done != null) return done;
+        var cs = src.colors; if (cs == null || cs.Length == 0) { recolored[src] = src; return src; }
+        var m = Object.Instantiate(src); m.name = src.name + "_fam";
+        for (int i = 0; i < cs.Length; i++)
+        {
+            Color.RGBToHSV(cs[i], out var h, out var sat, out var val);
+            if (sat < 0.22f || val < 0.3f) continue;   // whites, greys and dark details keep their look
+            var c = Color.HSVToRGB(hue, Mathf.Clamp(sat, 0.45f, 0.78f), Mathf.Clamp(val, 0.58f, 0.93f));
+            c.a = cs[i].a; cs[i] = c;
+        }
+        m.colors = cs;
+        recolored[src] = m; recolored[m] = m;
+        return m;
+    }
+
     // ------------------------------------------------------------------ chung
     static void Dress(Transform root, string key, float gloss, float outline, Color tint, Color sparkCol)
     {
@@ -299,6 +337,7 @@ public static class DuckMeshArt
             }
             bool main = mr.name == "BodyMesh" || mr.name == "Mesh" || mr.name.StartsWith("Plate") || mr.name.StartsWith("Wing");
             if (main && mf != null) mf.sharedMesh = WithOutlineNormals(mf.sharedMesh, key + "_" + mr.name);
+            if (mf != null && mf.sharedMesh != null) { float fh = FamilyHue(key); if (fh >= 0f) mf.sharedMesh = Recolor(mf.sharedMesh, fh); }
             mr.sharedMaterial = VcMat(gloss, main ? outline : 0f, tint, true);
             if (!main || App.Mobile) NoShadow(mr);
         }

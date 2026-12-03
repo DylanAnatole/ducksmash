@@ -49,6 +49,7 @@ public static partial class LevelLibrary
         1, 2, 1, 2, 3,      // 21-25
         1, 2, 1, 2, 3 };    // 26-30
     public static int Tier(int n) => n >= 1 && n < TierOf.Length ? TierOf[n] : 1;
+    public static int SpareFor(int t) => t == 0 ? 3 : t == 1 ? 2 : t == 2 ? 1 : 0;
     public static string TierName(int t) => t == 0 ? "Dễ" : t == 1 ? "Vừa" : t == 2 ? "Khó" : "Cực khó";
     public static string TierHex(int t) => t == 0 ? "#2e9e52" : t == 1 ? "#2f6fd0" : t == 2 ? "#d63031" : "#8a3ad6";
     public static Color TierColor(int t) => t == 0 ? new Color(0.3f, 0.75f, 0.4f) : t == 1 ? new Color(0.27f, 0.56f, 0.93f) : t == 2 ? new Color(0.9f, 0.25f, 0.27f) : new Color(0.55f, 0.25f, 0.88f);
@@ -278,6 +279,9 @@ public static partial class LevelLibrary
         // final move budgets, tuned with bot runs (random aim vs. hint-search aim): normal levels leave ~2 spare
         // moves over a random player, hard ones about none - you have to find the key shot
         if (MovesTable.TryGetValue(n, out var mv)) d.moves = mv;
+        // campaign 6-30: the tier IS the spare-shot count over the median bot run, so every tier feels different:
+        // Dễ +3 · Vừa +2 · Khó +1 · Cực khó +0 (every shot must count)
+        if (n > Onboarding && n <= Count && ParTable.TryGetValue(n, out var pt)) d.moves = pt.Item2 + SpareFor(Tier(n));
         d.moves = Mathf.Max(3, d.moves);
         if (ParTable.TryGetValue(n, out var par)) { d.par3 = par.Item1; d.par2 = par.Item2; }
         else { d.par3 = Mathf.CeilToInt(d.moves * 0.65f); d.par2 = Mathf.CeilToInt(d.moves * 0.85f); }   // hard levels + sandboxes

@@ -1377,7 +1377,7 @@ public class GameController : MonoBehaviour
     {
         switch (b.type)
         {
-            case "ring": return new Color(0.95f, 0.28f, 0.29f);
+            case "ring": return new Color(0.98f, 0.8f, 0.25f);
             case "cookie": case "ice": case "boss": return new Color(0.94f, 0.63f, 0.29f);
             case "crate": return new Color(0.69f, 0.48f, 0.27f);
             case "chest": case "gold": return new Color(1f, 0.8f, 0.25f);
