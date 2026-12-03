@@ -2053,6 +2053,12 @@ public class GameController : MonoBehaviour
             if (popCard == null) popCard = popupRoot.Find("Card");
             if (popCard) popCard.localScale = Vector3.one * BackOut((state == "win" ? popAnim : loseAnim) / 0.35f);
             if (state != "win") loseAnim += rdt;
+            if (popSad != null && popSad.gameObject.activeSelf)
+            {   // lose: the duck sways and droops; sandbox clear: it hops for joy
+                var srt = popSad.rectTransform;
+                if (state == "win") { float tt = popAnim; srt.anchoredPosition = new Vector2(0, -345 + Mathf.Abs(Mathf.Sin(tt * 5f)) * 22f); srt.localEulerAngles = Vector3.zero; }
+                else { float tt = loseAnim; srt.anchoredPosition = new Vector2(0, -345 - 6f * Mathf.Clamp01(tt * 2f) + Mathf.Sin(tt * 1.6f) * 3f); srt.localEulerAngles = new Vector3(0, 0, Mathf.Sin(tt * 2.1f) * 9f * Mathf.Clamp01(tt * 1.5f)); }
+            }
             // once the card has landed, the main button breathes so the next step is obvious
             float since = state == "win" ? popAnim - 1.3f : loseAnim - 0.6f;
             if (popA != null && since > 0 && !Input.GetMouseButton(0))
