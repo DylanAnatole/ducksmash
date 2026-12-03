@@ -149,7 +149,7 @@ public class GameController : MonoBehaviour
     }
     RectTransform feverBar, feverGhost; Text feverHint, feverPop; float feverShown, feverPopT; int feverShownInt = -1, feverMode;
     Text powerTxt; int shownPower = -1; bool halfShown; RawImage popArt; GameObject popArtBg;
-    bool aimVisible = true; RectTransform dynLayer, objFill; int goalTotal, shownLeft = -1; float goalPulse; int shownMoves = -1, shownScore = -1, shownStreak = -1;
+    bool aimVisible = true; RectTransform dynLayer, objFill; int goalTotal, shownLeft = -1; float objTarget; float goalPulse; int shownMoves = -1, shownScore = -1, shownStreak = -1;
     float swoop, flashA, hudTick; Image flashImg; int comboShown = -1; Block bossBlock;
     int dominoFalls, shotClears; string levelArt; bool newArt;
     bool HasNext => level < LevelLibrary.Count || (level >= LevelLibrary.SmashLevel && level < LevelLibrary.SmashLevel + LevelLibrary.SmashCount - 1);
@@ -3629,6 +3629,11 @@ public class GameController : MonoBehaviour
             else { st.localScale = Vector3.one; st.localEulerAngles = Vector3.zero; UIKit.SetStar(starPreview[i], i < proj, Yellow, new Color(1, 1, 1, 0.35f), 0.7f); }
         }
         // goal counts, boosters and titles only change on smashes: refresh them ~8x/s instead of every frame (GC + text rebuilds)
+        {   // progress bar glides to its new value (snaps back down on a new level)
+            float cur = objFill.anchorMax.x;
+            float nx = objTarget < cur - 0.001f ? objTarget : Mathf.Lerp(cur, objTarget, 1f - Mathf.Exp(-9f * Time.unscaledDeltaTime));
+            if (!Mathf.Approximately(nx, cur)) objFill.anchorMax = new Vector2(nx, 1);
+        }
         hudTick -= Time.unscaledDeltaTime;
         bool slow = hudTick <= 0; if (slow) hudTick = 0.12f;
         var boss = bossBlock;
@@ -3647,7 +3652,7 @@ public class GameController : MonoBehaviour
             shownLeft = left;
             int done = goalTotal - left, pctDone = goalTotal > 0 ? Mathf.RoundToInt(100f * done / goalTotal) : 100;
             goalsTxt.text = left == 0 ? "XONG! 100%" : pctDone + "%  ·  còn " + left + " món";
-            objFill.anchorMax = new Vector2(goalTotal > 0 ? 1f - left / (float)goalTotal : 1f, 1);
+            objTarget = goalTotal > 0 ? 1f - left / (float)goalTotal : 1f;
             goalPulse = 0.25f;
             if (!halfShown && goalTotal >= 10 && left > 0 && left <= goalTotal / 2)
             {
