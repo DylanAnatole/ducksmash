@@ -299,6 +299,7 @@ public static class DuckMeshArt
             case "bathbomb": return 0.76f;
             case "ring": return 0.135f;
             case "bumper": return 0.13f;
+            case "stone": return 3f;    // special: all grey - the unbreakable wall never looks like a coloured breakable
             case "domino": return 2f;   // special: classic black-and-white domino (no hue at all)
             default: return -1f;
         }
@@ -312,9 +313,9 @@ public static class DuckMeshArt
         for (int i = 0; i < cs.Length; i++)
         {
             Color.RGBToHSV(cs[i], out var h, out var sat, out var val);
-            if (hue > 1f && sat < 0.22f && val >= 0.6f) { var w = new Color(0.96f, 0.95f, 0.92f) * Mathf.Lerp(0.92f, 1f, val); w.a = cs[i].a; cs[i] = w; continue; }   // domino body: one plain white
+            if (hue > 1f && hue < 2.5f && sat < 0.22f && val >= 0.6f) { var w = new Color(0.96f, 0.95f, 0.92f) * Mathf.Lerp(0.92f, 1f, val); w.a = cs[i].a; cs[i] = w; continue; }   // domino body: one plain white
             if (sat < 0.22f || val < 0.3f) continue;   // whites, greys and dark details keep their look
-            var c = hue > 1f ? new Color(0.2f, 0.2f, 0.25f) * Mathf.Lerp(0.9f, 1.25f, val) : Color.HSVToRGB(hue, Mathf.Clamp(sat, 0.45f, 0.78f), Mathf.Clamp(val, 0.58f, 0.93f));
+            var c = hue > 2.5f ? new Color(0.62f, 0.63f, 0.68f) * Mathf.Lerp(0.85f, 1.15f, val) : hue > 1f ? new Color(0.2f, 0.2f, 0.25f) * Mathf.Lerp(0.9f, 1.25f, val) : Color.HSVToRGB(hue, Mathf.Clamp(sat, 0.45f, 0.78f), Mathf.Clamp(val, 0.58f, 0.93f));
             c.a = cs[i].a; cs[i] = c;
         }
         m.colors = cs;
