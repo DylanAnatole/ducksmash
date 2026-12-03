@@ -263,7 +263,7 @@ public static partial class LevelLibrary
                 break;
         }
         if (n <= Onboarding) d.bumpers.Clear();   // tutorial: no bumpers
-        if (n >= 14 && !IsHard(n)) AddDriftingGold(d, n);
+        // drifting gold coin removed (playtest: the moving gold block was a distraction)
         d.boss = false; d.hard = IsHard(n);
         // unlock levels gift one special by transforming a plain duck: make sure there is one
         if (NewSpecialAt(n) != null && !d.ducks.Exists(x => x.kind == "normal") && d.ducks.Count > 0) d.ducks[d.ducks.Count - 1].kind = "normal";
