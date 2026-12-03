@@ -12,6 +12,7 @@ public class BtnPress : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, I
     {
         if (!animating) rest = transform.localScale;
         held = true; animating = true;
+        Sfx.Buzz(8);   // a faint tick under the finger on phones (respects the Rung setting)
     }
     public void OnPointerUp(PointerEventData e) { held = false; }
     public void OnPointerExit(PointerEventData e) { held = false; }
