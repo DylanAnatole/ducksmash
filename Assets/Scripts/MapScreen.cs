@@ -229,6 +229,10 @@ public class MapScreen : MonoBehaviour
             var img = UIKit.Rect("Pic", cell).gameObject.AddComponent<RawImage>(); UIKit.Place(img.rectTransform, 0.5f, 0.5f, 0, 24, 196, 196);
             albumImgs.Add(img);
             var nm = UIKit.Label(cell, "", 32, Ink); nm.fontStyle = FontStyle.Bold; UIKit.Place(nm.rectTransform, 0.5f, 0, 0, 24, 280, 44); albumNames.Add(nm);
+            var nw = UIKit.Panel(cell, new Color(1f, 0.42f, 0.35f), "New"); nw.raycastTarget = false;   // "MỚI" sticker for a freshly won picture
+            UIKit.Place(nw.rectTransform, 1f, 1f, -46, -26, 96, 44); nw.rectTransform.localEulerAngles = new Vector3(0, 0, -12);
+            var nwt = UIKit.Label(nw.transform, "MỚI", 28, Color.white); nwt.raycastTarget = false; UIKit.Stretch(nwt.rectTransform);
+            albumNew.Add(nw.gameObject);
         }
         var close = UIKit.Btn(card, "ĐÓNG", new Color(0.3f, 0.75f, 0.4f), Color.white, 44, () => { Sfx.Play("click"); albumRoot.gameObject.SetActive(false); }, "Close");
         UIKit.Place((RectTransform)close.transform, 0.5f, 0, 0, 112, 400, 116);
@@ -246,9 +250,12 @@ public class MapScreen : MonoBehaviour
             bool got = SaveData.HasArt(ids[i]); if (got) have++;
             albumImgs[i].texture = AlbumTex(ids[i], !got);
             albumNames[i].text = got ? LevelLibrary.ArtName(ids[i]) : "???";
+            albumNew[i].SetActive(got && !SaveData.ArtSeen(ids[i]));
+            if (got) SaveData.SetArtSeen(ids[i]);
         }
         albumTitle.text = "ALBUM TRANH  " + have + "/" + ids.Length;
         albumRoot.gameObject.SetActive(true); albumRoot.SetAsLastSibling();
+        PlayerPrefs.Save(); albumUnseen = false;
     }
 
     void Banner(string text, float x, float y, Color c)
@@ -323,7 +330,7 @@ public class MapScreen : MonoBehaviour
 
     public void Refresh()
     {
-        if (albumCount != null) { int got = 0; foreach (var id in LevelLibrary.ArtIds) if (SaveData.HasArt(id)) got++; albumCount.text = got + "/" + LevelLibrary.ArtIds.Length; }
+        if (albumCount != null) { int got = 0; foreach (var id in LevelLibrary.ArtIds) if (SaveData.HasArt(id)) got++; albumCount.text = got + "/" + LevelLibrary.ArtIds.Length; albumUnseen = false; foreach (var id in LevelLibrary.ArtIds) if (SaveData.HasArt(id) && !SaveData.ArtSeen(id)) albumUnseen = true; }
         foreach (var kv in artBadges) kv.Value.img.texture = BadgeTex(kv.Value.id, !SaveData.HasArt(kv.Value.id));
         int max = SaveData.MaxLevel, totalStars = 0;
         foreach (var nd in nodes)
@@ -387,7 +394,7 @@ public class MapScreen : MonoBehaviour
         }
     }
 
-    Text albumCount;
+    Text albumCount; bool albumUnseen; readonly List<GameObject> albumNew = new List<GameObject>();
     int duckCur = -1; Vector2 duckFrom, duckBase; float duckTravel = 1f;
 
     void Update()
@@ -397,6 +404,7 @@ public class MapScreen : MonoBehaviour
         GlideScroll();
         UpdateLockedTap();
         UpdateJump();
+        if (albumCount != null) albumCount.transform.parent.localScale = Vector3.one * (albumUnseen ? 1f + 0.12f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 4f)) : 1f);   // a new picture waits in the album
         // duck hops on the current node
         if (duckMark != null)
         {

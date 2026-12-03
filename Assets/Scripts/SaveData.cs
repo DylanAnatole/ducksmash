@@ -21,6 +21,14 @@ public static class SaveData
     // pixel-art album
     public static bool HasArt(string id) => PlayerPrefs.GetInt(P + "art_" + id, 0) == 1;
     public static void SetArt(string id) { PlayerPrefs.SetInt(P + "art_" + id, 1); PlayerPrefs.Save(); }
+    // album "MỚI" sticker: a picture counts as seen once the album has been opened with it inside.
+    // Saves from before this existed: everything already owned counts as seen (no wall of stickers after the update).
+    public static bool ArtSeen(string id)
+    {
+        if (!PlayerPrefs.HasKey(P + "artseen_init")) { foreach (var a in LevelLibrary.ArtIds) if (HasArt(a)) PlayerPrefs.SetInt(P + "artseen_" + a, 1); PlayerPrefs.SetInt(P + "artseen_init", 1); }
+        return PlayerPrefs.GetInt(P + "artseen_" + id, 0) == 1;
+    }
+    public static void SetArtSeen(string id) { PlayerPrefs.SetInt(P + "artseen_" + id, 1); }
 
     public static int GetStars(int level) => PlayerPrefs.GetInt(P + "star_" + level, 0);
 
