@@ -189,7 +189,7 @@ public class MapScreen : MonoBehaviour
     {
         albumRoot = UIKit.Stretch(UIKit.Rect("AlbumPopup", root));
         var dim = albumRoot.gameObject.AddComponent<Image>(); dim.color = new Color(0.08f, 0.12f, 0.22f, 0.6f);
-        var card = UIKit.SkinPanel(albumRoot, "panel", "Card").rectTransform; UIKit.Place(card, 0.5f, 0.5f, 0, 0, 980, 1590);   // room for the close button below the grid
+        var card = UIKit.SkinPanel(albumRoot, "panel", "Card").rectTransform; UIKit.Place(card, 0.5f, 0.5f, 0, 0, 980, 1590); card.gameObject.AddComponent<PopIn>();   // room for the close button below the grid; pops in
         var ahead = UIKit.SkinPanel(card, "ribbon_purple", "Header"); UIKit.Place(ahead.rectTransform, 0.5f, 1, 0, -40, 1080, 250);
         albumTitle = UIKit.Outlined(UIKit.Label(ahead.transform, "", 64, Color.white), new Color(0, 0, 0, 0.18f), 3);
         var ids = LevelLibrary.ArtIds;
