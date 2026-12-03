@@ -414,6 +414,42 @@ public class MapScreen : MonoBehaviour
         }
     }
 
+    // soft warm halo pulsing behind the current level's node
+    RawImage halo; int haloAt = -1;
+    static Texture2D haloTex;
+    static Texture2D HaloTex()
+    {
+        if (haloTex != null) return haloTex;
+        int N = 128; var t = new Texture2D(N, N, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+        var px = new Color32[N * N];
+        for (int y = 0; y < N; y++) for (int x = 0; x < N; x++)
+        {
+            float dx = (x + 0.5f) / N * 2f - 1f, dy = (y + 0.5f) / N * 2f - 1f, r = Mathf.Sqrt(dx * dx + dy * dy);
+            float a = Mathf.Clamp01(1f - r); a = a * a * (3f - 2f * a);
+            px[y * N + x] = new Color32(255, 255, 255, (byte)(255 * a));
+        }
+        t.SetPixels32(px); t.Apply(); return haloTex = t;
+    }
+    void UpdateHalo()
+    {
+        int cur = Mathf.Min(SaveData.MaxLevel, LevelLibrary.Count);
+        if (halo == null)
+        {
+            halo = UIKit.Rect("CurrentHalo", content).gameObject.AddComponent<RawImage>(); halo.texture = HaloTex(); halo.raycastTarget = false;
+            halo.rectTransform.anchorMin = halo.rectTransform.anchorMax = new Vector2(0.5f, 0);
+        }
+        if (haloAt != cur)
+        {   // tuck the halo right behind that node
+            haloAt = cur;
+            foreach (var nd in nodes) if (nd.n == cur) { var nrt = nd.img.transform.parent; halo.transform.SetSiblingIndex(nrt.GetSiblingIndex()); }
+        }
+        int tier = LevelLibrary.Tier(cur); float size = (tier == 3 ? 200 : tier == 2 ? 175 : 150) * 2.1f;
+        float p = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 2.6f);
+        halo.rectTransform.anchoredPosition = NodePos(cur);
+        halo.rectTransform.sizeDelta = Vector2.one * size * (0.92f + 0.12f * p);
+        halo.color = new Color(1f, 0.86f, 0.35f, 0.35f + 0.25f * p);
+    }
+
     Text albumCount; bool albumUnseen; readonly List<GameObject> albumNew = new List<GameObject>();
     int duckCur = -1; Vector2 duckFrom, duckBase; float duckTravel = 1f;
 
@@ -424,6 +460,7 @@ public class MapScreen : MonoBehaviour
         GlideScroll();
         UpdateLockedTap();
         UpdateJump();
+        UpdateHalo();
         if (albumCount != null) albumCount.transform.parent.localScale = Vector3.one * (albumUnseen ? 1f + 0.12f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 4f)) : 1f);   // a new picture waits in the album
         // duck hops on the current node
         if (duckMark != null)
