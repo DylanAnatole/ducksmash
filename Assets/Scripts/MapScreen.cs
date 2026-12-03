@@ -164,6 +164,12 @@ public class MapScreen : MonoBehaviour
         var dsh = dock.gameObject.AddComponent<Shadow>(); dsh.effectColor = new Color(0.1f, 0.2f, 0.4f, 0.18f); dsh.effectDistance = new Vector2(0, 8);
         var album = UIKit.Btn(dock, "BỘ\nẢNH", Teal, Color.white, 34, OpenAlbum, "Album");
         UIKit.Place((RectTransform)album.transform, 0.5f, 0.5f, -390, 4, 170, 130);
+        {   // collection counter sticker on the album button's corner
+            var pill = UIKit.Panel(album.transform, new Color(1f, 0.42f, 0.35f), "Count"); pill.raycastTarget = false;
+            UIKit.Place(pill.rectTransform, 1f, 1f, -18, -2, 96, 46);
+            var po = pill.gameObject.AddComponent<Outline>(); po.effectColor = Color.white; po.effectDistance = new Vector2(3, -3);
+            albumCount = UIKit.Label(pill.transform, "", 28, Color.white); albumCount.raycastTarget = false; UIKit.Stretch(albumCount.rectTransform);
+        }
         playBtn = UIKit.Btn(dock, "", new Color(0.3f, 0.75f, 0.4f), Color.white, 46, () => { Sfx.Play("click"); App.StartLevel(Mathf.Min(SaveData.MaxLevel, LevelLibrary.Count)); }, "Play");
         UIKit.Place((RectTransform)playBtn.transform, 0.5f, 0.5f, -95, 4, 380, 140);
         var smash = UIKit.Btn(dock, "PHÁ\nĐỒ", new Color(0.55f, 0.4f, 0.95f), Color.white, 34, () => { Sfx.Play("click"); App.StartLevel(LevelLibrary.SmashLevel); }, "SmashLevels");
@@ -292,6 +298,7 @@ public class MapScreen : MonoBehaviour
 
     public void Refresh()
     {
+        if (albumCount != null) { int got = 0; foreach (var id in LevelLibrary.ArtIds) if (SaveData.HasArt(id)) got++; albumCount.text = got + "/" + LevelLibrary.ArtIds.Length; }
         foreach (var kv in artBadges) kv.Value.img.texture = BadgeTex(kv.Value.id, !SaveData.HasArt(kv.Value.id));
         int max = SaveData.MaxLevel, totalStars = 0;
         foreach (var nd in nodes)
@@ -355,6 +362,7 @@ public class MapScreen : MonoBehaviour
         }
     }
 
+    Text albumCount;
     int duckCur = -1; Vector2 duckFrom, duckBase; float duckTravel = 1f;
 
     void Update()
