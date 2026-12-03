@@ -2710,6 +2710,7 @@ public class GameController : MonoBehaviour
         aimPath.Clear(); aimPath.Add(drag.p);
         float aimSpeed = MAX_SPEED;
         Vector2 gp = drag.p, gv = dir; float len = (260 + MAX_PULL * 4.5f) * (level <= 5 ? 1.45f : 1f), stepL = 5; int ghostIdx = -1; Vector2? stopPt = null; Duck hitDuck = null; Vector2? firstContact = null; Block hitRing = null;
+        if (level >= 1 && level <= LevelLibrary.Onboarding && drag.kind != "rocket") gv = TutorialAssist(drag.p, dir * 100f).normalized;   // tutorial: show the bent shot (straight down the lane), not the raw pull
         aimHits.Clear(); int dmg = drag.kind == "rocket" ? 3 : drag.Dmg; bool pierce = frenzyReady; int jumpIdx = -1;
         bool rocketAim = drag.kind == "rocket" && !drag.spent;
         if (rocketAim) { len = ROCKET_SPEED * ROCKET_TIME * 0.85f; pc = new Color(1f, 0.55f, 0.2f); }   // rocket flies full thrust whatever the pull
