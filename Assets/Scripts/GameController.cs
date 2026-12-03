@@ -386,7 +386,7 @@ public class GameController : MonoBehaviour
         foreach (var bd in L.bumpers)
         {
             var bu = new Bumper { x = bd.x, y = bd.y, w = bd.w, h = bd.h, x0 = bd.x, y0 = bd.y, amp = bd.amp, speed = bd.speed, vertical = bd.vertical };
-            bu.view = Art.Bumper(world, bd.w * K, bd.h * K); bu.view.position = W(bd.x + bd.w / 2, bd.y + bd.h / 2);
+            if (!DuckMeshArt.TryBumper(world, bd.w * K, bd.h * K, out bu.view)) bu.view = Art.Bumper(world, bd.w * K, bd.h * K); bu.view.position = W(bd.x + bd.w / 2, bd.y + bd.h / 2);
             if (bd.amp > 0)
             {   // faint rail: shows how far the sliding pad travels
                 float rl = (bd.vertical ? bd.h : bd.w) + bd.amp * 2, rw = Mathf.Max(6f, Mathf.Min(bd.w, bd.h) * 0.45f);
@@ -463,10 +463,11 @@ public class GameController : MonoBehaviour
         var tsm = Art.Fade(new Color(0.38f, 0.2f, 0.36f, 0.8f)); tsm.mainTexture = Art.SoftShadowTex((TW * K + 2.4f) / (TH * K + 2.4f));
         var tsr = tubShadow.GetComponent<Renderer>(); tsr.sharedMaterial = tsm; tsr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; tsr.receiveShadows = false;
         // tub base (white porcelain)
+        bool meshBoard = DuckMeshArt.TryBoard(world, OUTLINE_W);   // FBX tub + rug; water, floor and shadow stay
         var porcelain = Art.Mat(new Color(0.96f, 0.97f, 1f), 0.85f, 0, 0, 0.0025f);
         var porcelainFlat = Art.Mat(new Color(0.96f, 0.97f, 1f), 0.85f, 0, 0, 0f);
         float w = TW * K, h = TH * K, rim = 0.36f;
-        Art.Prim(PrimitiveType.Cube, world, new Vector3(0, -0.2f, 0), new Vector3(w + rim * 2, 0.3f, h + rim * 2), porcelain);
+        if (!meshBoard) Art.Prim(PrimitiveType.Cube, world, new Vector3(0, -0.2f, 0), new Vector3(w + rim * 2, 0.3f, h + rim * 2), porcelain);
         // water
         var water = Art.NewPrim(PrimitiveType.Quad);
         water.transform.SetParent(world, false); water.transform.position = new Vector3(0, -0.04f, 0); water.transform.eulerAngles = new Vector3(90, 0, 0);
@@ -475,6 +476,7 @@ public class GameController : MonoBehaviour
         waterMat = wm;
         water.GetComponent<Renderer>().sharedMaterial = wm;
         // rim walls
+        if (!meshBoard) {
         float rh = 0.5f;
         // rounded porcelain lips (capsules) along each edge
         Art.Prim(PrimitiveType.Capsule, world, new Vector3(0, rh / 2, h / 2 + rim / 2), new Vector3(rh, (w + rim * 2) / 2, rim * 1.3f), porcelain, new Vector3(0, 0, 90));
@@ -525,6 +527,7 @@ public class GameController : MonoBehaviour
         }
         // soap bar on the right rim
         Art.Prim(PrimitiveType.Capsule, world, new Vector3(w / 2 + rim / 2, 0.62f, h * 0.18f), new Vector3(0.3f, 0.22f, 0.22f), Art.Mat(new Color(1f, 0.72f, 0.82f), 0.9f, 0, 0, 0.003f), new Vector3(90, 0, 90));
+        }
         // deeper-looking water toward the walls
         if (!App.Mobile) {
         var depth = Art.NewPrim(PrimitiveType.Quad);
@@ -541,6 +544,7 @@ public class GameController : MonoBehaviour
     {
         var root = Art.Root("Decor", world);
         float top = h / 2 + rim + 1.0f, bottom = -h / 2 - rim - 1.3f;
+        if (DuckMeshArt.IsMesh(world.Find("BoardMesh"))) { rugZ = bottom; return; }   // rug is part of Board.fbx (shelf left out: the FRENZY bar would cover it)
         // calm bath rug: one soft neutral colour, rounded ends, no pattern (it is the stage for the waiting ducks)
         var mat = Art.Mat(new Color(0.93f, 0.9f, 0.86f), 0.2f);
         var edge = Art.Mat(new Color(0.84f, 0.8f, 0.76f), 0.2f);
@@ -569,6 +573,7 @@ public class GameController : MonoBehaviour
                 for (int i = 0; i < cnt; i++)
                 {
                     var tr = Art.Prim(pt, bitRoot, Vector3.zero, Vector3.one * 0.1f, Art.Mat(Color.white, 0.4f));
+                    DuckMeshArt.SwapDebris(tr, pt);
                     var rr = tr.GetComponent<Renderer>(); rr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; rr.receiveShadows = false;
                     tr.gameObject.SetActive(false); pool.Push(tr);
                 }
@@ -604,6 +609,7 @@ public class GameController : MonoBehaviour
     Transform BuildBlockArt(Block b, Transform parent)
     {
         float d = b.r * 2 * K; Transform v = null;
+        if (DuckMeshArt.TryBlock(b.type, d, b.w * K, b.h * K, b.dir, b.color, parent, out v)) return v;   // FBX prop
         switch (b.type)
         {
             case "cookie": v = Art.Cookie(parent, d); break;
@@ -645,9 +651,12 @@ public class GameController : MonoBehaviour
             var v = BuildBlockArt(b, parent);
             float outline = OUTLINE_W;   // one ink width for every toy, PC and phone alike   // thin silhouette: blocks read apart in a crowd (desktop; phones skip outlines)
             float gloss = b.type == "screw" ? 0.9f : b.type == "chest" ? 0.7f : 0.4f;
-            Art.Bake(v, key, gloss, outline, "Spark", "IceShell", "Arrow", "Glow", "Plate1", "Plate2", "Plate3");
-            if (b.type == "plates")   // each plate: one baked, instanced mesh
-                for (int i = 1; i <= 3; i++) { var pc = v.Find("Plate" + i); if (pc) Art.Bake(pc, "plate_" + Mathf.RoundToInt(b.r * 2), 0.9f, OUTLINE_W); }
+            if (!DuckMeshArt.IsMesh(v))   // FBX props carry their own vertex colours: no Bake
+            {
+                Art.Bake(v, key, gloss, outline, "Spark", "IceShell", "Arrow", "Glow", "Plate1", "Plate2", "Plate3");
+                if (b.type == "plates")   // each plate: one baked, instanced mesh
+                    for (int i = 1; i <= 3; i++) { var pc = v.Find("Plate" + i); if (pc) Art.Bake(pc, "plate_" + Mathf.RoundToInt(b.r * 2), 0.9f, OUTLINE_W); }
+            }
             if (App.Mobile) foreach (var r in v.GetComponentsInChildren<Renderer>(true)) { r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false; }
             if (b.type != "pixel" && b.type != "plank" && b.type != "screw" && (b.type != "domino" || App.Mobile))   // phones have no realtime shadows: dominoes get the blob too
             {   // soft contact shadow on the water: blocks sit IN the bath instead of hovering, and read apart from the caustics
@@ -718,8 +727,8 @@ public class GameController : MonoBehaviour
         string kind = d.kind;
         d.view = Spawn("duck_" + kind, parent =>
         {
-            var v = Art.Duck(parent, kind, out _);
-            Art.Bake(v.Find("Body"), "duck_" + kind, kind == "heavy" ? 0.95f : 0.85f, OUTLINE_W, App.Mobile ? new[] { "Spark" } : new[] { "Spark", "Eye" });   // thin, soft ink: glossy toy look
+            if (!DuckMeshArt.TryDuck(parent, kind, OUTLINE_W, out var v, out _))   // FBX duck (ducksmashmesh); falls back to the primitive duck
+                Art.Bake(v.Find("Body"), "duck_" + kind, kind == "heavy" ? 0.95f : 0.85f, OUTLINE_W, App.Mobile ? new[] { "Spark" } : new[] { "Spark", "Eye" });   // thin, soft ink: glossy toy look
             if (App.Mobile)
             {   // no realtime shadows on phones: a soft dark disc under the duck instead
                 foreach (var r in v.GetComponentsInChildren<Renderer>(true)) { r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false; }
@@ -1109,7 +1118,7 @@ public class GameController : MonoBehaviour
     bool Damage(Block b, int dmg)
     {
         if (!b.alive || Covered(b)) return false;
-        if (b.Hard) { b.hit = 0.12f; return false; }
+        if (b.Hard) { b.hit = 0.12f; if (b.view && b.view.TryGetComponent<PropIdle>(out var ph)) ph.Hit(b.hitDir, 1f, true); return false; }
         if (b.type == "boss" && b.hp > b.max / 2 && b.hp - Mathf.Min(dmg, 4) <= b.max / 2)
         {   // half health: the king gets angry and moves faster
             b.mvSp *= 1.7f; BigText("VUA NỔI GIẬN!", new Color(1f, 0.3f, 0.25f)); Flash(0.4f); Shake(0.4f);
@@ -1118,6 +1127,7 @@ public class GameController : MonoBehaviour
         if (b.type == "boss") { dmg = Mathf.Min(dmg, 4); PopText("-" + dmg, b.p + new Vector2(UnityEngine.Random.Range(-40, 40), -60), new Color(1f, 0.35f, 0.2f), 56); Shake(0.2f); Sfx.Play("push", 1, 0.7f); }
         b.hp -= dmg; b.hit = 0.15f; UpdatePips(b);
         if (b.hp > 0) Ouch(b, 0.5f);
+        if (b.hp > 0 && b.view && b.view.TryGetComponent<PropIdle>(out var pi)) pi.Hit(b.hitDir, (float)b.hp / Mathf.Max(1, b.max));
         if (b.hp <= 0) { DestroyBlock(b); return true; }
         if (b.type == "ice")
         {
@@ -1183,7 +1193,9 @@ public class GameController : MonoBehaviour
         if (b.type == "soap") { int nb = App.Mobile ? 2 : 4; for (int i = 0; i < nb; i++) FxKit.Bubble(W(b.p + UnityEngine.Random.insideUnitCircle * 14f, 0.2f)); }
         else if (b.type == "glass" || b.type == "vase" || b.type == "plates") FxKit.Sparkle(W(b.p, 0.45f), new Color(0.9f, 0.97f, 1f), App.Mobile ? 3 : 5);
         if (b.faces != null) foreach (var f in b.faces) if (f) f.sharedMaterial = Art.FaceScared();   // "aaah!" on the way down
-        if (b.view)
+        if (b.view && DuckMeshArt.IsMesh(b.view) && BlockShatter.Play(b.type, b.view, b.hitDir))
+            dying.Add(new Dying { t = b.view, life = 0.02f, s0 = b.view.localScale });   // pre-fractured pieces take its place
+        else if (b.view)
         {
             bool tall = b.Prop || b.type == "domino" || b.type == "bathbomb" || b.type == "tnt" || b.type == "pixel" || b.type == "gold" || b.type == "chest";   // tip over + sink
             if (tall)
@@ -1577,8 +1589,11 @@ public class GameController : MonoBehaviour
         {   // lily pad launch dock: green pad with a pale rim and a notch
             // lily pad launch dock, lifted clear of the water (no z-fighting flicker), darker green rim instead of white
             var root = Art.Root("Dock", world); root.position = W(at, 0.07f);
-            Art.Prim(PrimitiveType.Cylinder, root, Vector3.zero, new Vector3(1.04f, 0.03f, 1.04f), dockRimMat);
-            Art.Prim(PrimitiveType.Cylinder, root, new Vector3(0, 0.022f, 0), new Vector3(0.9f, 0.03f, 0.9f), dockMat);
+            if (!DuckMeshArt.TryDock(root))
+            {
+                Art.Prim(PrimitiveType.Cylinder, root, Vector3.zero, new Vector3(1.04f, 0.03f, 1.04f), dockRimMat);
+                Art.Prim(PrimitiveType.Cylinder, root, new Vector3(0, 0.022f, 0), new Vector3(0.9f, 0.03f, 0.9f), dockMat);
+            }
             foreach (var r in root.GetComponentsInChildren<Renderer>()) { r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = !App.Mobile; }
             dockViews.Add(root);
         }
@@ -2105,6 +2120,7 @@ public class GameController : MonoBehaviour
         {
             if (balloonMat == null) balloonMat = Art.Mat(new Color(0.3f, 0.65f, 1f), 0.95f);
             var b = Art.Prim(PrimitiveType.Sphere, fx, W(p, 7f), Vector3.one * 0.7f, balloonMat);
+            DuckMeshArt.SwapBalloon(b);
             Sfx.Play("squeak", 0.5f, 1.6f);
             Vector3 from = W(p, 7f), to = W(p, 0.35f);
             for (float t0 = 0; t0 < 0.3f; t0 += Time.deltaTime)
@@ -2120,9 +2136,12 @@ public class GameController : MonoBehaviour
         {
             if (hamHandle == null) { hamHandle = Art.Mat(new Color(0.62f, 0.42f, 0.25f), 0.4f); hamHead = Art.Mat(new Color(0.9f, 0.32f, 0.3f), 0.7f); }
             var root = new GameObject("Hammer").transform; root.SetParent(fx, false); root.position = W(p, 0.45f) + new Vector3(-1.35f * 1.25f, 0, 0.15f); root.localScale = Vector3.one * 1.25f;
-            Art.Prim(PrimitiveType.Cylinder, root, new Vector3(0.65f, 0, 0), new Vector3(0.13f, 0.65f, 0.13f), hamHandle, new Vector3(0, 0, 90));
-            Art.Prim(PrimitiveType.Cube, root, new Vector3(1.35f, 0, 0), new Vector3(0.42f, 0.7f, 0.46f), hamHead);
-            Art.Prim(PrimitiveType.Cube, root, new Vector3(1.35f, -0.3f, 0), new Vector3(0.46f, 0.1f, 0.5f), hamHandle);   // striking face
+            if (!DuckMeshArt.TryHammer(root))
+            {
+                Art.Prim(PrimitiveType.Cylinder, root, new Vector3(0.65f, 0, 0), new Vector3(0.13f, 0.65f, 0.13f), hamHandle, new Vector3(0, 0, 90));
+                Art.Prim(PrimitiveType.Cube, root, new Vector3(1.35f, 0, 0), new Vector3(0.42f, 0.7f, 0.46f), hamHead);
+                Art.Prim(PrimitiveType.Cube, root, new Vector3(1.35f, -0.3f, 0), new Vector3(0.46f, 0.1f, 0.5f), hamHandle);   // striking face
+            }
             foreach (var r in root.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             // wind-up, then a fast accelerating swing down
             for (float t0 = 0; t0 < 0.14f; t0 += Time.deltaTime) { root.localEulerAngles = new Vector3(0, 0, Mathf.Lerp(40f, 80f, t0 / 0.14f)); yield return null; }
@@ -2779,6 +2798,7 @@ public class GameController : MonoBehaviour
             else if (state == "lose") hop = -0.07f;
             else if (moves == 1 && state == "play" && !moving) hop = -0.04f + Mathf.Sin(t * 2f + d.p.x) * 0.02f;   // last move: the ducks sink a little, nervous
             d.view.position = W(d.p + lean + jit) + Vector3.up * (Mathf.Sin(t * 3 + d.p.x) * 0.02f + drop + hop);
+            if (d.view.TryGetComponent<DuckIdle>(out var wing)) wing.Feed(d.squash, d.cheer, d.dizzy, state);
             // sim y is down, world z is up: direction (cos, -sin)
             d.view.rotation = Quaternion.Euler(0, Mathf.Atan2(Mathf.Cos(d.face), -Mathf.Sin(d.face)) * Mathf.Rad2Deg, 0);
             if (d.eyes == null) d.eyes = d.view.GetComponentsInChildren<Transform>(true).Where(x => x.name == "Eye").ToArray();
@@ -2943,6 +2963,7 @@ public class GameController : MonoBehaviour
         var swirl = Art.Prim(PrimitiveType.Quad, world, W(p, 0.031f), new Vector3(D, D, 1f), Art.SwirlMat(), new Vector3(90, 0, 0));
         var rim = Art.Prim(PrimitiveType.Quad, world, W(p, 0.034f), new Vector3(D * 1.3f, D * 1.3f, 1f), Art.RingShared(new Color(c.r, c.g, c.b, 1f)), new Vector3(90, 0, 0));
         var glow = Art.Prim(PrimitiveType.Quad, world, W(p, 0.036f), new Vector3(D * 1.75f, D * 1.75f, 1f), Art.Glow(new Color(c.r, c.g, c.b, 0.55f)), new Vector3(90, 0, 0));
+        DuckMeshArt.TryDrain(world, W(p, 0.03f), D, c);
         foreach (var t in new[] { hole, swirl, rim, glow }) { var r = t.GetComponent<Renderer>(); r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false; }
         return swirl;
     }
@@ -3055,6 +3076,7 @@ public class GameController : MonoBehaviour
         {
             if (pool.Count > 0) pool.Clear();
             tr = Art.Prim(type, bitRoot, pos, Vector3.one * size, Art.Mat(c, 0.4f));
+            DuckMeshArt.SwapDebris(tr, type);
             var rr = tr.GetComponent<Renderer>(); rr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; rr.receiveShadows = false;
         }
         tr.GetComponent<Renderer>().sharedMaterial = Art.Mat(c, 0.4f);
