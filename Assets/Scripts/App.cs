@@ -23,6 +23,7 @@ public static class App
         Application.targetFrameRate = -1;   // WebGL: -1 = browser requestAnimationFrame (vsync); a fixed value switches to setTimeout and judders
 #else
         Application.targetFrameRate = 60;
+        Screen.sleepTimeout = SleepTimeout.NeverSleep;   // aiming takes a while: don't let the phone dim mid-shot
 #endif
         var root = new GameObject("DuckSmashApp");
 
