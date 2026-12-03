@@ -1666,7 +1666,7 @@ public class GameController : MonoBehaviour
         ChooseKind(kind); return true;
     }
 
-    Image starCapBg; RectTransform starPreviewRoot;
+    Image starCapBg; RectTransform starPreviewRoot, topBarRt, boosterBarRt; float lastCanvasScale;
     Texture2D DuckIcon(string kind)
     {
         if (duckIcons.TryGetValue(kind, out var t) && t) return t;
@@ -1749,8 +1749,18 @@ public class GameController : MonoBehaviour
     }
 
     // ---------- shooting ----------
+    // tutorial (levels 1-5): no skill needed. A shot that goes roughly at a piece is bent onto it and fired hard enough to get there.
+    Vector2 TutorialAssist(Vector2 from, Vector2 v)
+    {
+        if (v.sqrMagnitude < 1f) return v;
+        Block best = null; float bestAng = 35f;
+        foreach (var b in blocks) { if (!b.alive) continue; float a = Vector2.Angle(v, b.p - from); if (a < bestAng) { bestAng = a; best = b; } }
+        float sp = Mathf.Max(v.magnitude, MAX_SPEED * 0.7f);
+        return (best != null ? (best.p - from).normalized : v.normalized) * sp;
+    }
     void Launch(Duck d, Vector2 v)
     {
+        if (level >= 1 && level <= LevelLibrary.Onboarding) v = TutorialAssist(d.p, v);
         if (d == loaded) { if (d.kind != "normal") traySpecials.Remove(d.kind); loaded = null; d.passive = true; trayDirty = true; }
         d.v = v; d.hot = true; moves--; moving = true; shotClock = 0; shotsTaken++; if (shotsTaken == 1) foreach (var k in keyTags) if (k) { tags.Remove(k); Destroy(k.gameObject); } shotSmash = 0; hint = level > LevelLibrary.Onboarding && !keySolved && keyName != "" ? levelTip : ""; pushes = 0; frenzyShot = false; shotBanks = 0; shotClears = 0; dominoFalls = 0;
         foreach (var k in ducks) k.charged = true;
@@ -3177,15 +3187,25 @@ public class GameController : MonoBehaviour
     // =====================================================================
     void FitCamera(bool force)
     {
-        if (!force && Screen.width == lastW && Screen.height == lastH) return;
-        lastW = Screen.width; lastH = Screen.height;
+        float cs = App.Canvas != null ? App.Canvas.scaleFactor : 1f;
+        if (!force && Screen.width == lastW && Screen.height == lastH && Mathf.Approximately(cs, lastCanvasScale)) return;
+        lastW = Screen.width; lastH = Screen.height; lastCanvasScale = cs;
         cam.fieldOfView = 34;
         // tall phones are width-limited: tip the camera more top-down so the tub stands taller and fills the screen
         float tallT = Mathf.Clamp01((1080f * Screen.height / Mathf.Max(1, Screen.width) - 1920f) / 420f);
         var rot = Quaternion.Euler(Mathf.Lerp(55f, 66f, tallT), 0, 0); cam.transform.rotation = rot;   // 9:16 keeps the 3/4 toy view
         var focus = new Vector3(0, 0, -0.25f);
         float refH = 1080f * Screen.height / Mathf.Max(1, Screen.width);   // canvas height in reference units (fit-width scaler)
-        float botFrac = 224f / refH, topFrac = 1f - 256f / refH;          // keep the rug above the hint pill and the tub under the FRENZY bar (short 9:16 screens)
+        float botFrac = 224f / refH, topFrac = 1f - 256f / refH;          // fallback before the HUD exists
+        if (topBarRt != null && boosterBarRt != null && Screen.height > 0)
+        {   // measured: the rug sits above the hint pill / boosters, the tub below the top bar / FRENZY bar
+            Canvas.ForceUpdateCanvases();
+            var cr = new Vector3[4]; float bot = 0, topY = Screen.height;
+            foreach (var r in new[] { boosterBarRt, hintPanel }) if (r) { r.GetWorldCorners(cr); bot = Mathf.Max(bot, cr[1].y); }
+            foreach (var r in new[] { topBarRt, feverBar }) if (r) { r.GetWorldCorners(cr); topY = Mathf.Min(topY, cr[0].y); }
+            float pad = Screen.height * 0.008f;
+            if (topY - bot > Screen.height * 0.3f) { botFrac = (bot + pad) / Screen.height; topFrac = (topY - pad) / Screen.height; }
+        }
         float w = TW * K / 2 - 0.1f, h = TH * K / 2 + 0.05f;              // rims may crop a touch at the sides: bigger toys
         float zb = float.IsNaN(rugZ) ? -h : rugZ - 0.75f;
         Vector3[] corners = { new Vector3(-w, 0.5f, h), new Vector3(w, 0.5f, h), new Vector3(-w * 0.85f, 0, zb), new Vector3(w * 0.85f, 0, zb) };
@@ -3231,26 +3251,26 @@ public class GameController : MonoBehaviour
         flashImg.color = new Color(1f, 0.97f, 0.9f, 0); flashImg.raycastTarget = false; flashImg.canvasRenderer.cullTransparentMesh = true;
         // top bar
         // slim top bar: the board gets the screen (players said "UI huge, game tiny")
-        var top = UIKit.Rect("TopBar", hud); UIKit.Place(top, 0.5f, 1, 0, -86, 1060, 150);
+        var top = UIKit.Rect("TopBar", hud); UIKit.Place(top, 0.5f, 1, 0, -96, 1060, 172); topBarRt = top;
         var topIn = UIKit.Rect("Inner", top); UIKit.Stretch(topIn);
         // moves: purple kit tile with a gold rim (the "how many ducks left" number is the most important thing)
         var mb = UIKit.SkinPanel(topIn, "booster", "Moves", 1.8f).rectTransform; UIKit.Place(mb, 0, 0.5f, 82, 0, 150, 136);
         movesTxt = UIKit.Outlined(UIKit.Label(mb, "10", 66, Color.white), new Color(0.2f, 0.05f, 0.4f, 0.45f), 2); movesTxt.rectTransform.offsetMin = new Vector2(0, 30);
         var ml = UIKit.Label(mb, "VỊT", 30, new Color(1f, 0.88f, 0.4f)); ml.rectTransform.offsetMax = new Vector2(0, -86);
         // level name on a plate whose art follows the tier (blue / red cat plate / purple cat plate)
-        levelPlate = UIKit.SkinPanel(topIn, "bar_blue", "LevelPlate", 0.8f); UIKit.Place(levelPlate.rectTransform, 0, 0.5f, 465, 38, 470, 84);
-        levelTxt = UIKit.Outlined(UIKit.Label(levelPlate.transform, "", 38, Color.white), new Color(0.08f, 0.1f, 0.3f, 0.85f), 3); levelTxt.rectTransform.offsetMin = new Vector2(0, 4);
+        levelPlate = UIKit.SkinPanel(topIn, "bar_blue", "LevelPlate", 0.8f); UIKit.Place(levelPlate.rectTransform, 0, 0.5f, 283, 38, 216, 66);
+        levelTxt = UIKit.Outlined(UIKit.Label(levelPlate.transform, "", 32, Color.white), new Color(0.08f, 0.1f, 0.3f, 0.85f), 3); levelTxt.rectTransform.offsetMin = new Vector2(0, 4);
         // goal bar: kit track + green fill, the count sits on the bar
-        var ob = UIKit.SkinPanel(topIn, "bar_track", "ObjBar", 0.9f).rectTransform; UIKit.Place(ob, 0, 0.5f, 465, -34, 470, 58);
+        var ob = UIKit.SkinPanel(topIn, "bar_track", "ObjBar", 0.9f).rectTransform; UIKit.Place(ob, 0, 0.5f, 530, -46, 740, 62);   // long progress bar: how much of the tub is cleared
         objFill = UIKit.SkinPanel(ob, "bar_green", "Fill", 1.8f).rectTransform;
         objFill.anchorMin = Vector2.zero; objFill.anchorMax = new Vector2(0, 1); objFill.offsetMin = new Vector2(4, 4); objFill.offsetMax = new Vector2(-4, -4); objFill.pivot = new Vector2(0, 0.5f);
         goalsTxt = UIKit.Outlined(UIKit.Label(ob, "", 36, Color.white), new Color(0.1f, 0.12f, 0.3f, 0.9f), 2);
         goalsTxt.horizontalOverflow = HorizontalWrapMode.Overflow; goalsTxt.verticalOverflow = VerticalWrapMode.Overflow; goalsTxt.rectTransform.offsetMin = new Vector2(0, 5); goalsTxt.rectTransform.offsetMax = new Vector2(0, 5);   // glyphs sat low on the bar
         // stars matter: big, with a caption saying how many shots are left for them
-        var sp = UIKit.Rect("StarPreview", topIn); UIKit.Place(sp, 0, 0.5f, 828, 6, 190, 62); starPreviewRoot = sp;
-        starPreview = UIKit.StarRow(sp, 3, 58, 4);
-        starCapBg = UIKit.SkinPanel(topIn, "pill_cream", "StarCapBg", 1.6f); starCapBg.raycastTarget = false; UIKit.Place(starCapBg.rectTransform, 0, 0.5f, 822, -46, 236, 46);   // same cream pill as the hint
-        starCap = UIKit.Label(topIn, "", 28, Ink); starCap.fontStyle = FontStyle.Bold; starCap.horizontalOverflow = HorizontalWrapMode.Overflow; UIKit.Place(starCap.rectTransform, 0, 0.5f, 822, -45, 236, 40);
+        var sp = UIKit.Rect("StarPreview", topIn); UIKit.Place(sp, 0, 0.5f, 530, 36, 290, 90); starPreviewRoot = sp;   // stars front and centre
+        starPreview = UIKit.StarRow(sp, 3, 86, 6);
+        starCapBg = UIKit.SkinPanel(topIn, "pill_cream", "StarCapBg", 1.6f); starCapBg.raycastTarget = false; UIKit.Place(starCapBg.rectTransform, 0, 0.5f, 792, 38, 236, 50);   // same cream pill as the hint
+        starCap = UIKit.Label(topIn, "", 28, Ink); starCap.fontStyle = FontStyle.Bold; starCap.horizontalOverflow = HorizontalWrapMode.Overflow; UIKit.Place(starCap.rectTransform, 0, 0.5f, 792, 39, 236, 44);
         aimCount = UIKit.Outlined(UIKit.Label(hud, "", 64, Color.white), Ink, 4); aimCount.verticalOverflow = VerticalWrapMode.Overflow; aimCount.horizontalOverflow = HorizontalWrapMode.Overflow; aimCount.lineSpacing = 0.85f;
         aimCount.rectTransform.anchorMin = aimCount.rectTransform.anchorMax = new Vector2(0.5f, 0.5f); aimCount.rectTransform.sizeDelta = new Vector2(300, 100);
         aimCount.gameObject.SetActive(false);
@@ -3296,7 +3316,7 @@ public class GameController : MonoBehaviour
         hintTxt = UIKit.Label(hintPanel, "", 32, Ink); hintTxt.fontStyle = FontStyle.Bold; hintTxt.horizontalOverflow = HorizontalWrapMode.Wrap;
         BuildTray();
         // booster bar
-        var bar = UIKit.Rect("Boosters", hud); UIKit.Place(bar, 0.5f, 0, 0, 80, 1060, 136);
+        var bar = UIKit.Rect("Boosters", hud); UIKit.Place(bar, 0.5f, 0, 0, 80, 1060, 136); boosterBarRt = bar;
         var mapBtn = UIKit.Btn(bar, "BẢN\nĐỒ", Purple, Color.white, 32, App.ShowMap, "Map");
         UIKit.Place((RectTransform)mapBtn.transform, 0, 0.5f, 100, 4, 150, 128); UIKit.BtnText(mapBtn).lineSpacing = 0.85f;
         string[] keys = { "hammer", "bomb", "moves" };
@@ -3585,7 +3605,7 @@ public class GameController : MonoBehaviour
         {
             shownLeft = left;
             int done = goalTotal - left, pctDone = goalTotal > 0 ? Mathf.RoundToInt(100f * done / goalTotal) : 100;
-            goalsTxt.text = left == 0 ? "XONG!" : "Còn " + left + " món";
+            goalsTxt.text = left == 0 ? "XONG! 100%" : pctDone + "%  ·  còn " + left + " món";
             objFill.anchorMax = new Vector2(goalTotal > 0 ? 1f - left / (float)goalTotal : 1f, 1);
             goalPulse = 0.25f;
             if (!halfShown && goalTotal >= 10 && left > 0 && left <= goalTotal / 2)
@@ -3594,7 +3614,7 @@ public class GameController : MonoBehaviour
                 Sfx.Play("star", 0.7f, 1.2f);
             }
         }
-        levelTxt.text = LevelLibrary.Title(level);
+        levelTxt.text = level <= LevelLibrary.Onboarding || LevelLibrary.IsSandbox(level) ? LevelLibrary.Title(level) : "Màn " + level;
         if (levelPlate != null) { var ps = UIKit.Skin(PlateFor(level)); if (ps != null && levelPlate.sprite != ps) levelPlate.sprite = ps; }
         foreach (var k in PRICE.Keys)
         {
