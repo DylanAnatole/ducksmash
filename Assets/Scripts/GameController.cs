@@ -3856,6 +3856,8 @@ public class GameController : MonoBehaviour
             popBody.text = starLine + (keep.Count > 0 ? "\n<size=32><color=#c0640a>" + string.Join(" · ", keep) + "</color></size>" : "");
             popReward.text = "+0 xu";
             UIKit.BtnText(popA).text = HasNext ? "MÀN TIẾP" : "VỀ BẢN ĐỒ";
+            if (HasNext && !sandbox && !LevelLibrary.IsSandbox(level + 1) && LevelLibrary.Tier(level + 1) >= 2)   // heads-up: the next one is a hard level
+                UIKit.BtnText(popA).text = "MÀN TIẾP <size=40><color=#fff07a>· " + LevelLibrary.TierName(LevelLibrary.Tier(level + 1)).ToUpper() + "</color></size>";
             UIKit.BtnText(popB).text = "Chơi lại";
             UIKit.SkinButton(popA.GetComponent<Image>(), new Color(0.3f, 0.75f, 0.4f));
         }
