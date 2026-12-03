@@ -62,6 +62,7 @@ public static class App
 
         Sfx.Init(root);
         FxKit.Init(root.transform);
+        ScreenFade.Init(root.transform);
         Game = new GameObject("Game").AddComponent<GameController>(); Game.transform.SetParent(root.transform); Game.Init(cam, Canvas.transform);
         Map = new GameObject("Map").AddComponent<MapScreen>(); Map.transform.SetParent(root.transform); Map.Build(Canvas.transform);
         Settings = new GameObject("SettingsCtl").AddComponent<SettingsPopup>(); Settings.transform.SetParent(root.transform); Settings.Build(Canvas.transform);
@@ -69,7 +70,7 @@ public static class App
         Game.StartCoroutine(Game.Prewarm());   // build block/duck templates in the background while the map is shown
     }
 
-    public static void ShowMap() { Game.Close(); Map.Show(); }
-    public static void StartLevel(int n) { Map.Hide(); Game.StartLevel(n); }
+    public static void ShowMap() { ScreenFade.Kick(); Game.Close(); Map.Show(); }
+    public static void StartLevel(int n) { ScreenFade.Kick(); Map.Hide(); Game.StartLevel(n); }
     public static void OpenSettings(bool inGame) => Settings.Open(inGame);
 }

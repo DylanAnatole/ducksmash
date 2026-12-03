@@ -3784,7 +3784,7 @@ public class GameController : MonoBehaviour
 
     void OnPopA()
     {
-        if (state == "win") { if (HasNext) StartLevel(level + 1); else App.ShowMap(); }
+        if (state == "win") { if (HasNext) { ScreenFade.Kick(); StartLevel(level + 1); } else App.ShowMap(); }
         else if (state == "lose" && SaveData.Coins >= CONTINUE_PRICE)
         {
             SaveData.Coins -= CONTINUE_PRICE; moves = 5 + traySpecials.Count; state = "play"; LoadDuck(false); foreach (var b in blocks) b.blinkT = 0.05f; popupRoot.gameObject.SetActive(false); Sfx.Play("coin");
