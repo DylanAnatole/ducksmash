@@ -1152,7 +1152,7 @@ public class GameController : MonoBehaviour
                 }
                 if (d.frenzy && !b.Hard && b.type != "boss") { if (Damage(b, 2)) { d.v *= 0.98f; continue; } }
                 bool broke = fast && Damage(b, d.Dmg);
-                if (broke && b.type != "chest") { d.v *= b.type == "pixel" ? 0.975f : 0.95f; continue; }
+                if (broke && b.type != "chest") { d.v *= level <= LevelLibrary.Onboarding ? 0.995f : b.type == "pixel" ? 0.975f : 0.95f; continue; }
                 if (b.Hard && fast && t - lastClank > 0.08f)
                 {   // unbreakable: a bright clank so it reads as "solid", not as a missed smash
                     lastClank = t; var cp = d.p - hit.n * d.r;
@@ -1839,14 +1839,17 @@ public class GameController : MonoBehaviour
     }
 
     // ---------- shooting ----------
-    // tutorial (levels 1-5): no skill needed. A shot that goes roughly at a piece is bent onto it and fired hard enough to get there.
+    // tutorial (levels 1-5): no skill needed. Every shot is bent down the lane and fired at full power.
     Vector2 TutorialAssist(Vector2 from, Vector2 v)
     {
         if (v.sqrMagnitude < 1f) return v;
-        Block best = null; float bestAng = level <= 2 ? 180f : shotsTaken == 0 ? 0f : 35f;   // 1-2: every shot is bent onto the line; 3-5: the first shot is all skill (one clean shot clears the line), later shots get help so nobody gets stuck
-        foreach (var b in blocks) { if (!b.alive) continue; float a = Vector2.Angle(v, b.p - from); if (a < bestAng) { bestAng = a; best = b; } }
-        float sp = Mathf.Max(v.magnitude, MAX_SPEED * 0.7f);
-        return (best != null ? (best.p - from).normalized : v.normalized) * sp;
+        // aim down the middle of what is left (the lane's centre line), so the duck touches both columns and eats the whole lane
+        Vector2 sum = Vector2.zero; int n = 0;
+        foreach (var b in blocks) if (b.alive) { sum += b.p; n++; }
+        if (n == 0) return v;
+        var aim = (sum / n - from).normalized;
+        if (aim.y > -0.05f) return v.normalized * MAX_SPEED;   // nothing above the dock: leave the shot alone
+        return aim * MAX_SPEED;
     }
     void Launch(Duck d, Vector2 v)
     {
