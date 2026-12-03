@@ -3283,7 +3283,7 @@ public class GameController : MonoBehaviour
         // FRENZY meter: how much is banked, what a full bar gives, and what this shot will add
         // FRENZY meter: labelled, with an icon and the count; tap = how it works
         var fbg = UIKit.SkinPanel(hud, "bar_track", "FrenzyRow", 1.3f); feverBar = fbg.rectTransform; fbg.raycastTarget = false;
-        UIKit.Place(feverBar, 0.5f, 1, 20, -224, 660, 52);   // compact: sits just under the top row, centred on the tub
+        UIKit.Place(feverBar, 0.5f, 1, 0, -222, 740, 50);   // same width and centre as the progress bar above it
         var ftrack = UIKit.Rect("Track", feverBar); UIKit.Stretch(ftrack, 4, 4, 4, 4);
         feverGhost = UIKit.Panel(ftrack, new Color(1f, 1f, 1f, 0.35f), "Ghost").rectTransform;
         var ff = UIKit.Panel(ftrack, new Color(1f, 0.42f, 0.68f), "Fill"); feverFill = ff.rectTransform;
