@@ -65,10 +65,33 @@ public class Sfx : MonoBehaviour
         lastBuzz = Time.unscaledTime;
 #if UNITY_WEBGL && !UNITY_EDITOR
         if (Application.isMobilePlatform) DS_Vibrate(ms);
-#elif UNITY_ANDROID || UNITY_IOS
+#elif UNITY_ANDROID && !UNITY_EDITOR
+        AndroidBuzz(ms);   // a short tick, not Handheld.Vibrate's long buzz
+#elif UNITY_IOS
         if (ms >= 30) Handheld.Vibrate();
 #endif
     }
+
+#if UNITY_ANDROID && !UNITY_EDITOR
+    static AndroidJavaObject vibrator;
+    static bool vibratorTried;
+    static void AndroidBuzz(int ms)
+    {
+        try
+        {
+            if (!vibratorTried)
+            {
+                vibratorTried = true;
+                using (var up = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
+                using (var act = up.GetStatic<AndroidJavaObject>("currentActivity"))
+                    vibrator = act.Call<AndroidJavaObject>("getSystemService", "vibrator");
+            }
+            if (vibrator != null) vibrator.Call("vibrate", (long)Mathf.Clamp(ms, 8, 60));
+            else Handheld.Vibrate();   // also keeps the VIBRATE permission in the manifest
+        }
+        catch (System.Exception) { vibrator = null; }
+    }
+#endif
 
     // ---------- synthesis ----------
     void Build()
