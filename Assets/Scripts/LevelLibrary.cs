@@ -120,6 +120,8 @@ public static partial class LevelLibrary
     }
     static IEnumerable<BlockDef> Row(string t, float x0, float y, int n, float dx) { for (int i = 0; i < n; i++) yield return B(t, x0 + i * dx, y); }
     static IEnumerable<BlockDef> Col(string t, float x, float y0, int n, float dy) { for (int i = 0; i < n; i++) yield return B(t, x, y0 + i * dy); }
+    // a straight line of one-touch pieces pointing at the dock (270, 810): deg = tilt from straight up (+ = right), d0 = distance of the first piece
+    static IEnumerable<BlockDef> Ray(float deg, float d0, int n) { float a = deg * Mathf.Deg2Rad; for (int i = 0; i < n; i++) { float r = d0 + i * 38; yield return B(i % 2 == 0 ? "soap" : "glass", 270 + Mathf.Sin(a) * r, 810 - Mathf.Cos(a) * r); } }
     static IEnumerable<BlockDef> Pile(int cols, int rows, float y0) { for (int c = 0; c < cols; c++) for (int r = 0; r < rows; r++) yield return B((c + r) % 2 == 0 ? "soap" : "glass", 270 + (c - (cols - 1) / 2f) * 36, y0 + r * 36); }
     static IEnumerable<BlockDef> Cluster(string t, float cx, float cy, int rows, int cols, float s)
     { for (int r = 0; r < rows; r++) for (int c = 0; c < cols; c++) yield return B(t, cx + (c - (cols - 1) / 2f) * s, cy + (r - (rows - 1) / 2f) * s); }
@@ -201,7 +203,7 @@ public static partial class LevelLibrary
     //   Dễ = worst bot run + 2 · Vừa = median + 2 · Khó = median + 1 · Cực khó = median + 0-1 (every shot must count)
     static readonly Dictionary<int, int> MovesTable = new Dictionary<int, int>
     {
-        { 1, 5 }, { 2, 6 }, { 3, 6 }, { 4, 7 }, { 5, 8 },
+        { 1, 3 }, { 2, 3 }, { 3, 6 }, { 4, 7 }, { 5, 7 },
         // 6-30 measured (best-play bot, 4-5 runs each); spare shots shrink as the game goes on
         { 6, 5 }, { 7, 14 }, { 8, 9 }, { 9, 5 }, { 10, 17 }, { 11, 8 }, { 12, 8 }, { 13, 8 }, { 14, 6 }, { 15, 10 },
         { 16, 5 }, { 17, 7 }, { 18, 5 }, { 19, 8 }, { 20, 7 }, { 21, 6 }, { 22, 9 }, { 23, 7 }, { 24, 7 }, { 25, 6 },
@@ -210,7 +212,7 @@ public static partial class LevelLibrary
     // (3-star par, 2-star par) in shots: ~best bot run / median bot run (clamped to the budget)
     static readonly Dictionary<int, (int, int)> ParTable = new Dictionary<int, (int, int)>
     {
-        { 1, (3, 4) }, { 2, (4, 5) }, { 3, (4, 5) }, { 4, (4, 6) }, { 5, (5, 7) },
+        { 1, (1, 2) }, { 2, (1, 2) }, { 3, (1, 3) }, { 4, (1, 3) }, { 5, (1, 3) },
         { 6, (2, 3) }, { 7, (5, 8) }, { 8, (6, 7) }, { 9, (2, 3) }, { 10, (10, 14) }, { 11, (5, 6) }, { 12, (5, 6) }, { 13, (5, 7) },
         { 14, (2, 3) }, { 15, (7, 9) }, { 16, (2, 3) }, { 17, (4, 5) }, { 18, (3, 4) }, { 19, (3, 5) }, { 20, (6, 7) }, { 21, (4, 5) },
         { 22, (5, 8) }, { 23, (3, 5) }, { 24, (4, 6) }, { 25, (5, 6) }, { 26, (3, 4) }, { 27, (4, 6) }, { 28, (3, 4) }, { 29, (4, 5) }, { 30, (5, 7) },
@@ -235,27 +237,28 @@ public static partial class LevelLibrary
         {
             // ======== ONBOARDING: one new kind of breakable per level ========
             // Tutorial: NO mechanics at all - only pieces that break in one touch (glass, soap).
-            // No-skill tutorial: one tight pile straight in front of the duck. Any shot that goes roughly upward
-            // hits it, and ducks bounce back off the far wall into it again. Plenty of spare ducks.
-            case 1:   // drag back, let go: the pile is right ahead
-                d = L(5, "Kéo ra sau, thả để bắn", (270, 810, null));
-                d.blocks.AddRange(Pile(2, 4, 480));
+            // Tutorial = one straight line of one-touch pieces pointing at the dock; the duck goes straight through a line.
+            // 1-2: any shot wins in one go (aim assist bends every shot onto the line).
+            // 3-5: no assist bending: aim along the line = one shot; a careless shot clips only part of it (2+ shots).
+            case 1:
+                d = L(3, "Kéo ra sau, thả để bắn", (270, 810, null));
+                d.blocks.AddRange(Ray(0, 330, 4));
                 break;
             case 2:
-                d = L(6, "Bắn đâu cũng trúng!", (270, 810, null));
-                d.blocks.AddRange(Pile(3, 3, 470));
+                d = L(3, "Bắn là trúng!", (270, 810, null));
+                d.blocks.AddRange(Ray(-16, 300, 5));
                 break;
             case 3:
-                d = L(6, "Cứ bắn thẳng lên!", (270, 810, null));
-                d.blocks.AddRange(Pile(3, 4, 450));
+                d = L(5, "Ngắm dọc theo hàng: 1 phát ăn hết!", (270, 810, null));
+                d.blocks.AddRange(Ray(20, 270, 6));
                 break;
             case 4:
-                d = L(7, "Bắn tiếp, phá sạch!", (270, 810, null));
-                d.blocks.AddRange(Pile(4, 3, 450));
+                d = L(6, "Ngắm thật chuẩn, xuyên cả hàng!", (270, 810, null));
+                d.blocks.AddRange(Ray(-24, 280, 6));
                 break;
             case 5:
-                d = L(8, "Phá sạch bồn!", (270, 810, null));
-                d.blocks.AddRange(Pile(5, 3, 430));
+                d = L(6, "Một phát, xuyên cả hàng!", (270, 810, null));
+                d.blocks.AddRange(Ray(27, 250, 7));
                 break;
             default:
                 if (n > Onboarding && n <= Count) { d = Puzzle(n); break; }   // hand-designed campaign levels (LevelPuzzles.cs)

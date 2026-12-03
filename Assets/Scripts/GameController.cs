@@ -1772,7 +1772,7 @@ public class GameController : MonoBehaviour
     Vector2 TutorialAssist(Vector2 from, Vector2 v)
     {
         if (v.sqrMagnitude < 1f) return v;
-        Block best = null; float bestAng = 35f;
+        Block best = null; float bestAng = level <= 2 ? 180f : shotsTaken == 0 ? 0f : 35f;   // 1-2: every shot is bent onto the line; 3-5: the first shot is all skill (one clean shot clears the line), later shots get help so nobody gets stuck
         foreach (var b in blocks) { if (!b.alive) continue; float a = Vector2.Angle(v, b.p - from); if (a < bestAng) { bestAng = a; best = b; } }
         float sp = Mathf.Max(v.magnitude, MAX_SPEED * 0.7f);
         return (best != null ? (best.p - from).normalized : v.normalized) * sp;
