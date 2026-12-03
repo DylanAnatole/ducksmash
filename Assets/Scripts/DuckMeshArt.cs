@@ -103,10 +103,13 @@ public static class DuckMeshArt
     };
 
     // d = đường kính (khối tròn), w/h = kích thước (khối chữ nhật), đều theo đơn vị thế giới như Art.cs nhận
-    public static bool TryBlock(string type, float d, float w, float h, string dir, Color color, Transform parent, out Transform v)
+    public static bool TryBlock(string type, float d, float w, float h, string dir, Color color, Transform parent, out Transform v, int variant = 0)
     {
         v = null;
-        var prefab = Resources.Load<GameObject>("PropMeshes/Prop_" + type);
+        // look variants (Blender/build_variants.py): same rules, another shape; missing file -> the base shape
+        string file = variant > 0 ? type + "_v" + variant : type;
+        var prefab = Resources.Load<GameObject>("PropMeshes/Prop_" + file);
+        if (prefab == null) { file = type; prefab = Resources.Load<GameObject>("PropMeshes/Prop_" + type); }
         if (prefab == null) return false;
         var go = Object.Instantiate(prefab, parent, false);
         go.name = type;
@@ -130,7 +133,8 @@ public static class DuckMeshArt
 
         float gloss = type == "screw" ? 0.9f : type == "chest" ? 0.7f : 0.4f;
         var tint = type == "pixel" ? Color.Lerp(color, new Color(1f, 0.97f, 0.95f), 0.1f) : Color.white;
-        Dress(v, "prop_" + type, gloss, 0.0017f, tint, type == "bathbomb" ? Color.white : new Color(1f, 0.83f, 0.3f));
+        Dress(v, "prop_" + file, gloss, 0.0017f, tint, type == "bathbomb" ? Color.white : new Color(1f, 0.83f, 0.3f));
+        if (file != type) new GameObject("__var_" + file).transform.SetParent(v, false);   // BlockShatter picks the matching pieces
 
         var arrow = v.Find("Arrow");
         if (arrow != null && dir != "h") arrow.localRotation = Quaternion.Euler(0, 90, 0) * arrow.localRotation;
@@ -138,6 +142,9 @@ public static class DuckMeshArt
         v.gameObject.AddComponent<PropIdle>().Kind = type;   // chuyển động nhẹ lúc đứng yên (xem PropIdle.cs)
         return true;
     }
+
+    // how many look variants a block type has (Prop_<type>_v1.._vN); the game picks one per block position
+    public static int VariantCount(string type) => type == "soap" ? 2 : type == "glass" ? 3 : 0;
 
     // ------------------------------------------------------------------ bàn chơi
     // Bồn tắm + thảm. Đặt đúng tọa độ thế giới như GameController.BuildTub/BuildDecor (bồn 484 x 720 px, bo góc 46 px).

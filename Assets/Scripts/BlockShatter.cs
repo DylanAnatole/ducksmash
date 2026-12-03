@@ -22,6 +22,7 @@ public class BlockShatter : MonoBehaviour
     {
         if (!Enabled || view == null) return false;
         string key = Alias.TryGetValue(type, out var a) ? a : type;
+        foreach (Transform c in view) if (c.name.StartsWith("__var_")) { key = c.name.Substring(6); break; }   // look variant: its own pieces
         var prefab = Resources.Load<GameObject>("PropMeshes/Prop_" + key + "_Frac");
         if (prefab == null) return false;
 

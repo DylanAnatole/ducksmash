@@ -614,10 +614,21 @@ public class GameController : MonoBehaviour
         }
     }
 
+    // stable per position: the same level always shows the same mix of sponges / bottles / cups
+    static int LookVariant(Block b)
+    {
+        int n = DuckMeshArt.VariantCount(b.type); if (n == 0) return 0;
+        unchecked
+        {   // integer hash of the grid position, mixed so neighbours on a regular grid still spread over all shapes
+            uint h = (uint)Mathf.RoundToInt(b.p.x) * 374761393u + (uint)Mathf.RoundToInt(b.p.y) * 668265263u;
+            h = (h ^ (h >> 13)) * 1274126177u; h ^= h >> 16;
+            return (int)(h % (uint)(n + 1));   // 0 = the original shape
+        }
+    }
     Transform BuildBlockArt(Block b, Transform parent)
     {
         float d = b.r * 2 * K; Transform v = null;
-        if (DuckMeshArt.TryBlock(b.type, d, b.w * K, b.h * K, b.dir, b.color, parent, out v)) return v;   // FBX prop
+        if (DuckMeshArt.TryBlock(b.type, d, b.w * K, b.h * K, b.dir, b.color, parent, out v, LookVariant(b))) return v;   // FBX prop
         switch (b.type)
         {
             case "cookie": v = Art.Cookie(parent, d); break;
@@ -652,7 +663,7 @@ public class GameController : MonoBehaviour
     void MakeViewInner(Block b)
     {
         // one shared mesh per block kind (instanced), one template per kind (cloned)
-        string key = b.type + "_" + Mathf.RoundToInt(b.r * 2) + "_" + Mathf.RoundToInt(b.w) + "x" + Mathf.RoundToInt(b.h)
+        string key = b.type + "_" + Mathf.RoundToInt(b.r * 2) + "_" + Mathf.RoundToInt(b.w) + "x" + Mathf.RoundToInt(b.h) + "_v" + LookVariant(b)
                      + (b.type == "pixel" ? ColorUtility.ToHtmlStringRGB(b.color) : "") + (b.type == "laser" ? b.dir : "");
         b.view = Spawn(key, parent =>
         {
