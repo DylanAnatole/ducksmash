@@ -289,6 +289,7 @@ public static class UIKit
             Gloss(img.transform, 0.1f);
         }
         var b = img.gameObject.AddComponent<Button>();
+        img.gameObject.AddComponent<BtnPress>();   // squash + springy release
         var cb = b.colors; cb.pressedColor = new Color(0.85f, 0.85f, 0.85f); b.colors = cb;
         var lt = Label(img.transform, label, size, fg); lt.rectTransform.offsetMin = new Vector2(0, 6);   // the kit buttons have a bottom lip: centre text on the face
         if (fg.r > 0.9f && fg.g > 0.9f && fg.b > 0.9f) { var to = lt.gameObject.AddComponent<Outline>(); to.effectColor = new Color(0, 0, 0, 0.25f); to.effectDistance = new Vector2(2, -2); }

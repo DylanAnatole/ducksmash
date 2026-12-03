@@ -71,7 +71,7 @@ public class MapScreen : MonoBehaviour
             var img = UIKit.Dot(content, Color.white, "Node" + n); img.preserveAspect = true;
             var rt = img.rectTransform; rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0); rt.sizeDelta = new Vector2(size, size); rt.anchoredPosition = NodePos(n);
             var sh = img.gameObject.AddComponent<Shadow>(); sh.effectColor = new Color(0.1f, 0.2f, 0.4f, 0.22f); sh.effectDistance = new Vector2(0, -8);
-            var btn = img.gameObject.AddComponent<Button>(); btn.onClick.AddListener(() => { if (lvl <= SaveData.MaxLevel) { Sfx.Play("click"); App.StartLevel(lvl); } });
+            var btn = img.gameObject.AddComponent<Button>(); img.gameObject.AddComponent<BtnPress>(); btn.onClick.AddListener(() => { if (lvl <= SaveData.MaxLevel) { Sfx.Play("click"); App.StartLevel(lvl); } });
             var inner = UIKit.Dot(img.transform, Color.white, "Inner"); UIKit.Stretch(inner.rectTransform, 12, 12, 12, 12); inner.raycastTarget = false; inner.preserveAspect = true;
             if (UIKit.Skin("node_grey") != null) { img.color = new Color(1, 1, 1, 0); UIKit.Stretch(inner.rectTransform, 0, 0, 0, 0); }   // the kit node art has its own rim
             if (UIKit.Skin("node_grey") == null)
