@@ -2052,6 +2052,10 @@ public class GameController : MonoBehaviour
             if (popCard == null) popCard = popupRoot.Find("Card");
             if (popCard) popCard.localScale = Vector3.one * BackOut((state == "win" ? popAnim : loseAnim) / 0.35f);
             if (state != "win") loseAnim += rdt;
+            // once the card has landed, the main button breathes so the next step is obvious
+            float since = state == "win" ? popAnim - 1.3f : loseAnim - 0.6f;
+            if (popA != null && since > 0 && !Input.GetMouseButton(0))
+                popA.transform.localScale = Vector3.one * (1f + 0.045f * Mathf.Sin(since * 4.2f) * Mathf.Clamp01(since * 2f));
         }
         if (sunburst != null)
         {
@@ -3727,7 +3731,7 @@ public class GameController : MonoBehaviour
     string levelTip = "";
     void ShowPopup(bool win)
     {
-        popupRoot.gameObject.SetActive(true); popAnim = 0; loseAnim = 0;
+        popupRoot.gameObject.SetActive(true); popAnim = 0; loseAnim = 0; if (popA != null) popA.transform.localScale = Vector3.one;
         introTimer = 0; introRoot.gameObject.SetActive(false); popupRoot.SetAsLastSibling();
         popLevel.text = LevelLibrary.Title(level).ToUpper();
         if (UIKit.Skin("ribbon_orange") != null) popHeader.sprite = UIKit.Skin(win ? "ribbon_orange" : "ribbon_purple"); else popHeader.color = win ? new Color(0.3f, 0.75f, 0.4f) : new Color(0.95f, 0.42f, 0.36f);
