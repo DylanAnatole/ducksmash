@@ -139,12 +139,12 @@ public static class DuckMeshArt
         var arrow = v.Find("Arrow");
         if (arrow != null && dir != "h") arrow.localRotation = Quaternion.Euler(0, 90, 0) * arrow.localRotation;
         Mark(v);
-        v.gameObject.AddComponent<PropIdle>().Kind = type;   // chuyển động nhẹ lúc đứng yên (xem PropIdle.cs)
+        { var pi = v.gameObject.AddComponent<PropIdle>(); pi.Kind = type; pi.FracKey = file; }   // chuyển động nhẹ lúc đứng yên (xem PropIdle.cs); cracks use the variant's own pieces
         return true;
     }
 
     // how many look variants a block type has (Prop_<type>_v1.._vN); the game picks one per block position
-    public static int VariantCount(string type) => type == "soap" ? 2 : type == "glass" ? 3 : 0;
+    public static int VariantCount(string type) => type == "soap" ? 2 : type == "glass" ? 3 : type == "vase" ? 2 : 0;
 
     // ------------------------------------------------------------------ bàn chơi
     // Bồn tắm + thảm. Đặt đúng tọa độ thế giới như GameController.BuildTub/BuildDecor (bồn 484 x 720 px, bo góc 46 px).

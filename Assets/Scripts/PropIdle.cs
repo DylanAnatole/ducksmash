@@ -11,6 +11,7 @@ public class PropIdle : MonoBehaviour
 {
     public static bool Enabled = true;
     public string Kind;
+    public string FracKey;   // look variant (Prop_<type>_v<N>): its own pre-cut pieces for the cracks
 
     Transform[] parts; Vector3[] basePos; Quaternion[] baseRot; Vector3[] baseScale;
     float phase;
@@ -53,7 +54,7 @@ public class PropIdle : MonoBehaviour
         if (cracked == null)
         {
             var mesh = transform.Find("Mesh");
-            var prefab = Resources.Load<GameObject>("PropMeshes/Prop_" + Kind + "_Frac");
+            var prefab = Resources.Load<GameObject>("PropMeshes/Prop_" + (string.IsNullOrEmpty(FracKey) ? Kind : FracKey) + "_Frac");
             if (mesh == null || prefab == null) return;
             var go = Instantiate(prefab, transform, false); go.name = "Cracked";
             cracked = go.transform;
