@@ -3343,6 +3343,14 @@ public class GameController : MonoBehaviour
         var bar = UIKit.Rect("Boosters", hud); UIKit.Place(bar, 0.5f, 0, 0, 80, 1060, 136); boosterBarRt = bar;
         var mapBtn = UIKit.Btn(bar, "BẢN\nĐỒ", Purple, Color.white, 32, App.ShowMap, "Map");
         UIKit.Place((RectTransform)mapBtn.transform, 0, 0.5f, 100, 4, 150, 128); UIKit.BtnText(mapBtn).lineSpacing = 0.85f;
+        var mapIcon = Resources.Load<Texture2D>("Art/icon_map");
+        if (mapIcon != null)
+        {   // icon + name along the bottom, the same layout as the booster tiles beside it
+            var mapLbl = UIKit.BtnText(mapBtn); mapLbl.text = "Bản đồ"; mapLbl.fontSize = 28; mapLbl.alignment = TextAnchor.LowerCenter;
+            mapLbl.rectTransform.offsetMin = new Vector2(0, 10); mapLbl.rectTransform.offsetMax = new Vector2(0, -88);
+            var mi = UIKit.Rect("Icon", mapBtn.transform).gameObject.AddComponent<RawImage>(); mi.texture = mapIcon; mi.raycastTarget = false;
+            UIKit.Place(mi.rectTransform, 0.5f, 0.5f, 0, 16, 84, 84);
+        }
         string[] keys = { "hammer", "bomb", "moves" };
         for (int i = 0; i < 3; i++)
         {
