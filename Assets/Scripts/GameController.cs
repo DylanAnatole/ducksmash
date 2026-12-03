@@ -234,6 +234,7 @@ public class GameController : MonoBehaviour
     Text aimCount; Image[] starPreview; float movesPulse;
     // "show" extras: slow-mo, camera punch, Duck Rush, intro card, tutorial hand, coin flights
     float introMax = 1.8f;
+    float beaconT;
     float slowTimer, camZoom, introTimer, rushTimer, popAnim, displayScore, scorePulse, bubbleTimer;
     int rushLeft, rushCoins, movesAtClear = -1;
     class Dying { public Transform t; public float life, max = 0.12f; public Vector3 s0, p0, dir, axis; public Quaternion r0; public bool topple; }
@@ -3633,6 +3634,14 @@ public class GameController : MonoBehaviour
         var boss = bossBlock;
         if (slow) {
         int left = GoalsLeft();
+        // last few items: a soft ripple + sparkle on each every ~1 s so the player can find the stragglers
+        beaconT -= 0.12f;
+        if (left > 0 && left <= 3 && goalTotal >= 6 && state == "play" && beaconT <= 0)
+        {
+            beaconT = 1.1f;
+            foreach (var bb in blocks)
+                if (bb.alive && bb.Goal && bb.falling <= 0) { FxKit.Shockwave(W(bb.p, 0.05f), Mathf.Max(Mathf.Max(bb.w, bb.h), bb.r * 2f) * K * 2.2f, new Color(1f, 0.85f, 0.3f), 0.7f); FxKit.Sparkle(W(bb.p, 0.6f), new Color(1f, 0.9f, 0.4f), 5); }
+        }
         if (left != shownLeft)
         {
             shownLeft = left;
