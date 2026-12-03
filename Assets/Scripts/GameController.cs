@@ -677,10 +677,21 @@ public class GameController : MonoBehaviour
             return (int)(h % (uint)(n + 1));   // 0 = the original shape
         }
     }
+    // pixel-art bricks: three faint brightness steps by position, so a picture of one colour reads as bricks, not a flat sheet
+    // (only 3 steps: a few extra shared materials, batching stays intact)
+    static int PixelShade(Block b)
+    {
+        unchecked { uint h = (uint)Mathf.RoundToInt(b.p.x) * 2246822519u + (uint)Mathf.RoundToInt(b.p.y) * 3266489917u; h ^= h >> 15; h *= 668265263u; h ^= h >> 13; return (int)(h % 3u); }
+    }
+    static Color PixelTint(Block b)
+    {
+        float k = PixelShade(b) == 0 ? 0.95f : PixelShade(b) == 1 ? 1f : 1.05f;
+        var c = b.color; return new Color(Mathf.Clamp01(c.r * k), Mathf.Clamp01(c.g * k), Mathf.Clamp01(c.b * k), c.a);
+    }
     Transform BuildBlockArt(Block b, Transform parent)
     {
         float d = b.r * 2 * K; Transform v = null;
-        if (DuckMeshArt.TryBlock(b.type, d, b.w * K, b.h * K, b.dir, b.color, parent, out v, LookVariant(b))) return v;   // FBX prop
+        if (DuckMeshArt.TryBlock(b.type, d, b.w * K, b.h * K, b.dir, b.type == "pixel" ? PixelTint(b) : b.color, parent, out v, LookVariant(b))) return v;   // FBX prop
         switch (b.type)
         {
             case "cookie": v = Art.Cookie(parent, d); break;
@@ -716,7 +727,7 @@ public class GameController : MonoBehaviour
     {
         // one shared mesh per block kind (instanced), one template per kind (cloned)
         string key = b.type + "_" + Mathf.RoundToInt(b.r * 2) + "_" + Mathf.RoundToInt(b.w) + "x" + Mathf.RoundToInt(b.h) + "_v" + LookVariant(b)
-                     + (b.type == "pixel" ? ColorUtility.ToHtmlStringRGB(b.color) : "") + (b.type == "laser" ? b.dir : "");
+                     + (b.type == "pixel" ? ColorUtility.ToHtmlStringRGB(b.color) + "s" + PixelShade(b) : "") + (b.type == "laser" ? b.dir : "");
         b.view = Spawn(key, parent =>
         {
             var v = BuildBlockArt(b, parent);
