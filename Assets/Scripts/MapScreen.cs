@@ -164,6 +164,14 @@ public class MapScreen : MonoBehaviour
         var dsh = dock.gameObject.AddComponent<Shadow>(); dsh.effectColor = new Color(0.1f, 0.2f, 0.4f, 0.18f); dsh.effectDistance = new Vector2(0, 8);
         var album = UIKit.Btn(dock, "BỘ\nẢNH", Teal, Color.white, 34, OpenAlbum, "Album");
         UIKit.Place((RectTransform)album.transform, 0.5f, 0.5f, -390, 4, 170, 130);
+        // "back to my level" pill: appears only when the player has scrolled the current level out of view
+        jumpBtn = UIKit.Btn(root, "", new Color(1f, 0.72f, 0.2f), Color.white, 34, () =>
+        {
+            Sfx.Play("click"); scroll.velocity = Vector2.zero;
+            scrollFrom = scroll.verticalNormalizedPosition; scrollTo = CurNorm(); scrollT = 0.15f;
+        }, "JumpToCurrent");
+        UIKit.Place((RectTransform)jumpBtn.transform, 1f, 0f, -150, 290, 240, 96);
+        jumpCg = jumpBtn.gameObject.AddComponent<CanvasGroup>(); jumpCg.alpha = 0f; jumpCg.blocksRaycasts = false;
         {   // collection counter sticker on the album button's corner
             var pill = UIKit.Panel(album.transform, new Color(1f, 0.42f, 0.35f), "Count"); pill.raycastTarget = false;
             UIKit.Place(pill.rectTransform, 1f, 1f, -18, -2, 96, 46);
@@ -283,6 +291,23 @@ public class MapScreen : MonoBehaviour
         else { scroll.verticalNormalizedPosition = to; scrollT = -1f; }
     }
     float scrollFrom, scrollTo, scrollT = -1f;
+    Button jumpBtn; CanvasGroup jumpCg;
+    float CurNorm()
+    {
+        float y = NodePos(Mathf.Min(SaveData.MaxLevel, LevelLibrary.Count)).y;
+        float viewH = ((RectTransform)scroll.viewport).rect.height, total = content.sizeDelta.y;
+        return Mathf.Clamp01((y - viewH * 0.4f) / Mathf.Max(1, total - viewH));
+    }
+    void UpdateJump()
+    {
+        if (jumpBtn == null) return;
+        float viewH = ((RectTransform)scroll.viewport).rect.height, total = content.sizeDelta.y;
+        float off = (scroll.verticalNormalizedPosition - CurNorm()) * Mathf.Max(1, total - viewH);   // + = scrolled above the current level
+        bool show = scrollT < 0 && Mathf.Abs(off) > viewH * 0.55f;
+        jumpCg.alpha = Mathf.MoveTowards(jumpCg.alpha, show ? 1f : 0f, Time.unscaledDeltaTime * 5f);
+        jumpCg.blocksRaycasts = jumpCg.alpha > 0.5f;
+        if (show) UIKit.BtnText(jumpBtn).text = (off > 0 ? "▼ " : "▲ ") + "MÀN " + Mathf.Min(SaveData.MaxLevel, LevelLibrary.Count);
+    }
     readonly Dictionary<int, GameObject> nodeLocks = new Dictionary<int, GameObject>();
     readonly Dictionary<int, List<Image>> pathDots = new Dictionary<int, List<Image>>();
     void GlideScroll()
@@ -371,6 +396,7 @@ public class MapScreen : MonoBehaviour
         Sfx.MusicMood(1f);
         GlideScroll();
         UpdateLockedTap();
+        UpdateJump();
         // duck hops on the current node
         if (duckMark != null)
         {
