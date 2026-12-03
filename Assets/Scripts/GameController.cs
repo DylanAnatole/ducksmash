@@ -111,6 +111,7 @@ public class GameController : MonoBehaviour
     readonly List<Pop> pops = new List<Pop>();
     readonly List<Zap> zaps = new List<Zap>();
     public bool Active { get; private set; }
+    public bool InPlay => state == "play";
     int level, moves, startMoves, shotSmash, streak, pushes, score, stars, reward;
     static float fever; static bool frenzyReady;
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

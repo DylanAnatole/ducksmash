@@ -221,6 +221,8 @@ public class MapScreen : MonoBehaviour
         albumRoot.gameObject.SetActive(false);
     }
 
+    public bool AlbumOpen => albumRoot != null && albumRoot.gameObject.activeSelf;
+    public void CloseAlbum() { if (albumRoot != null) albumRoot.gameObject.SetActive(false); }
     void OpenAlbum()
     {
         Sfx.Play("click");

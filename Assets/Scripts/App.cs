@@ -63,6 +63,7 @@ public static class App
         Sfx.Init(root);
         FxKit.Init(root.transform);
         ScreenFade.Init(root.transform);
+        root.AddComponent<AppInput>();
         Game = new GameObject("Game").AddComponent<GameController>(); Game.transform.SetParent(root.transform); Game.Init(cam, Canvas.transform);
         Map = new GameObject("Map").AddComponent<MapScreen>(); Map.transform.SetParent(root.transform); Map.Build(Canvas.transform);
         Settings = new GameObject("SettingsCtl").AddComponent<SettingsPopup>(); Settings.transform.SetParent(root.transform); Settings.Build(Canvas.transform);
