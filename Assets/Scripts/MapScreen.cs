@@ -54,10 +54,18 @@ public class MapScreen : MonoBehaviour
         for (int n = 1; n < LevelLibrary.Count; n++)
         {
             Vector2 a = NodePos(n), b = NodePos(n + 1);
-            var seg = UIKit.Panel(content, new Color(1, 1, 1, 0.95f), "Path").rectTransform;
-            seg.anchorMin = seg.anchorMax = new Vector2(0.5f, 0); seg.pivot = new Vector2(0.5f, 0.5f);
-            seg.anchoredPosition = (a + b) / 2; seg.sizeDelta = new Vector2(Vector2.Distance(a, b) + 20, 30);
-            seg.localEulerAngles = new Vector3(0, 0, Mathf.Atan2(b.y - a.y, b.x - a.x) * Mathf.Rad2Deg);
+            // a trail of round stepping dots (gold once the level is cleared, white ahead)
+            var dots = new List<Image>();
+            float len = Vector2.Distance(a, b); int cnt = Mathf.Max(2, Mathf.RoundToInt(len / 46f));
+            for (int k = 1; k < cnt; k++)
+            {
+                var d = UIKit.Dot(content, Color.white, "PathDot"); d.raycastTarget = false;
+                var rt = d.rectTransform; rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0); rt.pivot = new Vector2(0.5f, 0.5f);
+                rt.anchoredPosition = Vector2.Lerp(a, b, k / (float)cnt); rt.sizeDelta = new Vector2(32, 32);
+                var pdSh = d.gameObject.AddComponent<Shadow>(); pdSh.effectColor = new Color(0.2f, 0.25f, 0.5f, 0.22f); pdSh.effectDistance = new Vector2(0, -4);
+                dots.Add(d);
+            }
+            pathDots[n] = dots;
         }
         // section banners
         Banner("HƯỚNG DẪN  ·  MÀN 1–5", 220, NodePos(1).y - 20, Teal);
@@ -84,9 +92,9 @@ public class MapScreen : MonoBehaviour
             var num = UIKit.Outlined(UIKit.Label(img.transform, n.ToString(), boss ? 64 : 58, Color.white), Ink, 3);
             var lockTex = Resources.Load<Texture2D>("Art/icon_lock");
             if (lockTex != null)
-            {   // small padlock sticker on the node's lower right while the level is locked (Refresh toggles it)
+            {   // small padlock sticker on the node's lower left (the album sticker sits on the right) while the level is locked (Refresh toggles it)
                 var lk = UIKit.Rect("Lock", img.transform).gameObject.AddComponent<RawImage>(); lk.texture = lockTex; lk.raycastTarget = false;
-                lk.rectTransform.anchorMin = lk.rectTransform.anchorMax = new Vector2(0.82f, 0.2f); lk.rectTransform.sizeDelta = new Vector2(58, 58);
+                lk.rectTransform.anchorMin = lk.rectTransform.anchorMax = new Vector2(0.14f, 0.24f); lk.rectTransform.sizeDelta = new Vector2(58, 58);
                 nodeLocks[n] = lk.gameObject;
             }
             // every level after the tutorial shows its difficulty tier; tutorial levels show what they teach
@@ -268,6 +276,7 @@ public class MapScreen : MonoBehaviour
     }
     float scrollFrom, scrollTo, scrollT = -1f;
     readonly Dictionary<int, GameObject> nodeLocks = new Dictionary<int, GameObject>();
+    readonly Dictionary<int, List<Image>> pathDots = new Dictionary<int, List<Image>>();
     void GlideScroll()
     {
         if (scrollT < 0) return;
@@ -291,6 +300,8 @@ public class MapScreen : MonoBehaviour
             Color c = tier == 3 ? new Color(0.9f, 0.25f, 0.25f) : tier == 2 ? new Color(1f, 0.55f, 0.15f) : n <= LevelLibrary.Onboarding ? Teal : s > 0 ? Green : Yellow;
             nd.img.color = open ? c : Color.Lerp(tier >= 2 ? c : Locked, Color.white, tier >= 2 ? 0.55f : 0f);
             if (nodeLocks.TryGetValue(n, out var lk) && lk) lk.SetActive(!open);
+            if (pathDots.TryGetValue(n, out var pd))
+                foreach (var d in pd) d.color = n < max ? new Color(1f, 0.8f, 0.25f) : new Color(0.74f, 0.76f, 0.93f);
             if (UIKit.Skin("node_grey") != null)
             {   // kit art: yellow = current, red = hard, purple = extreme, blue = done, grey = locked / tutorial
                 string sk = !open ? "node_grey" : n == max ? "node_yellow" : tier == 3 ? "node_purple" : tier == 2 ? "node_red" : "node_blue";
