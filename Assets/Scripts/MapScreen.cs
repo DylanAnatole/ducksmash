@@ -79,7 +79,7 @@ public class MapScreen : MonoBehaviour
             var img = UIKit.Dot(content, Color.white, "Node" + n); img.preserveAspect = true;
             var rt = img.rectTransform; rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0); rt.sizeDelta = new Vector2(size, size); rt.anchoredPosition = NodePos(n);
             var sh = img.gameObject.AddComponent<Shadow>(); sh.effectColor = new Color(0.1f, 0.2f, 0.4f, 0.22f); sh.effectDistance = new Vector2(0, -8);
-            var btn = img.gameObject.AddComponent<Button>(); img.gameObject.AddComponent<BtnPress>(); btn.onClick.AddListener(() => { if (lvl <= SaveData.MaxLevel) { Sfx.Play("click"); App.StartLevel(lvl); } });
+            var btn = img.gameObject.AddComponent<Button>(); img.gameObject.AddComponent<BtnPress>(); btn.onClick.AddListener(() => { if (lvl <= SaveData.MaxLevel) { Sfx.Play("click"); App.StartLevel(lvl); } else LockedTap(lvl, rt); });
             var inner = UIKit.Dot(img.transform, Color.white, "Inner"); UIKit.Stretch(inner.rectTransform, 12, 12, 12, 12); inner.raycastTarget = false; inner.preserveAspect = true;
             if (UIKit.Skin("node_grey") != null) { img.color = new Color(1, 1, 1, 0); UIKit.Stretch(inner.rectTransform, 0, 0, 0, 0); }   // the kit node art has its own rim
             if (UIKit.Skin("node_grey") == null)
@@ -321,6 +321,40 @@ public class MapScreen : MonoBehaviour
         boostTxt.text = "Búa " + SaveData.GetBoost("hammer") + " · Bom " + SaveData.GetBoost("bomb") + " · +3 lượt " + SaveData.GetBoost("moves");
     }
 
+    // tapping a locked level: the node wiggles "no" and a hint floats up naming the level to beat first
+    RectTransform shakeRt; float shakeT = 1f, toastT = 9f; Text toast; RectTransform toastRt; CanvasGroup toastCg;
+    void LockedTap(int lvl, RectTransform rt)
+    {
+        Sfx.Play("squeak", 0.45f, 0.7f); Sfx.Buzz(15);
+        if (shakeRt != null && shakeRt != rt) shakeRt.localEulerAngles = Vector3.zero;
+        shakeRt = rt; shakeT = 0f;
+        if (toast == null)
+        {   // a dark pill so the hint reads over nodes, stars and the bath-tile background alike
+            var bg = UIKit.Panel(content, new Color(0.16f, 0.1f, 0.36f, 0.9f), "LockToast"); bg.raycastTarget = false;
+            toastRt = bg.rectTransform; toastRt.anchorMin = toastRt.anchorMax = new Vector2(0.5f, 0); toastRt.sizeDelta = new Vector2(560, 96);
+            toastCg = bg.gameObject.AddComponent<CanvasGroup>(); toastCg.blocksRaycasts = false;
+            toast = UIKit.Label(bg.transform, "", 42, Color.white); toast.raycastTarget = false; UIKit.Stretch(toast.rectTransform);
+        }
+        toast.text = "Qua màn " + Mathf.Min(SaveData.MaxLevel, LevelLibrary.Count) + " trước nhé!";
+        toastRt.anchoredPosition = new Vector2(Mathf.Clamp(rt.anchoredPosition.x, -170f, 170f), rt.anchoredPosition.y - rt.sizeDelta.y * 0.5f - 90f);   // below the node: the duck and stars live above it
+        toastRt.SetAsLastSibling(); toastT = 0f;
+    }
+
+    void UpdateLockedTap()
+    {
+        if (shakeRt != null && shakeT < 0.45f)
+        {
+            shakeT += Time.deltaTime; float k = Mathf.Clamp01(shakeT / 0.45f);
+            shakeRt.localEulerAngles = new Vector3(0, 0, k >= 1f ? 0f : Mathf.Sin(shakeT * 48f) * 12f * (1f - k));
+        }
+        if (toast != null && toastT < 1.8f)
+        {
+            toastT += Time.deltaTime; float k = toastT / 1.8f;
+            toastCg.alpha = toastT < 0.15f ? toastT / 0.15f : Mathf.Clamp01((1f - k) * 3f);
+            toastRt.localScale = Vector3.one * (toastT < 0.15f ? 0.8f + toastT / 0.15f * 0.2f : 1f);
+        }
+    }
+
     int duckCur = -1; Vector2 duckFrom, duckBase; float duckTravel = 1f;
 
     void Update()
@@ -328,6 +362,7 @@ public class MapScreen : MonoBehaviour
         if (!root.gameObject.activeSelf) return;
         Sfx.MusicMood(1f);
         GlideScroll();
+        UpdateLockedTap();
         // duck hops on the current node
         if (duckMark != null)
         {
