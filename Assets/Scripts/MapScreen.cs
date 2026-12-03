@@ -251,7 +251,22 @@ public class MapScreen : MonoBehaviour
         // scroll so the current level is visible
         float y = NodePos(Mathf.Min(SaveData.MaxLevel, LevelLibrary.Count)).y;
         float viewH = ((RectTransform)scroll.viewport).rect.height, total = content.sizeDelta.y;
-        scroll.verticalNormalizedPosition = Mathf.Clamp01((y - viewH * 0.4f) / Mathf.Max(1, total - viewH));
+        float to = Mathf.Clamp01((y - viewH * 0.4f) / Mathf.Max(1, total - viewH));
+        if (unlockT > 0 && SaveData.MaxLevel > 1)
+        {   // just unlocked a level: start on the one we came from and glide up to the new one
+            float from = Mathf.Clamp01((NodePos(SaveData.MaxLevel - 1).y - viewH * 0.4f) / Mathf.Max(1, total - viewH));
+            scroll.verticalNormalizedPosition = from; scrollFrom = from; scrollTo = to; scrollT = 0f;
+        }
+        else { scroll.verticalNormalizedPosition = to; scrollT = -1f; }
+    }
+    float scrollFrom, scrollTo, scrollT = -1f;
+    void GlideScroll()
+    {
+        if (scrollT < 0) return;
+        scrollT += Time.unscaledDeltaTime;
+        float k = Mathf.Clamp01((scrollT - 0.15f) / 0.7f); k = k * k * (3 - 2 * k);   // short beat, then ease in-out
+        scroll.verticalNormalizedPosition = Mathf.Lerp(scrollFrom, scrollTo, k);
+        if (k >= 1f || Input.GetMouseButton(0)) scrollT = -1f;   // the player grabbed the map: hand it over
     }
 
     public void Hide() => root.gameObject.SetActive(false);
@@ -288,6 +303,7 @@ public class MapScreen : MonoBehaviour
     {
         if (!root.gameObject.activeSelf) return;
         Sfx.MusicMood(1f);
+        GlideScroll();
         // duck hops on the current node
         if (duckMark != null)
         {
