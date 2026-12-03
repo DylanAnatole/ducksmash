@@ -321,6 +321,8 @@ public class MapScreen : MonoBehaviour
         boostTxt.text = "Búa " + SaveData.GetBoost("hammer") + " · Bom " + SaveData.GetBoost("bomb") + " · +3 lượt " + SaveData.GetBoost("moves");
     }
 
+    int duckCur = -1; Vector2 duckFrom, duckBase; float duckTravel = 1f;
+
     void Update()
     {
         if (!root.gameObject.activeSelf) return;
@@ -334,8 +336,25 @@ public class MapScreen : MonoBehaviour
             // stand on the node's rim; lift above the star row only when that row is showing
             int ct = LevelLibrary.Tier(cur); float half = (ct == 3 ? 200 : ct == 2 ? 175 : 150) * 0.56f;
             bool starsUp = nodeStars.TryGetValue(cur, out var sr) && sr.Length > 0 && sr[0].gameObject.activeSelf;
-            duckMark.rectTransform.anchoredPosition = np + new Vector2(-6, (starsUp ? 212 : half + 34) + hop);
-            duckMark.rectTransform.localScale = new Vector3(1f + (hop < 3f ? 0.12f : 0f), 1f - (hop < 3f ? 0.1f : 0f), 1f);   // squash on landing
+            var basePos = np + new Vector2(-6, starsUp ? 212 : half + 34);
+            // a newly unlocked level: the duck leaps along an arc from its old node instead of teleporting
+            if (duckCur != cur) { if (duckCur > 0 && cur > duckCur && root.gameObject.activeInHierarchy) { duckFrom = duckBase; duckTravel = -0.35f; } duckCur = cur; }
+            duckBase = basePos;
+            if (duckTravel < 1f)
+            {
+                duckTravel += Mathf.Min(Time.deltaTime, 0.05f) / 0.7f;
+                float k = Mathf.Clamp01(duckTravel), e = k * k * (3f - 2f * k);
+                float arc = Mathf.Sin(k * Mathf.PI) * (80f + Vector2.Distance(duckFrom, basePos) * 0.2f);
+                duckMark.rectTransform.anchoredPosition = Vector2.Lerp(duckFrom, basePos, e) + new Vector2(0, arc);
+                float st = k < 0.12f ? 1f - (0.12f - k) * 1.2f : 1f + Mathf.Sin(k * Mathf.PI) * 0.12f;   // crouch, then stretch in flight
+                duckMark.rectTransform.localScale = new Vector3(2f - st, st, 1f);
+                if (duckTravel >= 1f) Sfx.Play("squeak", 0.5f, 1.3f);
+            }
+            else
+            {
+                duckMark.rectTransform.anchoredPosition = basePos + new Vector2(0, hop);
+                duckMark.rectTransform.localScale = new Vector3(1f + (hop < 3f ? 0.12f : 0f), 1f - (hop < 3f ? 0.1f : 0f), 1f);   // squash on landing
+            }
         }
         // bubbles rise and sway, then wrap to the bottom
         for (int i = 0; i < bubbles.Count; i++)
