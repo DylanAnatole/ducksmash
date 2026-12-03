@@ -133,6 +133,23 @@ public class GameController : MonoBehaviour
     Duck drag; Vector2 dragPt, dragSm; int powerStep, shotBanks; bool lastWarned;
     Image curtain; float curtainA;
     Transform popCard; float loseAnim; int leftAtWin; int projShown = -1, starLostIdx = -1, shownMovesMax; float starLossT; RawImage sunburst;
+    static Texture2D tearTex;
+    static Texture2D TearTex()
+    {   // a small teardrop: round bottom, pointed top, soft edge
+        if (tearTex != null) return tearTex;
+        int W = 32, H = 48; var t = new Texture2D(W, H, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+        var px = new Color32[W * H];
+        for (int y = 0; y < H; y++) for (int x = 0; x < W; x++)
+        {
+            float cx = x + 0.5f - W / 2f, cy = y + 0.5f, r = 13f, by = 15f;
+            float d = cy <= by ? Mathf.Sqrt(cx * cx + (cy - by) * (cy - by)) - r            // round bottom
+                               : Mathf.Abs(cx) - r * Mathf.Pow(1f - (cy - by) / (H - by - 1f), 1.3f);   // tapering top
+            byte a = (byte)(255 * Mathf.Clamp01(0.5f - d));
+            px[y * W + x] = new Color32(255, 255, 255, a);
+        }
+        t.SetPixels32(px); t.Apply(); return tearTex = t;
+    }
+
     static Texture2D SunburstTex()
     {
         const int S = 256; var tex = new Texture2D(S, S, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp };
@@ -249,7 +266,7 @@ public class GameController : MonoBehaviour
     RectTransform hud, feverFill, bossFill, bossBar, hintPanel, popupRoot;
     bool frenzyTut; RawImage introIcon; Image levelPlate, introPlate; Text starCap, comboRowTxt; RectTransform comboRow; RawImage comboIcon; string comboRowKey = "";
     Text movesTxt, goalsTxt, levelTxt, scoreTxt, feverTxt, streakTxt, hintTxt, comboTxt, bigTxt, bossTxt, popTitle, popBody, popStars, popReward;
-    Button popA, popB, popC; float bigLife; Image[] popStarImgs; Image popHeader; Text popLevel, popProgTxt; RawImage popSad; RectTransform popStat, popProg, popProgFill;
+    Button popA, popB, popC; float bigLife; Image[] popStarImgs; Image popHeader; Text popLevel, popProgTxt; RawImage popSad, popTear; RectTransform popStat, popProg, popProgFill;
     readonly Dictionary<string, Text> boostTxt = new Dictionary<string, Text>();
     readonly Dictionary<string, Image> boostImg = new Dictionary<string, Image>(); readonly Dictionary<string, bool> boostSkin = new Dictionary<string, bool> { { "hammer", false }, { "bomb", false }, { "moves", false } };
     readonly Dictionary<string, Text> boostBadge = new Dictionary<string, Text>(); readonly Dictionary<string, Image> boostBadgeImg = new Dictionary<string, Image>();
@@ -2093,6 +2110,18 @@ public class GameController : MonoBehaviour
                 var srt = popSad.rectTransform;
                 if (state == "win") { float tt = popAnim; srt.anchoredPosition = new Vector2(0, -345 + Mathf.Abs(Mathf.Sin(tt * 5f)) * 22f); srt.localEulerAngles = Vector3.zero; }
                 else { float tt = loseAnim; srt.anchoredPosition = new Vector2(0, -345 - 6f * Mathf.Clamp01(tt * 2f) + Mathf.Sin(tt * 1.6f) * 3f); srt.localEulerAngles = new Vector3(0, 0, Mathf.Sin(tt * 2.1f) * 9f * Mathf.Clamp01(tt * 1.5f)); }
+                if (popTear != null)
+                {   // lose: a tear wells up at the eye, rolls down the cheek and fades, every couple of seconds
+                    bool cry = state != "win" && loseAnim > 0.5f;
+                    if (popTear.gameObject.activeSelf != cry) popTear.gameObject.SetActive(cry);
+                    if (cry)
+                    {
+                        float c = (loseAnim - 0.5f) % 2.2f, grow = Mathf.Clamp01(c / 0.35f), fall = Mathf.Clamp01((c - 0.35f) / 0.9f);
+                        popTear.rectTransform.anchoredPosition = new Vector2(26 + fall * 6f, 30 - fall * fall * 70f);
+                        popTear.rectTransform.localScale = Vector3.one * (0.4f + 0.6f * grow);
+                        popTear.color = new Color(0.55f, 0.82f, 1f, (1f - fall) * 0.95f);
+                    }
+                }
             }
             // once the card has landed, the main button breathes so the next step is obvious
             float since = state == "win" ? popAnim - 1.3f : loseAnim - 0.6f;
@@ -3427,6 +3456,8 @@ public class GameController : MonoBehaviour
         var starTray = UIKit.Panel(popStars.transform, new Color(1f, 1f, 1f, 0.55f), "StarTray"); UIKit.Place(starTray.rectTransform, 0.5f, 0.5f, 0, -6, 560, 150); starTray.raycastTarget = false;
         popStarImgs = UIKit.StarRow(popStars.transform, 3, 140, 26);
         popSad = UIKit.Rect("SadDuck", card).gameObject.AddComponent<RawImage>(); popSad.raycastTarget = false; UIKit.Place(popSad.rectTransform, 0.5f, 1, 0, -345, 170, 170);
+        popTear = UIKit.Rect("Tear", popSad.transform).gameObject.AddComponent<RawImage>(); popTear.raycastTarget = false; popTear.texture = TearTex();
+        UIKit.Place(popTear.rectTransform, 0.5f, 0.5f, 26, 30, 20, 30);
         popBody = UIKit.Label(card, "", 40, Ink); UIKit.Place(popBody.rectTransform, 0.5f, 1, 0, -500, 820, 110);
         popBody.horizontalOverflow = HorizontalWrapMode.Wrap; popBody.lineSpacing = 1.05f;
         // stat row: coins earned (win) or how much is broken (lose)
