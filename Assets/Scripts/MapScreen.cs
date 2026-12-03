@@ -233,14 +233,34 @@ public class MapScreen : MonoBehaviour
             UIKit.Place(nw.rectTransform, 1f, 1f, -46, -26, 96, 44); nw.rectTransform.localEulerAngles = new Vector3(0, 0, -12);
             var nwt = UIKit.Label(nw.transform, "MỚI", 28, Color.white); nwt.raycastTarget = false; UIKit.Stretch(nwt.rectTransform);
             albumNew.Add(nw.gameObject);
+            int idx = i; var cb = cell.gameObject.AddComponent<Button>(); cell.gameObject.AddComponent<BtnPress>();
+            cb.onClick.AddListener(() => ZoomArt(idx));   // tap an owned picture to see it big
         }
         var close = UIKit.Btn(card, "ĐÓNG", new Color(0.3f, 0.75f, 0.4f), Color.white, 44, () => { Sfx.Play("click"); albumRoot.gameObject.SetActive(false); }, "Close");
         UIKit.Place((RectTransform)close.transform, 0.5f, 0, 0, 112, 400, 116);
+        // zoom overlay: a big copy of the tapped picture with its name; tap anywhere to close
+        zoomRoot = UIKit.Stretch(UIKit.Rect("ArtZoom", albumRoot));
+        var zdim = zoomRoot.gameObject.AddComponent<Image>(); zdim.color = new Color(0.06f, 0.08f, 0.18f, 0.7f);
+        var zb = zoomRoot.gameObject.AddComponent<Button>(); zb.onClick.AddListener(() => { Sfx.Play("click"); zoomRoot.gameObject.SetActive(false); });
+        var zc = UIKit.Panel(zoomRoot, new Color(1f, 0.98f, 0.94f), "Card").rectTransform; UIKit.Place(zc, 0.5f, 0.5f, 0, 40, 820, 900); zc.gameObject.AddComponent<PopIn>();
+        zoomImg = UIKit.Rect("Pic", zc).gameObject.AddComponent<RawImage>(); zoomImg.raycastTarget = false; UIKit.Place(zoomImg.rectTransform, 0.5f, 0.5f, 0, 50, 680, 680);
+        zoomName = UIKit.Label(zc, "", 56, Ink); zoomName.raycastTarget = false; UIKit.Place(zoomName.rectTransform, 0.5f, 0, 0, 70, 760, 90);
+        zoomRoot.gameObject.SetActive(false);
         albumRoot.gameObject.SetActive(false);
     }
 
     public bool AlbumOpen => albumRoot != null && albumRoot.gameObject.activeSelf;
-    public void CloseAlbum() { if (albumRoot != null) albumRoot.gameObject.SetActive(false); }
+    RectTransform zoomRoot; RawImage zoomImg; Text zoomName;
+    void ZoomArt(int i)
+    {
+        var id = LevelLibrary.ArtIds[i];
+        if (!SaveData.HasArt(id)) { Sfx.Play("squeak", 0.4f, 0.7f); return; }   // still a silhouette: nothing to show yet
+        Sfx.Play("pop", 0.6f, 1.1f);
+        zoomImg.texture = AlbumTex(id, false); zoomName.text = LevelLibrary.ArtName(id);
+        zoomRoot.gameObject.SetActive(true); zoomRoot.SetAsLastSibling();
+    }
+
+    public void CloseAlbum() { if (zoomRoot != null && zoomRoot.gameObject.activeSelf) { zoomRoot.gameObject.SetActive(false); return; } if (albumRoot != null) albumRoot.gameObject.SetActive(false); }
     void OpenAlbum()
     {
         Sfx.Play("click");
