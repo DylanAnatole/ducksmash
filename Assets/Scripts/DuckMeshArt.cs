@@ -144,7 +144,7 @@ public static class DuckMeshArt
     }
 
     // how many look variants a block type has (Prop_<type>_v1.._vN); the game picks one per block position
-    public static int VariantCount(string type) => type == "glass" || type == "soap" || type == "vase" ? 5 : type == "bathbomb" || type == "cookie" || type == "crate" || type == "domino" || type == "plates" || type == "ring" || type == "stone" ? 4 : 0;   // every breakable family has 4+ looks (the most common ones 5)
+    public static int VariantCount(string type) => type == "glass" || type == "soap" || type == "vase" || type == "stone" || type == "plates" ? 5 : type == "bathbomb" || type == "cookie" || type == "crate" || type == "domino" || type == "ring" ? 4 : 0;   // every breakable family has 4+ looks (the most common ones 5)
 
     // ------------------------------------------------------------------ bàn chơi
     // Bồn tắm + thảm. Đặt đúng tọa độ thế giới như GameController.BuildTub/BuildDecor (bồn 484 x 720 px, bo góc 46 px).
