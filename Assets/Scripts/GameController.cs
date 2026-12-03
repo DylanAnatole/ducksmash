@@ -243,6 +243,7 @@ public class GameController : MonoBehaviour
     class Coin { public RectTransform rt; public Vector2 from; public float life; }
     readonly List<Coin> coins = new List<Coin>();
     RectTransform introRoot, handRt; Text introTitle, introBody;
+    Graphic[] introGraphics;
 
     // ---------- UI ----------
     RectTransform hud, feverFill, bossFill, bossBar, hintPanel, popupRoot;
@@ -2026,7 +2027,8 @@ public class GameController : MonoBehaviour
             introTimer -= rdt;
             float a = Mathf.Clamp01(introTimer / 0.3f), inS = Mathf.Clamp01((introMax - introTimer) / 0.25f);
             introRoot.localScale = Vector3.one * Mathf.Lerp(0.6f, 1f, Mathf.Sin(inS * Mathf.PI * 0.5f));
-            foreach (var gr in introRoot.GetComponentsInChildren<Graphic>()) { var c = gr.color; c.a = gr is Text ? a : Mathf.Min(a, 0.96f); gr.color = c; }
+            if (introGraphics == null) introGraphics = introRoot.GetComponentsInChildren<Graphic>(true);   // cached: no per-frame allocation
+            foreach (var gr in introGraphics) { if (!gr) continue; var c = gr.color; c.a = gr is Text ? a : Mathf.Min(a, 0.96f); gr.color = c; }
             if (introTimer <= 0) introRoot.gameObject.SetActive(false);
         }
         // tutorial hand on the first levels: shows the pull-back gesture
