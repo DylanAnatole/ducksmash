@@ -211,7 +211,7 @@ public static partial class LevelLibrary
     //   Dễ = worst bot run + 2 · Vừa = median + 2 · Khó = median + 1 · Cực khó = median + 0-1 (every shot must count)
     static readonly Dictionary<int, int> MovesTable = new Dictionary<int, int>
     {
-        { 1, 3 }, { 2, 3 }, { 3, 3 }, { 4, 3 }, { 5, 3 },
+        { 1, 3 }, { 2, 3 }, { 3, 4 }, { 4, 5 }, { 5, 5 },
         // 6-30 measured (best-play bot, 4-5 runs each); spare shots shrink as the game goes on
         // 2026-12-04 re-run: 12, 23, 28 (Medium) were as tight as Hard levels -> median bot run + 2;
         // 22, 29 (Hard) left no spare shot at all -> +1; 20, 25 (Extreme) the bot lost 3/3 -> +1 (still the tightest tier)
@@ -222,7 +222,7 @@ public static partial class LevelLibrary
     // (3-star par, 2-star par) in shots: ~best bot run / median bot run (clamped to the budget)
     static readonly Dictionary<int, (int, int)> ParTable = new Dictionary<int, (int, int)>
     {
-        { 1, (1, 2) }, { 2, (1, 2) }, { 3, (1, 2) }, { 4, (1, 2) }, { 5, (1, 2) },
+        { 1, (1, 2) }, { 2, (1, 2) }, { 3, (2, 3) }, { 4, (3, 4) }, { 5, (3, 4) },
         { 6, (2, 3) }, { 7, (5, 8) }, { 8, (6, 7) }, { 9, (2, 3) }, { 10, (10, 14) }, { 11, (5, 6) }, { 12, (5, 6) }, { 13, (5, 7) },
         { 14, (2, 3) }, { 15, (7, 9) }, { 16, (2, 3) }, { 17, (4, 5) }, { 18, (3, 4) }, { 19, (3, 5) }, { 20, (6, 7) }, { 21, (4, 5) },
         { 22, (5, 8) }, { 23, (3, 5) }, { 24, (4, 6) }, { 25, (5, 6) }, { 26, (3, 4) }, { 27, (4, 6) }, { 28, (3, 4) }, { 29, (4, 5) }, { 30, (5, 7) },
@@ -246,27 +246,31 @@ public static partial class LevelLibrary
         switch (n)
         {
             // ======== ONBOARDING: one new kind of breakable per level ========
-            // Tutorial: NO skill. The board holds ONE kind of piece packed into ONE thick lane pointing at the dock:
-            // a single shot (assist bends it down the middle of the lane) eats every piece and wins at once.
-            case 1:
+            // Tutorial: NO skill, but a curve. Each light band on the water is ONE lane of pieces and ONE shot
+            // (the assist bends the shot down the lane nearest to the aim). 1 lane -> slanted lane -> 2 -> 3 lanes -> bath-bomb piles.
+            case 1:   // 1 shot: straight up
                 d = L(3, "Kéo ra sau, thả để bắn", (270, 810, null));
                 d.blocks.AddRange(Lane("soap", 0, 200, 10));
                 break;
-            case 2:
-                d = L(3, "Bắn là ăn hết!", (270, 810, null));
-                d.blocks.AddRange(Lane("glass", -10, 200, 11));
+            case 2:   // 1 shot: the lane leans, so the aim has to turn
+                d = L(3, "Ngắm theo dải sáng nghiêng", (270, 810, null));
+                d.blocks.AddRange(Lane("glass", -14, 190, 11));
                 break;
-            case 3:
-                d = L(3, "Một phát, sạch bàn!", (270, 810, null));
-                d.blocks.AddRange(Lane("soap", 12, 190, 11));
+            case 3:   // 2 shots: two lanes, two colours
+                d = L(4, "Hai dải sáng: mỗi phát ăn một dải", (270, 810, null));
+                d.blocks.AddRange(Lane("soap", -22, 200, 8));
+                d.blocks.AddRange(Lane("glass", 22, 200, 8));
                 break;
-            case 4:
-                d = L(3, "Bắn theo đường, ăn trọn!", (270, 810, null));
-                d.blocks.AddRange(Lane("glass", -16, 190, 11));
+            case 4:   // 3 shots: a fan of three lanes
+                d = L(5, "Ba dải, ba phát: dọn từng dải", (270, 810, null));
+                d.blocks.AddRange(Lane("glass", -30, 210, 6));
+                d.blocks.AddRange(Lane("soap", 0, 210, 7));
+                d.blocks.AddRange(Lane("glass", 30, 210, 6));
                 break;
-            case 5:
-                d = L(3, "Một phát cuối, thắng luôn!", (270, 810, null));
-                d.blocks.AddRange(Lane("soap", 18, 180, 11));
+            case 5:   // 3 shots: the first special piece - a bath bomb blows up its whole pile
+                d = L(5, "Bom tắm nổ tung cả cụm!", (270, 810, null));
+                d.blocks.AddRange(Pile(105f, 480f)); d.blocks.AddRange(Pile(435f, 480f));
+                d.blocks.AddRange(Lane("soap", 0, 230, 6));
                 break;
             default:
                 if (n > Onboarding && n <= Count) { d = Puzzle(n); break; }   // hand-designed campaign levels (LevelPuzzles.cs)

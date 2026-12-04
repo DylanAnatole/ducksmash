@@ -406,16 +406,8 @@ public class GameController : MonoBehaviour
         bossBlock = blocks.FirstOrDefault(b => b.type == "boss");
         RefreshComboLabels(); comboShownFill = comboShownGhost = -1; if (guideRoot && guideRoot.gameObject.activeSelf) { guideRoot.gameObject.SetActive(false); Time.timeScale = 1f; }
         BuildLines();
-        if (level >= 1 && level <= LevelLibrary.Onboarding && blocks.Count > 0 && ducks.Count > 0)
-        {   // tutorial: a soft light band on the water from the duck along the lane = "this is the one way to shoot"
-            Vector2 from = ducks[0].p, sum = Vector2.zero; foreach (var b in blocks) sum += b.p;
-            var dir = (sum / blocks.Count - from).normalized; float len = 0;
-            foreach (var b in blocks) len = Mathf.Max(len, Vector2.Dot(b.p - from, dir));
-            len += 40f; var mid = from + dir * (len / 2f);
-            var band = Art.Prim(PrimitiveType.Cube, world, Vector3.zero, new Vector3(110f * K, 0.01f, len * K), Art.FadeShared(new Color(1f, 1f, 0.9f, 0.16f)));
-            laneGuide = band; band.name = "LaneGuide"; band.position = W(mid, 0.03f); band.rotation = Quaternion.Euler(0, Mathf.Atan2(dir.x, -dir.y) * Mathf.Rad2Deg, 0);
-            var br = band.GetComponent<Renderer>(); br.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; br.receiveShadows = false;
-        }
+        foreach (var g in laneGuides) if (g) Destroy(g.gameObject); laneGuides.Clear();
+        BuildLaneGuides();
         foreach (var bd in L.bumpers)
         {
             var bu = new Bumper { x = bd.x, y = bd.y, w = bd.w, h = bd.h, x0 = bd.x, y0 = bd.y, amp = bd.amp, speed = bd.speed, vertical = bd.vertical };
@@ -1863,21 +1855,51 @@ public class GameController : MonoBehaviour
 
     // ---------- shooting ----------
     // tutorial (levels 1-5): no skill needed. Every shot is bent down the lane and fired at full power.
+    // tutorial lanes: the pieces left, grouped by direction from the duck (a gap of more than 9 degrees starts a new lane)
+    List<(Vector2 c, float ang, float len)> TutLanes(Vector2 from)
+    {
+        var pts = blocks.Where(b => b.alive).Select(b => (p: b.p, a: Mathf.Atan2(b.p.x - from.x, from.y - b.p.y) * Mathf.Rad2Deg)).OrderBy(t => t.a).ToList();
+        var res = new List<(Vector2, float, float)>(); int i = 0;
+        while (i < pts.Count)
+        {
+            int j = i; while (j + 1 < pts.Count && pts[j + 1].a - pts[j].a < 9f) j++;
+            Vector2 sum = Vector2.zero; float len = 0; for (int k = i; k <= j; k++) sum += pts[k].p;
+            var c = sum / (j - i + 1); var dir = (c - from).normalized;
+            for (int k = i; k <= j; k++) len = Mathf.Max(len, Vector2.Dot(pts[k].p - from, dir));
+            res.Add((c, Mathf.Atan2(dir.x, -dir.y) * Mathf.Rad2Deg, len)); i = j + 1;
+        }
+        return res;
+    }
+    // tutorial (levels 1-5): no skill needed. Every shot is bent down the lane nearest to the aim and fired at full power.
     Vector2 TutorialAssist(Vector2 from, Vector2 v)
     {
         if (v.sqrMagnitude < 1f) return v;
-        // aim down the middle of what is left (the lane's centre line), so the duck touches both columns and eats the whole lane
-        Vector2 sum = Vector2.zero; int n = 0;
-        foreach (var b in blocks) if (b.alive) { sum += b.p; n++; }
-        if (n == 0) return v;
-        var aim = (sum / n - from).normalized;
+        var lanes = TutLanes(from); if (lanes.Count == 0) return v;
+        float va = Mathf.Atan2(v.x, -v.y) * Mathf.Rad2Deg;
+        var best = lanes.OrderBy(l => Mathf.Abs(Mathf.DeltaAngle(l.ang, va))).First();
+        var aim = (best.c - from).normalized;
         if (aim.y > -0.05f) return v.normalized * MAX_SPEED;   // nothing above the dock: leave the shot alone
         return aim * MAX_SPEED;
     }
-    Transform laneGuide;
+    // one soft light band per lane that is left = "each band is one shot"
+    readonly List<Transform> laneGuides = new List<Transform>();
+    void BuildLaneGuides()
+    {
+        foreach (var g in laneGuides) if (g) Destroy(g.gameObject); laneGuides.Clear();
+        if (level < 1 || level > LevelLibrary.Onboarding || ducks.Count == 0 || state != "play") return;
+        Vector2 from = ducks[0].p;
+        foreach (var l in TutLanes(from))
+        {
+            var dir = (l.c - from).normalized; float len = l.len + 40f; var mid = from + dir * (len / 2f);
+            var band = Art.Prim(PrimitiveType.Cube, world, Vector3.zero, new Vector3(110f * K, 0.01f, len * K), Art.FadeShared(new Color(1f, 1f, 0.9f, 0.16f)));
+            band.name = "LaneGuide"; band.position = W(mid, 0.03f); band.rotation = Quaternion.Euler(0, Mathf.Atan2(dir.x, -dir.y) * Mathf.Rad2Deg, 0);
+            var br = band.GetComponent<Renderer>(); br.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; br.receiveShadows = false;
+            laneGuides.Add(band);
+        }
+    }
     void Launch(Duck d, Vector2 v)
     {
-        if (laneGuide) laneGuide.gameObject.SetActive(false);   // the guide has done its job once the shot is on its way
+        foreach (var g in laneGuides) if (g) g.gameObject.SetActive(false);   // the guides have done their job once the shot is on its way
         if (level >= 1 && level <= LevelLibrary.Onboarding) v = TutorialAssist(d.p, v);
         if (d == loaded) { if (d.kind != "normal") traySpecials.Remove(d.kind); loaded = null; d.passive = true; trayDirty = true; }
         d.v = v; d.hot = true; moves--; moving = true; shotClock = 0; shotsTaken++; if (shotsTaken == 1) foreach (var k in keyTags) if (k) { tags.Remove(k); Destroy(k.gameObject); } shotSmash = 0; hint = level > LevelLibrary.Onboarding && !keySolved && keyName != "" ? levelTip : ""; pushes = 0; frenzyShot = false; shotBanks = 0; shotClears = 0; dominoFalls = 0;
@@ -1930,6 +1952,7 @@ public class GameController : MonoBehaviour
         foreach (var d in ducks) d.spent = false;
         moving = false;
         if (state == "play" && moves > 0) LoadDuck(false);
+        BuildLaneGuides();   // tutorial: bands for the lanes still left
         int n = shotSmash; lastShotWeak = n < 3;
         if (pushes >= 3 && state == "play")
         {   // a good carom gets its own little celebration
@@ -2105,7 +2128,7 @@ public class GameController : MonoBehaviour
         }
         // tutorial hand on the first levels: shows the pull-back gesture
         UpdateHint(rdt); UpdateHatchFliers(rdt);
-        bool showHand = level >= 1 && level <= LevelLibrary.Onboarding && state == "play" && !moving && drag == null && introTimer <= 0 && moves == startMoves && ducks.Count > 0 && !hintShown;
+        bool showHand = level >= 1 && level <= LevelLibrary.Onboarding && state == "play" && !moving && drag == null && introTimer <= 0 && (moves == startMoves || idleT > 1.5f) && ducks.Count > 0 && !hintShown;
         // onboarding taps: level 4 teaches the tray (pick the iron duck), level 5 teaches docks (tap another lily pad)
         Vector2? tapAt = null;
         if (state == "play" && !moving && drag == null && introTimer <= 0)
@@ -2137,8 +2160,8 @@ public class GameController : MonoBehaviour
             var d = ducks[ducks.Count - 1];
             float k = Mathf.Repeat(Time.unscaledTime, 1.6f) / 1.2f;
             // pull straight away from the lane (the middle of what is left), so the demo is exactly the move that wins
-            Vector2 sum = Vector2.zero; int cnt = 0; foreach (var bl in blocks) if (bl.alive) { sum += bl.p; cnt++; }
-            var aim = cnt > 0 ? (sum / cnt - d.p).normalized : Vector2.down; if (aim.y > -0.2f) aim = Vector2.down;
+            var lns = TutLanes(d.p);
+            var aim = lns.Count > 0 ? (lns[0].c - d.p).normalized : Vector2.down; if (aim.y > -0.2f) aim = Vector2.down;
             var a = WorldToHud(W(d.p, 0.4f)); var b = WorldToHud(W(d.p - aim * 140f, 0.4f));
             handRt.anchoredPosition = Vector2.Lerp(a, b, Mathf.SmoothStep(0, 1, Mathf.Clamp01(k)));
             handRt.localScale = Vector3.one * (k < 0.1f ? 0.85f : 1f);
@@ -3929,7 +3952,7 @@ public class GameController : MonoBehaviour
             popProgTxt.text = "Đã phá " + pct + "% · còn " + lft + " món";
             popBody.text = "<size=34>" + (bossBlock != null && bossBlock.alive ? "Vua Bánh Quy còn " + bossBlock.hp + " máu: canh lúc vua trôi tới rồi bắn!" : pct >= 80 ? "Sắp xong rồi! Thêm lượt để phá nốt" : levelTip.Length > 0 ? "Mẹo: " + levelTip.Replace("MÀN KHÓ! ", "").Replace("SIÊU KHÓ! ", "") : "Thử góc khác hoặc dùng trợ giúp nhé") + "</size>"
                 + (level > LevelLibrary.Onboarding && level <= LevelLibrary.Count && fails.TryGetValue(level, out var fl) && fl <= 2 ? "\n<size=30><color=#2e9e52><b>Chơi lại: tặng thêm " + Mathf.Min(fl, 2) + " vịt!</b></color></size>" : "");
-            if (level <= LevelLibrary.Onboarding && !LevelLibrary.IsSandbox(level)) popBody.text = "<size=34>Kéo ngược dải sáng rồi thả: bắn dọc theo nó là thắng!</size>";   // tutorial: repeat the one rule, no stats
+            if (level <= LevelLibrary.Onboarding && !LevelLibrary.IsSandbox(level)) popBody.text = "<size=34>Mỗi dải sáng là một phát: kéo ngược dải rồi thả!</size>";   // tutorial: repeat the one rule, no stats
             popReward.text = "";
             bool canBuy = SaveData.Coins >= CONTINUE_PRICE;
             UIKit.BtnText(popA).text = "+5 lượt · " + CONTINUE_PRICE + " xu";

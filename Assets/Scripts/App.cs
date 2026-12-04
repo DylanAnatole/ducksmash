@@ -42,7 +42,7 @@ public static class App
 #endif
         // phones: no realtime shadow pass at all (ducks get a cheap blob instead), no HDR/MSAA buffers,
         // and no physics stepping (the game has its own 2D sim; Unity physics has nothing to do)
-        cam.allowHDR = false; cam.allowMSAA = !Mobile;
+        cam.allowHDR = false; cam.allowMSAA = true;   // MSAA on phones too: jagged model edges looked cheap (tile GPUs resolve 4x almost for free)
         Physics.simulationMode = SimulationMode.Script; Physics2D.simulationMode = SimulationMode2D.Script;
         Physics.autoSyncTransforms = false;
         sun.intensity = 1.05f; sun.shadows = Mobile ? LightShadows.None : LightShadows.Soft; sun.shadowStrength = 0.55f; sun.color = new Color(1f, 0.97f, 0.92f);
@@ -50,7 +50,7 @@ public static class App
         RenderSettings.ambientLight = new Color(0.62f, 0.6f, 0.72f);
         QualitySettings.shadowDistance = 32; QualitySettings.shadowCascades = 1;            // whole tub fits in one cascade
         QualitySettings.shadowResolution = Mobile ? ShadowResolution.Low : ShadowResolution.Medium; QualitySettings.shadowProjection = ShadowProjection.StableFit;
-        QualitySettings.antiAliasing = Mobile ? 0 : 4;   // smooth edges on PC (phones render at 2x instead)
+        QualitySettings.antiAliasing = 4;   // smooth model edges everywhere (no "răng cưa")
         QualitySettings.pixelLightCount = 1; QualitySettings.softParticles = false;
 
         if (Object.FindObjectOfType<EventSystem>() == null) new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
