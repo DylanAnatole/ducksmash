@@ -1840,7 +1840,7 @@ public class GameController : MonoBehaviour
     // ---------- aim help: forgiving power + a magnet onto the pieces that matter ----------
     // even a short pull sends the duck a fair way (a weak flick used to stop dead and feel random)
     static float EffPull(float z) => Mathf.Lerp(MAX_PULL * 0.4f, MAX_PULL, Mathf.Clamp01(z / MAX_PULL));
-    Vector2? assistPt;
+    Vector2? assistPt; float lastAssistClick;
     // aiming within a few degrees of a key piece (bath bomb, laser, domino, pipe, chest, a parked duck...) snaps straight onto it
     Vector2 AimAssist(Duck d, Vector2 dir, float pull)
     {
@@ -2721,7 +2721,7 @@ public class GameController : MonoBehaviour
         {   // locked on: a gold cross on the piece the shot is aimed at
             aimX.gameObject.SetActive(true); aimX.position = W(assistPt.Value, 0.5f);
             aimX.localScale = new Vector3(0.3f, 0.05f, 0.08f) * (1.6f + Mathf.Sin(Time.unscaledTime * 10f) * 0.2f);
-            if (lastAssist != assistPt) Sfx.Play("click", 0.3f, 1.6f);
+            if (lastAssist != assistPt && Time.unscaledTime - lastAssistClick > 0.15f) { Sfx.Play("click", 0.3f, 1.6f); lastAssistClick = Time.unscaledTime; }   // no click spam while sweeping across a full board
         }
         lastAssist = assistPt;
         pw = 1f;   // fixed power: the pull only aims
