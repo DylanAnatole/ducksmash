@@ -376,7 +376,12 @@ public class MapScreen : MonoBehaviour
         }
         coinsTxt.text = SaveData.Coins >= 100000 ? (SaveData.Coins / 1000) + "k" : SaveData.Coins.ToString();
         starsTxt.text = totalStars + "/" + LevelLibrary.Count * 3;
-        if (playBtn) UIKit.BtnText(playBtn).text = "CHƠI MÀN " + Mathf.Min(max, LevelLibrary.Count);
+        if (playBtn)
+        {   // the play button also says how hard the next level is (same words as the node tags)
+            int nx = Mathf.Min(max, LevelLibrary.Count);
+            string sub = nx <= LevelLibrary.Onboarding ? "HƯỚNG DẪN" : LevelLibrary.TierName(LevelLibrary.Tier(nx)).ToUpper();
+            UIKit.BtnText(playBtn).text = "CHƠI MÀN " + nx + "\n" + "<size=26><color=#fff7c2>" + sub + "</color></size>";
+        }
         boostTxt.text = "Búa " + SaveData.GetBoost("hammer") + " · Bom " + SaveData.GetBoost("bomb") + " · +3 lượt " + SaveData.GetBoost("moves");
     }
 
