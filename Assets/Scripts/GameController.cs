@@ -2082,7 +2082,7 @@ public class GameController : MonoBehaviour
         }
         // tutorial hand on the first levels: shows the pull-back gesture
         UpdateHint(rdt); UpdateHatchFliers(rdt);
-        bool showHand = level <= 2 && state == "play" && !moving && drag == null && introTimer <= 0 && moves == startMoves && ducks.Count > 0 && !hintShown;
+        bool showHand = level >= 1 && level <= LevelLibrary.Onboarding && state == "play" && !moving && drag == null && introTimer <= 0 && moves == startMoves && ducks.Count > 0 && !hintShown;
         // onboarding taps: level 4 teaches the tray (pick the iron duck), level 5 teaches docks (tap another lily pad)
         Vector2? tapAt = null;
         if (state == "play" && !moving && drag == null && introTimer <= 0)
@@ -2113,7 +2113,10 @@ public class GameController : MonoBehaviour
         {
             var d = ducks[ducks.Count - 1];
             float k = Mathf.Repeat(Time.unscaledTime, 1.6f) / 1.2f;
-            var a = WorldToHud(W(d.p, 0.4f)); var b = a + new Vector2(0, -230);
+            // pull straight away from the lane (the middle of what is left), so the demo is exactly the move that wins
+            Vector2 sum = Vector2.zero; int cnt = 0; foreach (var bl in blocks) if (bl.alive) { sum += bl.p; cnt++; }
+            var aim = cnt > 0 ? (sum / cnt - d.p).normalized : Vector2.down; if (aim.y > -0.2f) aim = Vector2.down;
+            var a = WorldToHud(W(d.p, 0.4f)); var b = WorldToHud(W(d.p - aim * 140f, 0.4f));
             handRt.anchoredPosition = Vector2.Lerp(a, b, Mathf.SmoothStep(0, 1, Mathf.Clamp01(k)));
             handRt.localScale = Vector3.one * (k < 0.1f ? 0.85f : 1f);
             handRt.GetComponent<CanvasGroup>().alpha = k > 1 ? 0 : 0.95f;
