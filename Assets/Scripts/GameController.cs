@@ -2540,7 +2540,9 @@ public class GameController : MonoBehaviour
         if (!can || PHeld()) { idleT = 0; hintReady = false; hintSearch = -1; if (hintShown) HideHint(); return; }
         idleT += rdt;
         // help arrives early: before the first shot and right after a weak one (so a stuck player always learns where to aim)
-        float hintAt = shotsTaken == 0 || lastShotWeak ? 2.5f : 6f;
+        // hint timing follows the tier: easy levels help sooner, hard ones leave more time to think first
+        int ht = level >= 1 && level <= LevelLibrary.Count ? LevelLibrary.Tier(level) : 1;
+        float hintAt = shotsTaken == 0 || lastShotWeak ? (ht >= 2 ? 3.5f : 2.5f) : ht == 0 ? 4f : ht == 1 ? 6f : 8f;
         if (idleT > hintAt && hintSearch < 0 && !hintReady && loaded != null && loaded.spawnT <= 0) { hintSearch = 0; hintBestScore = 0; hintBestDuck = -1; hintBestDock = dock; }
         if (hintSearch >= 0 && loaded != null)
         {   // a few candidates per frame so the search never causes a hitch; tries every dock
