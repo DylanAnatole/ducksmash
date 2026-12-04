@@ -327,7 +327,9 @@ public class GameController : MonoBehaviour
         projShown = -1; starLossT = 0;
         fever = 0; frenzyReady = false; feverShown = 0; feverShownInt = -1; feverMode = 0;   // frenzy starts empty in every level: no banking it for the next one
         par3 = L.par3; par2 = L.par2;
-        moves = startMoves = L.moves; state = "play"; moving = false; shotSmash = streak = pushes = score = 0;
+        // soft help: every loss on a campaign level gives the next try one extra shot (max +2), cleared on a win
+        helpMoves = level > LevelLibrary.Onboarding && level <= LevelLibrary.Count && fails.TryGetValue(level, out var failCnt) ? Mathf.Min(failCnt, 2) : 0;
+        moves = startMoves = L.moves + helpMoves; state = "play"; moving = false; shotSmash = streak = pushes = score = 0;
         if (level > LevelLibrary.Onboarding && !LevelLibrary.IsSandbox(level) && PlayerPrefs.GetInt("ds_frenzy_tut", 0) == 0) { PlayerPrefs.SetInt("ds_frenzy_tut", 1); frenzyTut = true; }
         frenzyShot = bossKilled = rewarded = false; hardLevel = L.hard || (level >= 1 && level <= LevelLibrary.Count && LevelLibrary.Tier(level) >= 2); target = null; hint = level <= LevelLibrary.Onboarding || LevelLibrary.IsSandbox(level) ? L.hint : ""; freeze = shake = 0; drag = null;
         foreach (var kv in boostImg) if (kv.Value) kv.Value.gameObject.SetActive(level > LevelLibrary.Onboarding);
@@ -1963,7 +1965,7 @@ public class GameController : MonoBehaviour
     // ---------- win / lose ----------
     void Win()
     {
-        state = "win";
+        state = "win"; fails.Remove(level);
         int left = movesAtClear >= 0 ? movesAtClear : moves; leftAtWin = left;
         stars = shotsTaken <= par3 ? 3 : shotsTaken <= par2 ? 2 : 1;
         score += left * 150;
@@ -2043,6 +2045,7 @@ public class GameController : MonoBehaviour
             introMax = introTimer = level <= LevelLibrary.Onboarding || level == 19 || level == 23 ? 5f : 4.5f;
         }
 
+        if (helpMoves > 0) introBody.text += "\n<size=30><color=#2e9e52><b>Tặng thêm " + helpMoves + " vịt cho lần này!</b></color></size>";
         // unlock level: teach how to earn the new duck and how it works, and give one free copy to try
         var nw = LevelLibrary.NewSpecialAt(level);
         if (nw != null)
@@ -2221,9 +2224,11 @@ public class GameController : MonoBehaviour
         return lp;
     }
 
+    static readonly Dictionary<int, int> fails = new Dictionary<int, int>(); int helpMoves;
     void Lose()
     {
         state = "lose"; Sfx.Play("lose");
+        fails.TryGetValue(level, out var nf); fails[level] = nf + 1;
         foreach (var b in blocks)   // the leftovers grin at you: try again!
             if (b.alive && b.faces != null && b.faces.Length > 0) { b.scared = false; b.blinking = true; b.blinkT = 999f; foreach (var f in b.faces) if (f) f.sharedMaterial = Art.FaceBlink(); }
         ShowPopup(false);
