@@ -1834,6 +1834,7 @@ public class GameController : MonoBehaviour
     {
         assistPt = null; if (d == null) return dir;
         float reach = 260 + pull * 4.5f + 120f;
+        bool easy = level > LevelLibrary.Onboarding && level <= LevelLibrary.Count && LevelLibrary.Tier(level) == 0;
         float best = 4f; Vector2 res = dir;
         void Try(Vector2 at)
         {
@@ -1842,7 +1843,7 @@ public class GameController : MonoBehaviour
             if (a < best) { best = a; res = to / dist; assistPt = at; }
         }
         foreach (var b in blocks)
-            if (b.alive && !Covered(b) && (b.type == "bathbomb" || b.type == "laser" || b.type == "domino" || b.type == "chest" || b.type == "tnt" || b.type == "ring" || b.type == "gold" || b.type == "screw")) Try(b.p);
+            if (b.alive && !Covered(b) && ((easy && !b.Hard) || b.type == "bathbomb" || b.type == "laser" || b.type == "domino" || b.type == "chest" || b.type == "tnt" || b.type == "ring" || b.type == "gold" || b.type == "screw")) Try(b.p);   // easy levels: every breakable piece pulls the aim
         foreach (var pt in portals) { Try(pt.a); Try(pt.b); }
         foreach (var o in ducks) if (o != d && !o.clone) Try(o.p);
         return res;
