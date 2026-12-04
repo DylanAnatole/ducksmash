@@ -288,6 +288,7 @@ public static partial class LevelLibrary
         d.moves = Mathf.Max(3, d.moves);
         if (ParTable.TryGetValue(n, out var par)) { d.par3 = par.Item1; d.par2 = par.Item2; }
         else { d.par3 = Mathf.CeilToInt(d.moves * 0.65f); d.par2 = Mathf.CeilToInt(d.moves * 0.85f); }   // hard levels + sandboxes
+        if (n > Onboarding && n <= Count && Tier(n) == 0) { d.par3++; d.par2++; }   // easy levels hand out stars a bit more freely
         d.par3 = Mathf.Min(d.par3, d.moves); d.par2 = Mathf.Clamp(d.par2, d.par3, d.moves);
         return d;
     }
