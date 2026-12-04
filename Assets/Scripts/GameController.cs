@@ -115,7 +115,7 @@ public class GameController : MonoBehaviour
     int level, moves, startMoves, shotSmash, streak, pushes, score, stars, reward;
     static float fever; static bool frenzyReady;
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void ResetStatics() { fever = 0; frenzyReady = false; trailMat = null; pipMat = null; contactMat = null; portalHole = null; flowTex = null; tagDuckIcon = null; templates.Clear(); tplRoot = null; }
+    static void ResetStatics() { fever = 0; frenzyReady = false; trailMat = null; pipMat = null; pipTrayMat = null; contactMat = null; portalHole = null; flowTex = null; tagDuckIcon = null; templates.Clear(); tplRoot = null; }
 
     // Building a block from primitives + baking it costs ~0.5 ms; cloning a cached template is ~20x cheaper.
     // Every block/duck kind is built ONCE (under an inactive root) and Instantiate()d afterwards.
@@ -760,7 +760,7 @@ public class GameController : MonoBehaviour
     }
 
     // ---------- hit-count pips: one dark dot per hit still needed, floating above multi-hit blocks ----------
-    static Material pipMat, contactMat;
+    static Material pipMat, pipTrayMat, contactMat;
     float lastBreakRing = -9f;
     // round soft blob (radial falloff) for contact shadows
     static Texture2D BlobTex()
@@ -777,13 +777,18 @@ public class GameController : MonoBehaviour
     void AddPips(Block b)
     {
         if (b.Hard || b.type == "boss" || b.max <= 1 || b.max > 6) return;
-        if (pipMat == null) pipMat = Art.Mat(new Color(1f, 0.36f, 0.42f), 0.8f, 0, 0.35f, 0.002f);   // coral HP bars: read as "health", never as sleepy eyes
+        // HP bar: white bars on a dark navy tray - reads on every block colour (the old coral bars vanished on orange vases
+        // and looked like a pink bow); a lost hit leaves an empty dark slot, like a health bar
+        if (pipMat == null) pipMat = Art.Mat(new Color(0.98f, 0.97f, 0.93f), 0.8f, 0, 0.35f, 0.002f);
+        if (pipTrayMat == null) pipTrayMat = Art.Mat(new Color(0.16f, 0.15f, 0.3f), 0.4f, 0, 0.2f, 0.002f);
         float top = b.type == "plates" ? 0.5f : b.type == "chest" ? 1.15f : b.type == "crate" ? 1.0f : 1.02f;
-        var root = Art.Root("Pips", b.view); root.localPosition = new Vector3(0, top, 0);
+        var tray = Art.Prim(PrimitiveType.Cube, b.view, new Vector3(0, top - 0.012f, 0), new Vector3(b.max * 0.19f + 0.06f, 0.04f, 0.13f), pipTrayMat);
+        tray.name = "PipTray"; { var tr = tray.GetComponent<Renderer>(); tr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; tr.receiveShadows = false; }
+        var root = Art.Root("Pips", b.view); root.localPosition = new Vector3(0, top + 0.006f, 0);
         for (int i = 0; i < b.max; i++)
         {
             // HP shown as a short row of flat bars (round white dots read as "eyes" on every block)
-            var pip = Art.Prim(PrimitiveType.Cube, root, new Vector3((i - (b.max - 1) / 2f) * 0.16f, 0, 0), new Vector3(0.12f, 0.04f, 0.06f), pipMat);
+            var pip = Art.Prim(PrimitiveType.Cube, root, new Vector3((i - (b.max - 1) / 2f) * 0.19f, 0, 0), new Vector3(0.145f, 0.05f, 0.075f), pipMat);
             pip.name = "Pip" + i; var r = pip.GetComponent<Renderer>(); r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
         }
         b.pips = root;
