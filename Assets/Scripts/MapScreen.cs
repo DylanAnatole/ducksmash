@@ -364,9 +364,9 @@ public class MapScreen : MonoBehaviour
             if (pathDots.TryGetValue(n, out var pd))
                 foreach (var d in pd) d.color = n < max ? new Color(1f, 0.8f, 0.25f) : new Color(0.74f, 0.76f, 0.93f);
             if (UIKit.Skin("node_grey") != null)
-            {   // kit art: yellow = current, red = hard, purple = extreme, blue = done, grey = locked / tutorial
-                string sk = !open ? "node_grey" : n == max ? "node_yellow" : tier == 3 ? "node_purple" : tier == 2 ? "node_red" : "node_blue";
-                nd.img.sprite = UIKit.Skin(sk); nd.img.color = !open ? new Color(0.85f, 0.87f, 0.92f) : n <= LevelLibrary.Onboarding && n != max ? new Color(0.75f, 1f, 0.95f) : Color.white;
+            {   // kit art: yellow = current, green = easy, blue = medium, red = hard, purple = extreme, grey = locked
+                string sk = !open ? "node_grey" : n == max ? "node_yellow" : tier == 3 ? "node_purple" : tier == 2 ? "node_red" : tier == 1 ? "node_blue" : "node_green";   // one plain colour per tier: green easy, blue medium, red hard, purple extreme
+                nd.img.sprite = UIKit.Skin(sk); nd.img.color = !open ? new Color(0.85f, 0.87f, 0.92f) : Color.white;
             }
             nd.num.text = n.ToString();
             nd.num.color = open ? Color.white : new Color(0.6f, 0.65f, 0.74f);
