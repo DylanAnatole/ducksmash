@@ -3534,7 +3534,7 @@ public class GameController : MonoBehaviour
         popHeader = UIKit.SkinPanel(card, "ribbon_orange", "Header"); UIKit.Place(popHeader.rectTransform, 0.5f, 1, 0, -40, 1040, 250);
         var hdrLow = UIKit.Panel(popHeader.transform, new Color(0, 0, 0, 0f), "HeaderLip"); var hl2 = hdrLow.rectTransform; hl2.anchorMin = new Vector2(0, 0); hl2.anchorMax = new Vector2(1, 0); hl2.sizeDelta = new Vector2(0, 14); hl2.anchoredPosition = new Vector2(0, 7);
         popLevel = UIKit.Label(card, "", 36, new Color(0.35f, 0.38f, 0.55f)); popLevel.fontStyle = FontStyle.Bold; UIKit.Place(popLevel.rectTransform, 0.5f, 1, 0, -205, 860, 44);
-        popTitle = UIKit.Outlined(UIKit.Label(popHeader.transform, "", 68, Color.white), new Color(0.3f, 0.12f, 0.05f, 0.45f), 3); UIKit.Place(popTitle.rectTransform, 0.5f, 1, 0, -105, 860, 100);
+        popTitle = UIKit.Outlined(UIKit.Label(popHeader.transform, "", 68, Color.white), new Color(0.45f, 0.16f, 0.04f, 0.8f), 3); UIKit.Place(popTitle.rectTransform, 0.5f, 1, 0, -105, 860, 100);
         popStars = UIKit.Label(card, "", 130, Yellow); UIKit.Place(popStars.rectTransform, 0.5f, 1, 0, -345, 860, 170);
         sunburst = UIKit.Rect("Sunburst", popStars.transform).gameObject.AddComponent<RawImage>(); sunburst.raycastTarget = false;
         sunburst.texture = SunburstTex(); sunburst.color = new Color(1f, 0.85f, 0.3f, 0.22f);   // a faint warm glow behind the stars
@@ -3566,7 +3566,7 @@ public class GameController : MonoBehaviour
         var ic = UIKit.SkinPanel(introRoot, "board", "IntroCard", 1.8f); UIKit.Stretch(ic.rectTransform);
         var ish = ic.gameObject.AddComponent<Shadow>(); ish.effectColor = new Color(0.3f, 0.2f, 0.5f, 0.3f); ish.effectDistance = new Vector2(0, -12);
         introPlate = UIKit.SkinPanel(introRoot, "bar_blue", "IntroPlate", 0.8f); UIKit.Place(introPlate.rectTransform, 0.5f, 1, 0, -8, 520, 88);
-        introTitle = UIKit.Outlined(UIKit.Label(introPlate.transform, "", 40, Color.white), new Color(0.1f, 0.1f, 0.3f, 0.6f), 2); introTitle.rectTransform.offsetMin = new Vector2(0, 4);
+        introTitle = UIKit.Outlined(UIKit.Label(introPlate.transform, "", 40, Color.white), new Color(0.08f, 0.1f, 0.3f, 0.9f), 3); introTitle.rectTransform.offsetMin = new Vector2(0, 4);
         introBody = UIKit.Label(introRoot, "", 42, Ink); introBody.lineSpacing = 1.05f; UIKit.Place(introBody.rectTransform, 0.5f, 0.5f, 0, -30, 920, 160);
         introIcon = UIKit.Rect("NewDuck", introRoot).gameObject.AddComponent<RawImage>(); introIcon.raycastTarget = false; UIKit.Place(introIcon.rectTransform, 0, 0.5f, 110, -30, 130, 130); introIcon.gameObject.SetActive(false);
         introRoot.gameObject.SetActive(false);
