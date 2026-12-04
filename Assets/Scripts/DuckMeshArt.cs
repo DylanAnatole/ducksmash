@@ -169,13 +169,13 @@ public static class DuckMeshArt
         return true;
     }
 
-    // the rug rim: grey-white -> lavender (darker outer lip, lighter inner lip), matching the purple UI
+    // the rug rim: grey-white -> blue (darker navy-ish outer lip, light sky inner lip), matching the navy + gold UI
     static readonly HashSet<Mesh> rugDone = new HashSet<Mesh>();
     static void TintRug(Mesh m)
     {
         if (m == null || rugDone.Contains(m)) return;
         var cols = m.colors; if (cols.Length == 0) return;
-        Color dark = new Color(0.55f, 0.44f, 0.86f), light = new Color(0.88f, 0.84f, 1f);
+        Color dark = new Color(0.3f, 0.45f, 0.82f), light = new Color(0.86f, 0.92f, 1f);
         for (int i = 0; i < cols.Length; i++) { var c = Color.Lerp(dark, light, Mathf.InverseLerp(0.78f, 0.92f, cols[i].r)); c.a = cols[i].a; cols[i] = c; }
         m.colors = cols; rugDone.Add(m);
     }

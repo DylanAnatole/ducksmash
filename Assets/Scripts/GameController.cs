@@ -598,7 +598,7 @@ public class GameController : MonoBehaviour
         float top = h / 2 + rim + 1.0f, bottom = -h / 2 - rim - 1.3f;
         if (DuckMeshArt.IsMesh(world.Find("BoardMesh")))
         {   // Board.fbx's rug is only a rim: fill it with a lavender mat so the waiting ducks pop (shelf left out: the FRENZY bar covers it)
-            var fill = Art.Mat(new Color(0.80f, 0.74f, 0.98f), 0.25f);
+            var fill = Art.Mat(new Color(0.78f, 0.86f, 0.98f), 0.25f);   // soft sky blue: same family as the water + navy HUD, yellow ducks pop on it
             Art.Prim(PrimitiveType.Cube, root, new Vector3(0, -0.29f, bottom), new Vector3(5.7f, 0.06f, 2.06f), fill);
             foreach (float x in new[] { -2.85f, 2.85f }) Art.Prim(PrimitiveType.Cylinder, root, new Vector3(x, -0.29f, bottom), new Vector3(2.06f, 0.03f, 2.06f), fill);
             Art.Bake(root, "rugfill", 0.25f, 0f);
