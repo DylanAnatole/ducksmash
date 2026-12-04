@@ -925,6 +925,10 @@ public class GameController : MonoBehaviour
                     for (int i = 0; i < ducks.Count; i++) ducks[i].v *= k;
                     for (int i = 0; i < blocks.Count; i++) if (blocks[i].alive) blocks[i].vel *= k;
                 }
+                if (state == "play" && GoalsLeft() == 0)
+                {   // board already clear: settle fast so the win card comes at once instead of watching the duck drift around
+                    float k = Mathf.Exp(-5f * dt); for (int i = 0; i < ducks.Count; i++) ducks[i].v *= k;
+                }
             }
             if (moving && timers.Count == 0 && AllStill()) { foreach (var d in ducks) d.v = Vector2.zero; EndShot(); }
             if (state == "play" && !moving && timers.Count == 0)
@@ -3754,7 +3758,7 @@ public class GameController : MonoBehaviour
             goalsTxt.text = left == 0 ? "XONG! 100%" : pctDone + "%  ·  còn " + left + " món";
             objTarget = goalTotal > 0 ? 1f - left / (float)goalTotal : 1f;
             goalPulse = 0.25f;
-            if (!halfShown && goalTotal >= 10 && left > 0 && left <= goalTotal / 2)
+            if (!halfShown && goalTotal >= 10 && left > 0 && left <= goalTotal / 2 && level > LevelLibrary.Onboarding)   // tutorial boards go in one shot: no "50%" on top of "SẠCH BÓNG!"
             {
                 halfShown = true; PopText("ĐÃ PHÁ 50%!", new Vector2(270, 470), new Color(0.45f, 0.95f, 0.5f), 62);
                 Sfx.Play("star", 0.7f, 1.2f);
