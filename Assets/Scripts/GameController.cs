@@ -3173,11 +3173,11 @@ public class GameController : MonoBehaviour
         }
         if (portals.Count > 0) { keyName = "CỐNG NƯỚC"; foreach (var pt in portals) { keyPts.Add(pt.a); keyPts.Add(pt.b); } }
         else if (flows.Count > 0) { keyName = "DÒNG CHẢY"; foreach (var f in flows) keyPts.Add(f.r.center); }
-        if (keyPts.Count == 0) Pick("laser", 2, "LASER", new Color(0.6f, 0.4f, 1f));
+        if (keyPts.Count == 0) Pick("laser", 2, "LASER", new Color(0.3f, 0.3f, 0.4f));   // same charcoal as the laser block
         if (keyPts.Count == 0) Pick("bathbomb", 2, "BOM", new Color(0.65f, 0.42f, 1f));
         if (keyPts.Count == 0) Pick("screw", 2, "CHÂN KỆ", new Color(1f, 0.6f, 0.25f));
-        if (keyPts.Count == 0) Pick("domino", 1, "DOMINO", new Color(0.4f, 0.35f, 0.6f));
-        if (keyPts.Count == 0) Pick("ring", 2, "PHAO", new Color(1f, 0.42f, 0.4f));
+        if (keyPts.Count == 0) Pick("domino", 1, "DOMINO", new Color(0.28f, 0.28f, 0.34f));
+        if (keyPts.Count == 0) Pick("ring", 2, "PHAO", new Color(0.92f, 0.66f, 0.1f));
         if (keyPts.Count == 0 && bumpers.Count > 0) { keyName = "ĐỆM CAO SU"; foreach (var m in bumpers) keyPts.Add(new Vector2(m.x + m.w / 2, m.y + m.h / 2)); }
         if (keyPts.Count == 0) Pick("ice", 1, "BĂNG", new Color(0.45f, 0.75f, 1f));
         if (keyPts.Count == 0 && ducks.Count >= 5)
