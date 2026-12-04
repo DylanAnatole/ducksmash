@@ -2048,7 +2048,7 @@ public class GameController : MonoBehaviour
         if (level == 1)
         {
             introTitle.text = "CÁCH CHƠI";
-            introBody.text = "<b>Kéo ra sau · thả để bắn</b>";
+            introBody.text = "<b>Kéo ra sau · thả để bắn</b>\n<size=34><color=#2e9e52>Bắn dọc theo dải sáng · 1 phát là thắng!</color></size>";
             introMax = introTimer = 6f;
         }
         else if (!string.IsNullOrEmpty(L.hint) && !LevelLibrary.IsSandbox(level))
