@@ -213,10 +213,11 @@ public static partial class LevelLibrary
     {
         { 1, 3 }, { 2, 3 }, { 3, 3 }, { 4, 3 }, { 5, 3 },
         // 6-30 measured (best-play bot, 4-5 runs each); spare shots shrink as the game goes on
-        // 2026-12-04 re-run: 12, 23, 28 (Medium) were as tight as Hard levels -> median bot run + 2
+        // 2026-12-04 re-run: 12, 23, 28 (Medium) were as tight as Hard levels -> median bot run + 2;
+        // 22, 29 (Hard) left no spare shot at all -> +1
         { 6, 5 }, { 7, 14 }, { 8, 9 }, { 9, 5 }, { 10, 17 }, { 11, 8 }, { 12, 9 }, { 13, 8 }, { 14, 6 }, { 15, 10 },
-        { 16, 5 }, { 17, 7 }, { 18, 5 }, { 19, 8 }, { 20, 7 }, { 21, 6 }, { 22, 9 }, { 23, 9 }, { 24, 7 }, { 25, 6 },
-        { 26, 5 }, { 27, 7 }, { 28, 8 }, { 29, 6 }, { 30, 8 },
+        { 16, 5 }, { 17, 7 }, { 18, 5 }, { 19, 8 }, { 20, 7 }, { 21, 6 }, { 22, 10 }, { 23, 9 }, { 24, 7 }, { 25, 6 },
+        { 26, 5 }, { 27, 7 }, { 28, 8 }, { 29, 7 }, { 30, 8 },
     };
     // (3-star par, 2-star par) in shots: ~best bot run / median bot run (clamped to the budget)
     static readonly Dictionary<int, (int, int)> ParTable = new Dictionary<int, (int, int)>
