@@ -3916,7 +3916,8 @@ public class GameController : MonoBehaviour
             popProgFill.anchorMax = new Vector2(Mathf.Clamp01(pct / 100f), 1);
             popProgFill.GetComponent<Image>().color = pct >= 80 ? new Color(0.3f, 0.75f, 0.4f) : pct >= 50 ? new Color(1f, 0.72f, 0.2f) : new Color(1f, 0.5f, 0.38f);
             popProgTxt.text = "Đã phá " + pct + "% · còn " + lft + " món";
-            popBody.text = "<size=34>" + (bossBlock != null && bossBlock.alive ? "Vua Bánh Quy còn " + bossBlock.hp + " máu: canh lúc vua trôi tới rồi bắn!" : pct >= 80 ? "Sắp xong rồi! Thêm lượt để phá nốt" : levelTip.Length > 0 ? "Mẹo: " + levelTip.Replace("MÀN KHÓ! ", "").Replace("SIÊU KHÓ! ", "") : "Thử góc khác hoặc dùng trợ giúp nhé") + "</size>";
+            popBody.text = "<size=34>" + (bossBlock != null && bossBlock.alive ? "Vua Bánh Quy còn " + bossBlock.hp + " máu: canh lúc vua trôi tới rồi bắn!" : pct >= 80 ? "Sắp xong rồi! Thêm lượt để phá nốt" : levelTip.Length > 0 ? "Mẹo: " + levelTip.Replace("MÀN KHÓ! ", "").Replace("SIÊU KHÓ! ", "") : "Thử góc khác hoặc dùng trợ giúp nhé") + "</size>"
+                + (level > LevelLibrary.Onboarding && level <= LevelLibrary.Count && fails.TryGetValue(level, out var fl) && fl <= 2 ? "\n<size=30><color=#2e9e52><b>Chơi lại: tặng thêm " + Mathf.Min(fl, 2) + " vịt!</b></color></size>" : "");
             popReward.text = "";
             bool canBuy = SaveData.Coins >= CONTINUE_PRICE;
             UIKit.BtnText(popA).text = "+5 lượt · " + CONTINUE_PRICE + " xu";
