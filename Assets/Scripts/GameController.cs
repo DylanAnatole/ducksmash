@@ -3597,7 +3597,7 @@ public class GameController : MonoBehaviour
     {
         if (lvl < 1 || lvl > LevelLibrary.Count) return "bar_blue";
         if (lvl <= LevelLibrary.Onboarding) return "bar_green";
-        int t = LevelLibrary.Tier(lvl); return t == 3 ? "plate_purple" : t == 2 ? "plate_red" : "bar_blue";
+        int t = LevelLibrary.Tier(lvl); return t == 3 ? "plate_purple" : t == 2 ? "plate_red" : t == 1 ? "bar_blue" : "bar_green";   // same colours as the map: green easy, blue medium
     }
 
     void BuildComboBar()
