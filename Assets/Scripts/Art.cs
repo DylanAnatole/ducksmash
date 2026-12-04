@@ -73,7 +73,7 @@ public static class Art
         var sh = holder != null ? holder.shader : Shader.Find("DuckSmash/Water");
         if (sh == null) return Toon(Color.white, tex, tiling, 0.3f);
         var m = new Material(sh) { color = new Color(1.06f, 1.06f, 1.06f), mainTexture = tex, mainTextureScale = tiling };
-        m.SetFloat("_Speed", 0.7f); m.SetFloat("_Sparkle", 0.28f); m.SetFloat("_Contrast", 0.58f);
+        m.SetFloat("_Speed", 0.7f); m.SetFloat("_Sparkle", 0.22f); m.SetFloat("_Contrast", 0.5f);   // calmer caustics: the pieces on top read first
         if (tex is Texture2D t2 && t2.isReadable)
         {   // average colour of the caustic texture: the calm level the lines are pulled towards
             var px = t2.GetPixels32(); long r = 0, g = 0, bl = 0; int n = 0;

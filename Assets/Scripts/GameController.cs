@@ -783,7 +783,7 @@ public class GameController : MonoBehaviour
         if (b.Hard || b.type == "boss" || b.max <= 1 || b.max > 6) return;
         // HP bar: white bars on a dark navy tray - reads on every block colour (the old coral bars vanished on orange vases
         // and looked like a pink bow); a lost hit leaves an empty dark slot, like a health bar
-        if (pipMat == null) pipMat = Art.Mat(new Color(0.98f, 0.97f, 0.93f), 0.8f, 0, 0.35f, 0.002f);
+        if (pipMat == null) pipMat = Art.Mat(new Color(1f, 0.8f, 0.24f), 0.8f, 0, 0.35f, 0.002f);   // gold bars on navy = the UI's own HP-meter colours (white bars on white plates read as teeth)
         if (pipTrayMat == null) pipTrayMat = Art.Mat(new Color(0.16f, 0.15f, 0.3f), 0.4f, 0, 0.2f, 0.002f);
         float top = b.type == "plates" ? 0.5f : b.type == "chest" ? 1.15f : b.type == "crate" ? 1.0f : 1.02f;
         var tray = Art.Prim(PrimitiveType.Cube, b.view, new Vector3(0, top - 0.012f, 0), new Vector3(b.max * 0.19f + 0.06f, 0.04f, 0.13f), pipTrayMat);
