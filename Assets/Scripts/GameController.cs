@@ -3924,6 +3924,7 @@ public class GameController : MonoBehaviour
             popProgTxt.text = "Đã phá " + pct + "% · còn " + lft + " món";
             popBody.text = "<size=34>" + (bossBlock != null && bossBlock.alive ? "Vua Bánh Quy còn " + bossBlock.hp + " máu: canh lúc vua trôi tới rồi bắn!" : pct >= 80 ? "Sắp xong rồi! Thêm lượt để phá nốt" : levelTip.Length > 0 ? "Mẹo: " + levelTip.Replace("MÀN KHÓ! ", "").Replace("SIÊU KHÓ! ", "") : "Thử góc khác hoặc dùng trợ giúp nhé") + "</size>"
                 + (level > LevelLibrary.Onboarding && level <= LevelLibrary.Count && fails.TryGetValue(level, out var fl) && fl <= 2 ? "\n<size=30><color=#2e9e52><b>Chơi lại: tặng thêm " + Mathf.Min(fl, 2) + " vịt!</b></color></size>" : "");
+            if (level <= LevelLibrary.Onboarding && !LevelLibrary.IsSandbox(level)) popBody.text = "<size=34>Kéo ngược dải sáng rồi thả: bắn dọc theo nó là thắng!</size>";   // tutorial: repeat the one rule, no stats
             popReward.text = "";
             bool canBuy = SaveData.Coins >= CONTINUE_PRICE;
             UIKit.BtnText(popA).text = "+5 lượt · " + CONTINUE_PRICE + " xu";
