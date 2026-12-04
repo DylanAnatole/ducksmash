@@ -1875,7 +1875,8 @@ public class GameController : MonoBehaviour
         FxKit.Shockwave(W(d.p), 1.5f, new Color(0.85f, 0.97f, 1f, 0.7f), 0.25f);   // launch ring on the water
         { var vn = v.normalized; camKick = new Vector3(vn.x, 0, -vn.y) * Mathf.Clamp01(v.magnitude / MAX_SPEED) * 0.16f; } FxKit.Splash(W(d.p), 6); FxKit.Ripple(W(d.p), 1.1f);
         if (d.special) d.spent = true;
-        if (moves == 0 && !d.frenzy && state == "play" && GoalsLeft() <= 6)
+        int saveAt = level > LevelLibrary.Onboarding && level <= LevelLibrary.Count ? (LevelLibrary.Tier(level) == 0 ? 10 : LevelLibrary.Tier(level) == 1 ? 8 : 6) : 6;   // easier tiers forgive more
+        if (moves == 0 && !d.frenzy && state == "play" && GoalsLeft() <= saveAt)
         {   // last shot and so close: the duck drills through everything (frustration saver, feels great)
             d.frenzy = true; BigText("CƠ HỘI CUỐI!", new Color(1f, 0.85f, 0.3f)); Sfx.Play("frenzy", 0.8f, 1.2f); FxKit.StarBurst(W(d.p, 0.5f), 14);
         }
