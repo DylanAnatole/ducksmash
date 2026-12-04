@@ -98,11 +98,11 @@ public class MapScreen : MonoBehaviour
                 nodeLocks[n] = lk.gameObject;
             }
             // every level after the tutorial shows its difficulty tier; tutorial levels show what they teach
-            var tag = UIKit.Label(img.transform, n > LevelLibrary.Onboarding ? LevelLibrary.TierName(tier).ToUpper() : LevelLibrary.NewSpecialAt(n) != null ? "VỊT MỚI" : "", 32, Color.white); tag.fontSize = 32; tag.rectTransform.offsetMin = new Vector2(0, -size * 0.62f); tag.rectTransform.offsetMax = new Vector2(0, -size * 0.38f);   // pill sits on the node rim (no clash with the next node)
+            var tag = UIKit.Label(img.transform, n > LevelLibrary.Onboarding ? LevelLibrary.TierName(tier).ToUpper() : LevelLibrary.NewSpecialAt(n) != null ? "VỊT MỚI" : "HƯỚNG DẪN", 32, Color.white); tag.fontSize = 32; tag.rectTransform.offsetMin = new Vector2(0, -size * 0.62f); tag.rectTransform.offsetMax = new Vector2(0, -size * 0.38f);   // pill sits on the node rim (no clash with the next node)
             if (tag.text.Length > 0)
             {   // pill behind the tag text
                 var pill = UIKit.Panel(img.transform, n > LevelLibrary.Onboarding ? LevelLibrary.TierColor(tier) : Ink, "TagPill"); pill.raycastTarget = false;
-                string ps = n <= LevelLibrary.Onboarding ? "bar_blue" : tier == 0 ? "bar_green" : tier == 1 ? "bar_blue" : tier == 2 ? "pill_red" : "pill_purple";
+                string ps = n <= LevelLibrary.Onboarding ? "bar_green" : tier == 0 ? "bar_green" : tier == 1 ? "bar_blue" : tier == 2 ? "pill_red" : "pill_purple";
                 if (UIKit.Skin(ps) != null) { pill.sprite = UIKit.Skin(ps); pill.type = Image.Type.Sliced; pill.color = Color.white; pill.pixelsPerUnitMultiplier = 2.2f; }
                 UIKit.Outlined(tag, new Color(0.1f, 0.1f, 0.3f, 0.6f), 2);
                 var prt = pill.rectTransform; prt.anchorMin = prt.anchorMax = new Vector2(0.5f, 0.5f); prt.sizeDelta = new Vector2(tag.text.Length * 18 + 48, 50); prt.anchoredPosition = new Vector2(0, -size * 0.5f);
