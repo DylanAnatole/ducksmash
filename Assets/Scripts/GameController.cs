@@ -406,6 +406,16 @@ public class GameController : MonoBehaviour
         bossBlock = blocks.FirstOrDefault(b => b.type == "boss");
         RefreshComboLabels(); comboShownFill = comboShownGhost = -1; if (guideRoot && guideRoot.gameObject.activeSelf) { guideRoot.gameObject.SetActive(false); Time.timeScale = 1f; }
         BuildLines();
+        if (level >= 1 && level <= LevelLibrary.Onboarding && blocks.Count > 0 && ducks.Count > 0)
+        {   // tutorial: a soft light band on the water from the duck along the lane = "this is the one way to shoot"
+            Vector2 from = ducks[0].p, sum = Vector2.zero; foreach (var b in blocks) sum += b.p;
+            var dir = (sum / blocks.Count - from).normalized; float len = 0;
+            foreach (var b in blocks) len = Mathf.Max(len, Vector2.Dot(b.p - from, dir));
+            len += 40f; var mid = from + dir * (len / 2f);
+            var band = Art.Prim(PrimitiveType.Cube, world, Vector3.zero, new Vector3(110f * K, 0.01f, len * K), Art.FadeShared(new Color(1f, 1f, 0.9f, 0.16f)));
+            band.name = "LaneGuide"; band.position = W(mid, 0.03f); band.rotation = Quaternion.Euler(0, Mathf.Atan2(dir.x, -dir.y) * Mathf.Rad2Deg, 0);
+            var br = band.GetComponent<Renderer>(); br.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; br.receiveShadows = false;
+        }
         foreach (var bd in L.bumpers)
         {
             var bu = new Bumper { x = bd.x, y = bd.y, w = bd.w, h = bd.h, x0 = bd.x, y0 = bd.y, amp = bd.amp, speed = bd.speed, vertical = bd.vertical };
