@@ -3903,6 +3903,8 @@ public class GameController : MonoBehaviour
             if (newArt) keep.Add("Tranh mới vào Album!");
             if (!sandbox && prevBest > 0 && stars > prevBest) keep.Add("Kỷ lục mới: " + prevBest + " → " + stars + " sao!");   // replayed for a better score
             string starLine = stars >= 3 ? "Dùng " + shotsTaken + " vịt · tuyệt vời!" : "Dùng " + shotsTaken + " vịt · <color=#d97a00>" + (stars + 1) + " sao: chỉ " + (stars == 2 ? par3 : par2) + " vịt</color>";
+            if (shotsTaken == 1 && stars >= 3) starLine = "1 phát ăn trọn cả bồn!";
+            if (level == LevelLibrary.Onboarding) keep.Add("Xong hướng dẫn · giờ tới màn thật!");
             if (sandbox) { popTitle.text = "PHÁ SẠCH!"; starLine = "Dùng " + shotsTaken + " vịt"; popSad.texture = DuckIcon("normal"); popSad.color = Color.white; }
             popBody.text = starLine + (keep.Count > 0 ? "\n<size=32><color=#c0640a>" + string.Join(" · ", keep) + "</color></size>" : "");
             popReward.text = "+0 xu";
