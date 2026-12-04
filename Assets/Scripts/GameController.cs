@@ -3790,7 +3790,7 @@ public class GameController : MonoBehaviour
                 Sfx.Play("star", 0.7f, 1.2f);
             }
         }
-        levelTxt.text = level <= LevelLibrary.Onboarding || LevelLibrary.IsSandbox(level) ? LevelLibrary.Title(level) : "Màn " + level + " <size=20>· " + LevelLibrary.TierName(LevelLibrary.Tier(level)).ToUpper() + "</size>";   // tier said in words too, not only by plate colour
+        levelTxt.text = level <= LevelLibrary.Onboarding || LevelLibrary.IsSandbox(level) ? LevelLibrary.Title(level) : level + " · " + LevelLibrary.TierName(LevelLibrary.Tier(level)).ToUpper();   // tier said in words too, not only by plate colour
         if (levelPlate != null) { var ps = UIKit.Skin(PlateFor(level)); if (ps != null && levelPlate.sprite != ps) levelPlate.sprite = ps; }
         foreach (var k in PRICE.Keys)
         {
