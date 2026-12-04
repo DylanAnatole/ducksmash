@@ -301,7 +301,8 @@ public static class DuckMeshArt
             case "ring": return 0.135f;
             case "bumper": return 0.13f;
             case "stone": return 3f;    // special: all grey - the unbreakable wall never looks like a coloured breakable
-            case "domino": return 2f;   // special: classic black-and-white domino (no hue at all)
+            case "domino": return 2f;
+            case "laser": return 2f;    // charcoal gadget with white parts: never the purple of a bath bomb   // special: classic black-and-white domino (no hue at all)
             default: return -1f;
         }
     }

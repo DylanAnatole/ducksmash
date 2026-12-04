@@ -1400,7 +1400,7 @@ public class GameController : MonoBehaviour
             case "bathbomb": return new Color(0.54f, 0.36f, 0.94f);
             case "domino": return new Color(1f, 0.97f, 0.9f);
             case "tnt": return new Color(0.91f, 0.28f, 0.23f);
-            case "laser": return new Color(0.54f, 0.36f, 0.94f);
+            case "laser": return new Color(0.3f, 0.3f, 0.38f);
             case "screw": return new Color(0.82f, 0.85f, 0.9f);
             case "pixel": return b.color;
             default: return Color.gray;
