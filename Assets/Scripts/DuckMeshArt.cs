@@ -286,6 +286,7 @@ public static class DuckMeshArt
     // domino black-and-white.
     // White / dark parts (labels, eyes, plate bodies) stay as they are; only the coloured parts are moved onto the family hue,
     // with saturation and brightness kept in a calm band (no neon, no glare).
+    const float PlatesHue = 0.6f;
     static float FamilyHue(string key)
     {
         int us = key.IndexOf('_'); if (us < 0) return -1f;
@@ -295,7 +296,7 @@ public static class DuckMeshArt
             case "soap": return 0.965f;
             case "glass": return 0.37f;
             case "vase": return 0.07f;
-            case "plates": return 0.6f;
+            case "plates": return PlatesHue;   // plates stay white with a blue rim
             case "bathbomb": return 0.76f;
             case "ring": return 0.135f;
             case "bumper": return 0.13f;
@@ -314,6 +315,10 @@ public static class DuckMeshArt
         {
             Color.RGBToHSV(cs[i], out var h, out var sat, out var val);
             if (hue > 1f && hue < 2.5f && sat < 0.22f && val >= 0.6f) { var w = new Color(0.96f, 0.95f, 0.92f) * Mathf.Lerp(0.92f, 1f, val); w.a = cs[i].a; cs[i] = w; continue; }   // domino body: one plain white
+            if (hue < 1f && hue != PlatesHue && sat < 0.22f && val > 0.75f)
+            {   // white body parts take a pale wash of the family colour, so a white soap bar or bottle never reads as a plate / domino
+                var w = Color.HSVToRGB(hue, 0.16f, Mathf.Min(val, 0.97f)); w.a = cs[i].a; cs[i] = w; continue;
+            }
             if (sat < 0.22f || val < 0.3f) continue;   // whites, greys and dark details keep their look
             var c = hue > 2.5f ? new Color(0.62f, 0.63f, 0.68f) * Mathf.Lerp(0.85f, 1.15f, val) : hue > 1f ? new Color(0.2f, 0.2f, 0.25f) * Mathf.Lerp(0.9f, 1.25f, val) : Color.HSVToRGB(hue, Mathf.Clamp(sat, 0.45f, 0.78f), Mathf.Clamp(val, 0.58f, 0.93f));
             c.a = cs[i].a; cs[i] = c;
