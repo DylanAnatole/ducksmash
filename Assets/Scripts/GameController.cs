@@ -2060,6 +2060,11 @@ public class GameController : MonoBehaviour
                 introBody.text = "<b>" + L.hint + "</b>\n<size=34><color=#2e9e52>Bắn dọc theo dải sáng · 1 phát là thắng!</color></size>";
         }
 
+        {   // first time the map reaches a harder tier: a short heads-up in that tier's colour
+            int tr = LevelLibrary.Tier(level); bool first = level > LevelLibrary.Onboarding && tr >= 2 && !LevelLibrary.IsSandbox(level);
+            for (int k = LevelLibrary.Onboarding + 1; first && k < level; k++) if (LevelLibrary.Tier(k) == tr) first = false;
+            if (first) introBody.text += "\n<size=30><color=" + LevelLibrary.TierHex(tr) + "><b>Màn " + LevelLibrary.TierName(tr).ToUpper() + " đầu tiên · ngắm kỹ rồi bắn!</b></color></size>";
+        }
         if (helpMoves > 0) introBody.text += "\n<size=30><color=#2e9e52><b>Tặng thêm " + helpMoves + " vịt cho lần này!</b></color></size>";
         // unlock level: teach how to earn the new duck and how it works, and give one free copy to try
         var nw = LevelLibrary.NewSpecialAt(level);
