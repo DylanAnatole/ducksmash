@@ -387,15 +387,16 @@ public class GameController : MonoBehaviour
         foreach (var cb in blocks) if (cb.type == "chest" && cb.view != null) cb.tag = MakeTag("2 vịt", new Color(1f, 0.7f, 0.2f), true);
         if (level <= 19) foreach (var cb in blocks) if (cb.type == "ring" && cb.view != null) cb.tag = MakeTag("ĐẨY TRƯỢT", new Color(0.92f, 0.66f, 0.1f), false);
         if (level <= 16) foreach (var cb in blocks) if (cb.type == "gold" && cb.mvAmp > 0 && cb.view != null) cb.tag = MakeTag("+XU", new Color(0.95f, 0.65f, 0.1f), false);   // coins only (no more free moves)
-        // water colour by chapter: the bath changes as you progress (blue -> teal -> lavender bubble bath; hard = deeper)
+        // water colour by chapter, always in the blue family so every block colour stands out on it (no pink / lavender water
+        // that swallowed pink soap and purple bath bombs): blue -> teal -> deep blue -> turquoise; hard = deeper
         if (waterMat != null)
             waterMat.SetColor("_Shift", LevelLibrary.IsSandbox(level) || level <= 12 ? new Color(1, 1, 1, 0)
                 : hardLevel ? new Color(0.25f, 0.35f, 0.8f, 0.45f)
-                : level <= 18 ? new Color(0.2f, 0.66f, 0.7f, 0.5f) : level <= 25 ? new Color(0.72f, 0.5f, 1f, 0.55f) : new Color(1f, 0.55f, 0.68f, 0.5f));
+                : level <= 18 ? new Color(0.2f, 0.66f, 0.7f, 0.5f) : level <= 25 ? new Color(0.3f, 0.5f, 0.95f, 0.35f) : new Color(0.2f, 0.72f, 0.85f, 0.35f));
         if (floorMat != null)
         {   // the bathroom tiles follow the chapter too (subtle tint, so the screen doesn't look the same for 30 levels)
             var fc = LevelLibrary.IsSandbox(level) || level <= 12 ? Color.white : hardLevel ? new Color(0.9f, 0.92f, 1f)
-                   : level <= 18 ? new Color(0.9f, 1f, 0.95f) : level <= 25 ? new Color(0.95f, 0.91f, 1f) : new Color(1f, 0.92f, 0.94f);
+                   : level <= 18 ? new Color(0.9f, 1f, 0.95f) : level <= 25 ? new Color(0.92f, 0.95f, 1f) : new Color(0.93f, 0.98f, 1f);
             floorMat.color = fc; if (floorMat.HasProperty("_Color")) floorMat.SetColor("_Color", fc);
         }
         boosterBusy = false; if (boosterCo != null) { StopCoroutine(boosterCo); boosterCo = null; }
