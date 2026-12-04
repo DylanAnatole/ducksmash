@@ -413,7 +413,7 @@ public class GameController : MonoBehaviour
             foreach (var b in blocks) len = Mathf.Max(len, Vector2.Dot(b.p - from, dir));
             len += 40f; var mid = from + dir * (len / 2f);
             var band = Art.Prim(PrimitiveType.Cube, world, Vector3.zero, new Vector3(110f * K, 0.01f, len * K), Art.FadeShared(new Color(1f, 1f, 0.9f, 0.16f)));
-            band.name = "LaneGuide"; band.position = W(mid, 0.03f); band.rotation = Quaternion.Euler(0, Mathf.Atan2(dir.x, -dir.y) * Mathf.Rad2Deg, 0);
+            laneGuide = band; band.name = "LaneGuide"; band.position = W(mid, 0.03f); band.rotation = Quaternion.Euler(0, Mathf.Atan2(dir.x, -dir.y) * Mathf.Rad2Deg, 0);
             var br = band.GetComponent<Renderer>(); br.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; br.receiveShadows = false;
         }
         foreach (var bd in L.bumpers)
@@ -1874,8 +1874,10 @@ public class GameController : MonoBehaviour
         if (aim.y > -0.05f) return v.normalized * MAX_SPEED;   // nothing above the dock: leave the shot alone
         return aim * MAX_SPEED;
     }
+    Transform laneGuide;
     void Launch(Duck d, Vector2 v)
     {
+        if (laneGuide) laneGuide.gameObject.SetActive(false);   // the guide has done its job once the shot is on its way
         if (level >= 1 && level <= LevelLibrary.Onboarding) v = TutorialAssist(d.p, v);
         if (d == loaded) { if (d.kind != "normal") traySpecials.Remove(d.kind); loaded = null; d.passive = true; trayDirty = true; }
         d.v = v; d.hot = true; moves--; moving = true; shotClock = 0; shotsTaken++; if (shotsTaken == 1) foreach (var k in keyTags) if (k) { tags.Remove(k); Destroy(k.gameObject); } shotSmash = 0; hint = level > LevelLibrary.Onboarding && !keySolved && keyName != "" ? levelTip : ""; pushes = 0; frenzyShot = false; shotBanks = 0; shotClears = 0; dominoFalls = 0;
