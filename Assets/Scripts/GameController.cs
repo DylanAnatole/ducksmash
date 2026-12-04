@@ -1882,7 +1882,7 @@ public class GameController : MonoBehaviour
         return aim * MAX_SPEED;
     }
     // one soft light band per lane that is left = "each band is one shot"
-    readonly List<Transform> laneGuides = new List<Transform>();
+    readonly List<Transform> laneGuides = new List<Transform>(); Material laneMat;   // own material: its alpha pulses
     void BuildLaneGuides()
     {
         foreach (var g in laneGuides) if (g) Destroy(g.gameObject); laneGuides.Clear();
@@ -1891,7 +1891,7 @@ public class GameController : MonoBehaviour
         foreach (var l in TutLanes(from))
         {
             var dir = (l.c - from).normalized; float len = l.len + 40f; var mid = from + dir * (len / 2f);
-            var band = Art.Prim(PrimitiveType.Cube, world, Vector3.zero, new Vector3(110f * K, 0.01f, len * K), Art.FadeShared(new Color(1f, 1f, 0.9f, 0.16f)));
+            var band = Art.Prim(PrimitiveType.Cube, world, Vector3.zero, new Vector3(110f * K, 0.01f, len * K), laneMat != null ? laneMat : (laneMat = Art.Fade(new Color(1f, 1f, 0.9f, 0.16f))));
             band.name = "LaneGuide"; band.position = W(mid, 0.03f); band.rotation = Quaternion.Euler(0, Mathf.Atan2(dir.x, -dir.y) * Mathf.Rad2Deg, 0);
             var br = band.GetComponent<Renderer>(); br.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; br.receiveShadows = false;
             laneGuides.Add(band);
@@ -2128,6 +2128,11 @@ public class GameController : MonoBehaviour
         }
         // tutorial hand on the first levels: shows the pull-back gesture
         UpdateHint(rdt); UpdateHatchFliers(rdt);
+        if (laneGuides.Count > 0 && laneGuides[0] && laneGuides[0].gameObject.activeSelf)
+        {   // tutorial bands breathe softly so the eye finds them (shared material: one colour write per frame)
+            var gm = laneGuides[0].GetComponent<Renderer>().sharedMaterial;
+            if (gm) { var c = gm.color; c.a = 0.13f + 0.07f * (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 3f)); gm.color = c; }
+        }
         bool showHand = level >= 1 && level <= LevelLibrary.Onboarding && state == "play" && !moving && drag == null && introTimer <= 0 && (moves == startMoves || idleT > 1.5f) && ducks.Count > 0 && !hintShown;
         // onboarding taps: level 4 teaches the tray (pick the iron duck), level 5 teaches docks (tap another lily pad)
         Vector2? tapAt = null;
