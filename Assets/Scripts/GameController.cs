@@ -115,7 +115,7 @@ public class GameController : MonoBehaviour
     int level, moves, startMoves, shotSmash, streak, pushes, score, stars, reward;
     static float fever; static bool frenzyReady;
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void ResetStatics() { fever = 0; frenzyReady = false; trailMat = null; pipMat = null; pipTrayMat = null; contactMat = null; stickerMat = null; rugLitMat = null; portalHole = null; flowTex = null; tagDuckIcon = null; templates.Clear(); tplRoot = null; }
+    static void ResetStatics() { fever = 0; frenzyReady = false; trailMat = null; pipMat = null; pipTrayMat = null; contactMat = null; stickerMat = null; rugLitMat = null; ambMat = null; bubTex = null; portalHole = null; flowTex = null; tagDuckIcon = null; templates.Clear(); tplRoot = null; }
 
     // Building a block from primitives + baking it costs ~0.5 ms; cloning a cached template is ~20x cheaper.
     // Every block/duck kind is built ONCE (under an inactive root) and Instantiate()d afterwards.
@@ -407,7 +407,7 @@ public class GameController : MonoBehaviour
         RefreshComboLabels(); comboShownFill = comboShownGhost = -1; if (guideRoot && guideRoot.gameObject.activeSelf) { guideRoot.gameObject.SetActive(false); Time.timeScale = 1f; }
         BuildLines();
         foreach (var g in laneGuides) if (g) Destroy(g.gameObject); laneGuides.Clear();
-        BuildLaneGuides();
+        BuildLaneGuides(); BuildAmbient();
         foreach (var bd in L.bumpers)
         {
             var bu = new Bumper { x = bd.x, y = bd.y, w = bd.w, h = bd.h, x0 = bd.x, y0 = bd.y, amp = bd.amp, speed = bd.speed, vertical = bd.vertical };
@@ -778,6 +778,70 @@ public class GameController : MonoBehaviour
     static Material pipMat, pipTrayMat, contactMat, stickerMat, rugLitMat;
     // crisp anti-aliased disc (alpha), for the pixel-picture sticker backing
     static Texture2D discTex;
+    // AMBIENT: a few soap bubbles drift on the water, swell and pop (pure decoration: no collision, ~7 quads)
+    class AmbBub { public Transform t; public Vector2 p, v; public float age, life, size; }
+    readonly List<AmbBub> ambBubs = new List<AmbBub>();
+    static Material ambMat; static Texture2D bubTex;
+    static Texture2D BubbleTex()
+    {
+        if (bubTex != null) return bubTex;
+        const int n = 64; bubTex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+        var px = new Color[n * n];
+        for (int y = 0; y < n; y++) for (int x = 0; x < n; x++)
+        {
+            var q = new Vector2(x + 0.5f - n / 2f, y + 0.5f - n / 2f) / (n / 2f); float d = q.magnitude;
+            float body = Mathf.Clamp01((0.96f - d) * 20f);                       // soft disc edge
+            float rim = Mathf.Clamp01(1f - Mathf.Abs(d - 0.84f) * 9f);            // bright thin rim
+            float hi = Mathf.Clamp01(1f - (q - new Vector2(-0.36f, 0.36f)).magnitude * 5f);   // glint, top-left
+            px[y * n + x] = new Color(1, 1, 1, body * Mathf.Clamp01(0.2f + rim * 0.8f + hi * 0.95f));
+        }
+        bubTex.SetPixels(px); bubTex.Apply(); return bubTex;
+    }
+    void SpawnBub(AmbBub b, bool anyAge)
+    {
+        for (int tries = 0; tries < 14; tries++)
+        {   // open water only: never on top of a prop
+            b.p = new Vector2(UnityEngine.Random.Range(TX + 40, TX + TW - 40), UnityEngine.Random.Range(TY + 40, TY + TH - 60));
+            if (!NearProp(b.p, 46f)) break;
+        }
+        float a = UnityEngine.Random.Range(0f, Mathf.PI * 2); b.v = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * UnityEngine.Random.Range(4f, 10f);
+        b.life = UnityEngine.Random.Range(5f, 9f); b.age = anyAge ? UnityEngine.Random.Range(0f, b.life) : 0f; b.size = UnityEngine.Random.Range(0.26f, 0.42f);
+    }
+    bool NearProp(Vector2 p, float d)
+    {
+        for (int i = 0; i < blocks.Count; i++)
+        {
+            var bl = blocks[i]; if (!bl.alive) continue;
+            float rr = d + (bl.rect ? Mathf.Max(bl.w, bl.h) * 0.5f : bl.r);
+            if ((bl.p - p).sqrMagnitude < rr * rr) return true;
+        }
+        return false;
+    }
+    void BuildAmbient()
+    {
+        foreach (var b in ambBubs) if (b.t) Destroy(b.t.gameObject); ambBubs.Clear();
+        if (ambMat == null) { ambMat = Art.Fade(new Color(1f, 1f, 1f, 0.8f)); ambMat.mainTexture = BubbleTex(); ambMat.renderQueue = 2970; }
+        for (int i = 0; i < 7; i++)
+        {
+            var q = Art.NewPrim(PrimitiveType.Quad); q.name = "AmbBubble"; q.transform.SetParent(world, false);
+            q.transform.eulerAngles = new Vector3(90, 0, 0);
+            var r = q.GetComponent<Renderer>(); r.sharedMaterial = ambMat; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
+            var b = new AmbBub { t = q.transform }; SpawnBub(b, true); ambBubs.Add(b);
+        }
+    }
+    void UpdateAmbient(float dt)
+    {
+        for (int i = 0; i < ambBubs.Count; i++)
+        {
+            var b = ambBubs[i]; if (!b.t) continue;
+            b.age += dt; if (b.age >= b.life) SpawnBub(b, false);
+            if (b.age < b.life * 0.92f && (i + Time.frameCount) % 8 == 0 && NearProp(b.p, 34f)) b.age = b.life * 0.92f;   // drifted into a prop (or one slid over it): pop
+            b.p += b.v * dt; if (b.p.x < TX + 30 || b.p.x > TX + TW - 30) b.v.x = -b.v.x; if (b.p.y < TY + 30 || b.p.y > TY + TH - 40) b.v.y = -b.v.y;
+            float k = b.age / b.life;   // swell in, hold, quick pop out
+            float s = k < 0.2f ? Mathf.SmoothStep(0, 1, k / 0.2f) : k > 0.92f ? Mathf.Lerp(1.15f, 0f, (k - 0.92f) / 0.08f) : 1f + 0.04f * Mathf.Sin(b.age * 3f + i);
+            b.t.position = W(b.p, 0.02f); b.t.localScale = Vector3.one * (b.size * s);
+        }
+    }
     static Texture2D DiscTex()
     {
         if (discTex != null) return discTex;
@@ -2154,7 +2218,7 @@ public class GameController : MonoBehaviour
             if (introTimer <= 0) introRoot.gameObject.SetActive(false);
         }
         // tutorial hand on the first levels: shows the pull-back gesture
-        UpdateHint(rdt); UpdateHatchFliers(rdt);
+        UpdateHint(rdt); UpdateHatchFliers(rdt); UpdateAmbient(rdt);
         if (laneGuides.Count > 0 && laneGuides[0] && laneGuides[0].gameObject.activeSelf)
         {   // tutorial bands breathe softly so the eye finds them (shared material: one colour write per frame)
             var gm = laneGuides[0].GetComponent<Renderer>().sharedMaterial;
