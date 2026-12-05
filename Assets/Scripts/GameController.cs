@@ -3615,7 +3615,7 @@ public class GameController : MonoBehaviour
         BuildComboBar();
         BuildComboGuide();
         // combo + big text
-        comboTxt = UIKit.Outlined(UIKit.Label(hud, "", 64, Yellow), Ink, 4); UIKit.Place(comboTxt.rectTransform, 0.5f, 0, 0, 540, 1000, 220); comboTxt.lineSpacing = 0.85f; comboTxt.verticalOverflow = VerticalWrapMode.Overflow;
+        comboTxt = UIKit.Outlined(UIKit.Label(hud, "", 64, Yellow), Ink, 4); UIKit.Place(comboTxt.rectTransform, 0.5f, 0, 0, 610, 1000, 220); comboTxt.lineSpacing = 0.85f; comboTxt.verticalOverflow = VerticalWrapMode.Overflow;
         bigTxt = UIKit.Outlined(UIKit.Label(hud, "", 84, Color.white), Ink, 5); UIKit.Place(bigTxt.rectTransform, 0.5f, 0.5f, 0, 120, 1000, 200);
         bigTxt.color = new Color(1, 1, 1, 0);
         // hint
