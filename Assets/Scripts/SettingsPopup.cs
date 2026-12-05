@@ -52,7 +52,7 @@ public class SettingsPopup : MonoBehaviour
     Button RowToggle(int i, string name, string icon, System.Action toggle)
     {
         float y = -260 - i * 140;
-        var row = UIKit.SkinPanel(card, "row", "Row" + i, 1.4f).rectTransform; UIKit.Place(row, 0.5f, 1, 0, y, 720, 116);
+        var row = UIKit.SkinPanel(card, UIKit.Skin("row_light") != null ? "row_light" : "row", "Row" + i, 1.4f).rectTransform; UIKit.Place(row, 0.5f, 1, 0, y, 720, 116);
         var tex = Resources.Load<Texture2D>("Art/" + icon);
         bool hasIcon = tex != null;
         if (hasIcon)
