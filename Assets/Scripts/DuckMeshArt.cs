@@ -365,7 +365,11 @@ public static class DuckMeshArt
         var sh = holder != null ? holder.shader : Shader.Find(outline > 0f ? "DuckSmash/Toon" : "DuckSmash/ToonFlat");
         m = new Material(sh) { color = tint, enableInstancing = true };
         m.SetFloat("_UseVC", 1); m.SetFloat("_Gloss", gloss); m.SetFloat("_Outline", outline); m.SetFloat("_Ground", ground ? 1 : 0);
-        m.SetColor("_OutlineColor", new Color(0.33f, 0.24f, 0.42f)); m.SetColor("_ShadowTint", new Color(0.74f, 0.72f, 0.88f));
+        var ink = new Color(0.33f, 0.24f, 0.42f);
+        // tinted (pixel-picture) cells: outline in a deeper shade of the cell's own colour, so a picture reads as one solid
+        // shape instead of a grid of ink-boxed cubes
+        if (tint != Color.white) { var deep = tint * 0.62f; deep.a = 1f; ink = Color.Lerp(deep, ink, 0.3f); }
+        m.SetColor("_OutlineColor", ink); m.SetColor("_ShadowTint", new Color(0.74f, 0.72f, 0.88f));
         if (outline <= 0f) m.EnableKeyword("NO_OUTLINE");
         mats[key] = m;
         return m;
