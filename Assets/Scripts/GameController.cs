@@ -2217,7 +2217,7 @@ public class GameController : MonoBehaviour
             float a = Mathf.Clamp01(introTimer / 0.3f), inS = Mathf.Clamp01((introMax - introTimer) / 0.25f);
             introRoot.localScale = Vector3.one * Mathf.Lerp(0.6f, 1f, Mathf.Sin(inS * Mathf.PI * 0.5f));
             if (introGraphics == null) introGraphics = introRoot.GetComponentsInChildren<Graphic>(true);   // cached: no per-frame allocation
-            foreach (var gr in introGraphics) { if (!gr) continue; var c = gr.color; c.a = gr is Text ? a : Mathf.Min(a, 0.96f); gr.color = c; }
+            foreach (var gr in introGraphics) { if (!gr) continue; var c = gr.color; c.a = a; gr.color = c; }   // fully opaque card: at 0.96 the dock tray ghosted through it
             if (introTimer <= 0) introRoot.gameObject.SetActive(false);
         }
         // tutorial hand on the first levels: shows the pull-back gesture
