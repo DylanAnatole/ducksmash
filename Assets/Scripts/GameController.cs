@@ -115,7 +115,7 @@ public class GameController : MonoBehaviour
     int level, moves, startMoves, shotSmash, streak, pushes, score, stars, reward;
     static float fever; static bool frenzyReady;
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void ResetStatics() { fever = 0; frenzyReady = false; trailMat = null; pipMat = null; pipTrayMat = null; contactMat = null; stickerMat = null; portalHole = null; flowTex = null; tagDuckIcon = null; templates.Clear(); tplRoot = null; }
+    static void ResetStatics() { fever = 0; frenzyReady = false; trailMat = null; pipMat = null; pipTrayMat = null; contactMat = null; stickerMat = null; rugLitMat = null; portalHole = null; flowTex = null; tagDuckIcon = null; templates.Clear(); tplRoot = null; }
 
     // Building a block from primitives + baking it costs ~0.5 ms; cloning a cached template is ~20x cheaper.
     // Every block/duck kind is built ONCE (under an inactive root) and Instantiate()d afterwards.
@@ -598,11 +598,14 @@ public class GameController : MonoBehaviour
         float top = h / 2 + rim + 1.0f, bottom = -h / 2 - rim - 1.3f;
         if (DuckMeshArt.IsMesh(world.Find("BoardMesh")))
         {   // Board.fbx's rug is only a rim: fill it with a lavender mat so the waiting ducks pop (shelf left out: the FRENZY bar covers it)
-            var fill = Art.Mat(new Color(0.78f, 0.86f, 0.98f), 0.25f);   // soft sky blue: same family as the water + navy HUD, yellow ducks pop on it
+            var fill = Art.Mat(new Color(0.7f, 0.88f, 1f), 0.25f);   // soft sky blue: same family as the water + navy HUD, yellow ducks pop on it
             Art.Prim(PrimitiveType.Cube, root, new Vector3(0, -0.29f, bottom), new Vector3(5.7f, 0.06f, 2.06f), fill);
             foreach (float x in new[] { -2.85f, 2.85f }) Art.Prim(PrimitiveType.Cylinder, root, new Vector3(x, -0.29f, bottom), new Vector3(2.06f, 0.03f, 2.06f), fill);
             Art.Bake(root, "rugfill", 0.25f, 0f);
-            foreach (var r in root.GetComponentsInChildren<Renderer>()) { r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
+            foreach (var r in root.GetComponentsInChildren<Renderer>()) { r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
+                // toon light + contact darkening left the mat a dull blue-grey: a little self-light keeps it a clean sky blue
+                if (rugLitMat == null) { rugLitMat = new Material(r.sharedMaterial); rugLitMat.SetColor("_Emission", new Color(0.1f, 0.13f, 0.16f)); if (rugLitMat.HasProperty("_Ground")) rugLitMat.SetFloat("_Ground", 0); }
+                r.sharedMaterial = rugLitMat; }   // the pool rim's shadow turned the mat grey
             // soft white polka dots on the mat (alpha texture shaped like the rug, so the round ends get dots too)
             var dots = Art.NewPrim(PrimitiveType.Quad); dots.name = "RugDots"; dots.transform.SetParent(root, false);
             dots.transform.position = new Vector3(0, -0.255f, bottom); dots.transform.eulerAngles = new Vector3(90, 0, 0); dots.transform.localScale = new Vector3(7.76f, 2.06f, 1f);
@@ -772,7 +775,7 @@ public class GameController : MonoBehaviour
     }
 
     // ---------- hit-count pips: one dark dot per hit still needed, floating above multi-hit blocks ----------
-    static Material pipMat, pipTrayMat, contactMat, stickerMat;
+    static Material pipMat, pipTrayMat, contactMat, stickerMat, rugLitMat;
     // crisp anti-aliased disc (alpha), for the pixel-picture sticker backing
     static Texture2D discTex;
     static Texture2D DiscTex()
