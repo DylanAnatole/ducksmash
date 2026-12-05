@@ -124,7 +124,7 @@ public class GameController : MonoBehaviour
     int level, moves, startMoves, shotSmash, streak, pushes, score, stars, reward;
     static float fever; static bool frenzyReady;
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void ResetStatics() { fever = 0; frenzyReady = false; trailMat = null; pipMat = null; pipTrayMat = null; contactMat = null; stickerMat = null; rugLitMat = null; bandMat = null; bandTex = null; ambMat = null; bubTex = null; portalHole = null; flowTex = null; tagDuckIcon = null; templates.Clear(); tplRoot = null; }
+    static void ResetStatics() { fever = 0; frenzyReady = false; trailMat = null; pipMat = null; pipTrayMat = null; contactMat = null; stickerMat = null; rugLitMat = null; bandMat = null; bandTex = null; laneTex = null; ambMat = null; bubTex = null; portalHole = null; flowTex = null; tagDuckIcon = null; templates.Clear(); tplRoot = null; }
 
     // Building a block from primitives + baking it costs ~0.5 ms; cloning a cached template is ~20x cheaper.
     // Every block/duck kind is built ONCE (under an inactive root) and Instantiate()d afterwards.
@@ -1994,8 +1994,10 @@ public class GameController : MonoBehaviour
         foreach (var l in TutLanes(from))
         {
             var dir = (l.c - from).normalized; float len = l.len + 40f; var mid = from + dir * (len / 2f);
-            var band = Art.Prim(PrimitiveType.Cube, world, Vector3.zero, new Vector3(110f * K, 0.01f, len * K), laneMat != null ? laneMat : (laneMat = Art.Fade(new Color(1f, 1f, 0.9f, 0.16f))));
-            band.name = "LaneGuide"; band.position = W(mid, 0.03f); band.rotation = Quaternion.Euler(0, Mathf.Atan2(dir.x, -dir.y) * Mathf.Rad2Deg, 0);
+            if (laneMat == null) { laneMat = Art.Fade(new Color(1f, 1f, 0.92f, 1f)); laneMat.mainTexture = LaneTex(); }
+            // soft-edged glow strip (a hard translucent box read as a cheap overlay)
+            var band = Art.Prim(PrimitiveType.Quad, world, W(mid, 0.03f), new Vector3(len * K, 110f * K, 1f), laneMat, new Vector3(90, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg, 0));
+            band.name = "LaneGuide";
             var br = band.GetComponent<Renderer>(); br.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; br.receiveShadows = false;
             laneGuides.Add(band);
         }
@@ -2234,7 +2236,7 @@ public class GameController : MonoBehaviour
         if (laneGuides.Count > 0 && laneGuides[0] && laneGuides[0].gameObject.activeSelf)
         {   // tutorial bands breathe softly so the eye finds them (shared material: one colour write per frame)
             var gm = laneGuides[0].GetComponent<Renderer>().sharedMaterial;
-            if (gm) { var c = gm.color; c.a = 0.13f + 0.07f * (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 3f)); gm.color = c; }
+            if (gm) { var c = gm.color; c.a = 0.24f + 0.1f * (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 3f)); gm.color = c; }
         }
         bool showHand = level >= 1 && level <= LevelLibrary.Onboarding && state == "play" && !moving && drag == null && introTimer <= 0 && (moves == startMoves || idleT > 1.5f) && ducks.Count > 0 && !hintShown;
         // onboarding taps: level 4 teaches the tray (pick the iron duck), level 5 teaches docks (tap another lily pad)
@@ -3283,6 +3285,23 @@ public class GameController : MonoBehaviour
             }
         flowTex.SetPixels(px); flowTex.Apply();
         return flowTex;
+    }
+    static Texture2D laneTex;
+    static Texture2D LaneTex()
+    {   // tutorial lane: bright core, edges and ends fading to clear
+        if (laneTex != null) return laneTex;
+        const int S = 64; laneTex = new Texture2D(S, S, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+        var px = new Color[S * S];
+        for (int y = 0; y < S; y++)
+            for (int x = 0; x < S; x++)
+            {
+                float u = (x + 0.5f) / S, v = (y + 0.5f) / S;
+                float e = Mathf.Min(Mathf.Min(u, 1 - u) / 0.07f, Mathf.Min(v, 1 - v) / 0.28f);
+                e = Mathf.Clamp01(e); e = e * e * (3 - 2 * e);
+                px[y * S + x] = new Color(1f, 1f, 1f, e);   // strength comes from the material alpha (it pulses)
+            }
+        laneTex.SetPixels(px); laneTex.Apply();
+        return laneTex;
     }
     static Texture2D bandTex; static Material bandMat;
     static Material BandMat()
