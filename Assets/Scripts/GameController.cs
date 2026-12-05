@@ -609,7 +609,7 @@ public class GameController : MonoBehaviour
             // soft white polka dots on the mat (alpha texture shaped like the rug, so the round ends get dots too)
             var dots = Art.NewPrim(PrimitiveType.Quad); dots.name = "RugDots"; dots.transform.SetParent(root, false);
             dots.transform.position = new Vector3(0, -0.255f, bottom); dots.transform.eulerAngles = new Vector3(90, 0, 0); dots.transform.localScale = new Vector3(7.76f, 2.06f, 1f);
-            var dm = Art.Fade(new Color(1f, 1f, 1f, 0.5f)); dm.mainTexture = RugDotsTex(); dm.renderQueue = 2990;
+            var dm = Art.Fade(new Color(0.5f, 0.74f, 1f, 0.55f)); dm.mainTexture = RugDotsTex();   // soft sky-blue dots: white ones vanished on the light mat dm.renderQueue = 2990;
             var dr = dots.GetComponent<Renderer>(); dr.sharedMaterial = dm; dr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; dr.receiveShadows = false;
             rugZ = bottom; return;
         }
