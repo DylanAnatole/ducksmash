@@ -144,7 +144,7 @@ public class MapScreen : MonoBehaviour
         }
         else
         {
-            var plate = UIKit.SkinPanel(headIn, "plate_title", "TitlePlate", 0.9f); UIKit.Place(plate.rectTransform, 0, 0.5f, 300, 38, 560, 140); plate.raycastTarget = false;
+            var plate = UIKit.SkinPanel(headIn, UIKit.Skin("plate_banner") != null ? "plate_banner" : "plate_title", "TitlePlate", 0.9f); UIKit.Place(plate.rectTransform, 0, 0.5f, 300, 38, 560, 140); plate.raycastTarget = false;
             var title = UIKit.Outlined(UIKit.Label(plate.transform, "Duck Smash", 58, Color.white), new Color(0.25f, 0.05f, 0.45f, 0.7f), 3); title.rectTransform.offsetMin = new Vector2(0, -6);
         }
         var sub = UIKit.Label(headIn, "", 1, Color.clear); sub.gameObject.SetActive(false);
@@ -280,7 +280,7 @@ public class MapScreen : MonoBehaviour
 
     void Banner(string text, float x, float y, Color c)
     {
-        var bi = UIKit.Skin("plate_title") != null ? UIKit.SkinPanel(content, "plate_title", "Banner", 1.1f) : UIKit.Panel(content, c, "Banner");
+        var bi = UIKit.Skin("plate_banner") != null ? UIKit.SkinPanel(content, "plate_banner", "Banner", 1.1f) : UIKit.Panel(content, c, "Banner");
         var b = bi.rectTransform; bi.raycastTarget = false;
         b.anchorMin = b.anchorMax = new Vector2(0.5f, 0); b.sizeDelta = new Vector2(540, 108); b.anchoredPosition = new Vector2(x, y);
         var bl = UIKit.Outlined(UIKit.Label(b, text, 32, Color.white), new Color(0.25f, 0.05f, 0.45f, 0.7f), 2); bl.rectTransform.offsetMin = new Vector2(0, -4);
