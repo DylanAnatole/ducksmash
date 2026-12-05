@@ -115,7 +115,7 @@ public class GameController : MonoBehaviour
     int level, moves, startMoves, shotSmash, streak, pushes, score, stars, reward;
     static float fever; static bool frenzyReady;
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void ResetStatics() { fever = 0; frenzyReady = false; trailMat = null; pipMat = null; pipTrayMat = null; contactMat = null; stickerMat = null; rugLitMat = null; ambMat = null; bubTex = null; portalHole = null; flowTex = null; tagDuckIcon = null; templates.Clear(); tplRoot = null; }
+    static void ResetStatics() { fever = 0; frenzyReady = false; trailMat = null; pipMat = null; pipTrayMat = null; contactMat = null; stickerMat = null; rugLitMat = null; bandMat = null; bandTex = null; ambMat = null; bubTex = null; portalHole = null; flowTex = null; tagDuckIcon = null; templates.Clear(); tplRoot = null; }
 
     // Building a block from primitives + baking it costs ~0.5 ms; cloning a cached template is ~20x cheaper.
     // Every block/duck kind is built ONCE (under an inactive root) and Instantiate()d afterwards.
@@ -440,6 +440,8 @@ public class GameController : MonoBehaviour
             var q = Art.Prim(PrimitiveType.Quad, world, W(fd.x + fd.w / 2, fd.y + fd.h / 2, 0.026f), new Vector3(along * K, across * K, 1f), fl.m, new Vector3(90, yaw, 0));
             var qr = q.GetComponent<Renderer>(); qr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; qr.receiveShadows = false;
             fl.mesh = q.GetComponent<MeshFilter>().mesh; fl.Scroll(0);
+            var bq = Art.Prim(PrimitiveType.Quad, world, W(fd.x + fd.w / 2, fd.y + fd.h / 2, 0.024f), new Vector3(along * K * 1.06f, across * K * 1.25f, 1f), BandMat(), new Vector3(90, yaw, 0));
+            var bqr = bq.GetComponent<Renderer>(); bqr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; bqr.receiveShadows = false; bq.name = "FlowBand";
             flows.Add(fl);
         }
         int pIdx = 0;
@@ -3267,11 +3269,29 @@ public class GameController : MonoBehaviour
                 float u = (x + 0.5f) / S, v = (y + 0.5f) / S;
                 float chev = (0.62f - Mathf.Abs(v - 0.5f) * 0.6f) - u;                       // ">" shape: tip at the +u side
                 float line = Mathf.Clamp01(1f - Mathf.Abs(chev) / 0.07f) * Mathf.Clamp01((0.42f - Mathf.Abs(v - 0.5f)) / 0.08f);
-                float band = 0.12f;
+                float band = 0f;   // the band itself is a separate soft-edged quad (BandTex), so no hard rectangle shows
                 px[y * S + x] = Color.Lerp(new Color(0.55f, 0.95f, 1f, band), new Color(1f, 1f, 1f, 0.95f), line);
             }
         flowTex.SetPixels(px); flowTex.Apply();
         return flowTex;
+    }
+    static Texture2D bandTex; static Material bandMat;
+    static Material BandMat()
+    {   // faint aqua strip that fades out towards every edge (a current zone without a hard box outline)
+        if (bandMat != null) return bandMat;
+        const int S = 64; bandTex = new Texture2D(S, S, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+        var px = new Color[S * S];
+        for (int y = 0; y < S; y++)
+            for (int x = 0; x < S; x++)
+            {
+                float u = (x + 0.5f) / S, v = (y + 0.5f) / S;
+                float e = Mathf.Min(Mathf.Min(u, 1 - u) / 0.12f, Mathf.Min(v, 1 - v) / 0.3f);
+                e = Mathf.Clamp01(e); e = e * e * (3 - 2 * e);
+                px[y * S + x] = new Color(1f, 1f, 1f, 0.2f * e);
+            }
+        bandTex.SetPixels(px); bandTex.Apply();
+        bandMat = Art.Fade(new Color(0.6f, 0.95f, 1f, 1f)); bandMat.mainTexture = bandTex;
+        return bandMat;
     }
     static Material portalHole;
     static Material PortalHoleMat()
