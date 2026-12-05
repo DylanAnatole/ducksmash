@@ -836,7 +836,7 @@ public class GameController : MonoBehaviour
             var b = ambBubs[i]; if (!b.t) continue;
             b.age += dt; if (b.age >= b.life) SpawnBub(b, false);
             if (b.age < b.life * 0.92f && (i + Time.frameCount) % 8 == 0 && NearProp(b.p, 34f)) b.age = b.life * 0.92f;   // drifted into a prop (or one slid over it): pop
-            if (b.age < b.life * 0.92f && moving) for (int dk = 0; dk < ducks.Count; dk++) if ((ducks[dk].p - b.p).sqrMagnitude < 32f * 32f) { b.age = b.life * 0.92f; break; }   // a duck swims through it: pop
+            if (b.age < b.life * 0.92f && moving) for (int dk = 0; dk < ducks.Count; dk++) if ((ducks[dk].p - b.p).sqrMagnitude < 32f * 32f) { b.age = b.life * 0.92f; FxKit.PopFlash(W(b.p, 0.05f), 0.3f); Sfx.Play("pop", 0.25f, 1.6f); break; }   // a duck swims through it: pop
             b.p += b.v * dt; if (b.p.x < TX + 30 || b.p.x > TX + TW - 30) b.v.x = -b.v.x; if (b.p.y < TY + 30 || b.p.y > TY + TH - 40) b.v.y = -b.v.y;
             float k = b.age / b.life;   // swell in, hold, quick pop out
             float s = k < 0.2f ? Mathf.SmoothStep(0, 1, k / 0.2f) : k > 0.92f ? Mathf.Lerp(1.15f, 0f, (k - 0.92f) / 0.08f) : 1f + 0.04f * Mathf.Sin(b.age * 3f + i);
