@@ -124,10 +124,10 @@ public static partial class LevelLibrary
     // a straight line of one-touch pieces pointing at the dock (270, 810): deg = tilt from straight up (+ = right), d0 = distance of the first piece
     static IEnumerable<BlockDef> Ray(float deg, float d0, int n) { float a = deg * Mathf.Deg2Rad; for (int i = 0; i < n; i++) { float r = d0 + i * 38; yield return B(i % 2 == 0 ? "soap" : "glass", 270 + Mathf.Sin(a) * r, 810 - Mathf.Cos(a) * r); } }
     // a thick three-wide lane of ONE kind of piece pointing at the dock: the duck down its middle touches all three columns
-    static IEnumerable<BlockDef> Lane(string t, float deg, float d0, int n)
+    static IEnumerable<BlockDef> Lane(string t, float deg, float d0, int n, float along = 40, float across = 31)
     {
         float a = deg * Mathf.Deg2Rad; var dir = new Vector2(Mathf.Sin(a), -Mathf.Cos(a)); var side = new Vector2(-dir.y, dir.x);
-        for (int i = 0; i < n; i++) for (int k = -1; k <= 1; k++) { var p = new Vector2(270, 810) + dir * (d0 + i * 36) + side * (27 * k); yield return B(t, p.x, p.y); }
+        for (int i = 0; i < n; i++) for (int k = -1; k <= 1; k++) { var p = new Vector2(270, 810) + dir * (d0 + i * along) + side * (across * k); yield return B(t, p.x, p.y); }   // 40 x 31: props no longer pile into each other
     }
     static IEnumerable<BlockDef> Pile(int cols, int rows, float y0) { for (int c = 0; c < cols; c++) for (int r = 0; r < rows; r++) yield return B((c + r) % 2 == 0 ? "soap" : "glass", 270 + (c - (cols - 1) / 2f) * 36, y0 + r * 36); }
     static IEnumerable<BlockDef> Cluster(string t, float cx, float cy, int rows, int cols, float s)
