@@ -51,7 +51,8 @@ public static class DuckMeshArt
         float gloss = kind == "heavy" ? 0.95f : 0.85f;
         foreach (var t in root.GetComponentsInChildren<Transform>(true))
             if (t.name.StartsWith("Eye")) t.name = "Eye";             // GameController tìm đúng tên "Eye" để chớp mắt
-        Dress(root, "duck_" + kind, gloss, outline, Color.white, kind == "rainbow" ? Color.white : new Color(1f, 0.83f, 0.3f));
+        Dress(root, "duck_" + kind, gloss, outline, kind == "heavy" ? new Color(0.9f, 1f, 1.14f) : Color.white,   // heavy: cool steel-blue sheen instead of flat grey
+            kind == "rainbow" ? Color.white : new Color(1f, 0.83f, 0.3f));
 
         ring = Art.Prim(PrimitiveType.Cylinder, root, new Vector3(0, 0.02f, 0), new Vector3(1.45f, 0.01f, 1.45f),
                         Art.RingShared(new Color(0.37f, 0.9f, 0.37f, 0.75f)));
