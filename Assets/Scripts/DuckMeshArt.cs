@@ -303,7 +303,7 @@ public static class DuckMeshArt
             case "bumper": return 0.13f;
             case "stone": return 3f;    // special: all grey - the unbreakable wall never looks like a coloured breakable
             case "domino": return 2f;
-            case "laser": return 2f;    // charcoal gadget with white parts: never the purple of a bath bomb   // special: classic black-and-white domino (no hue at all)
+            case "laser": return 2.2f;   // plum-navy gadget (2.2): softer than the domino charcoal, still dark    // charcoal gadget with white parts: never the purple of a bath bomb   // special: classic black-and-white domino (no hue at all)
             default: return -1f;
         }
     }
@@ -323,7 +323,7 @@ public static class DuckMeshArt
                 var w = Color.HSVToRGB(hue, 0.16f, Mathf.Min(val, 0.97f)); w.a = cs[i].a; cs[i] = w; continue;
             }
             if (sat < 0.22f || val < 0.3f) continue;   // whites, greys and dark details keep their look
-            var c = hue > 2.5f ? new Color(0.55f, 0.57f, 0.63f) * Mathf.Lerp(0.85f, 1.15f, val) : hue > 1f ? new Color(0.2f, 0.2f, 0.25f) * Mathf.Lerp(0.9f, 1.25f, val) : Color.HSVToRGB(hue, Mathf.Clamp(sat, 0.45f, 0.78f), Mathf.Clamp(val, 0.58f, 0.93f));
+            var c = hue > 2.5f ? new Color(0.55f, 0.57f, 0.63f) * Mathf.Lerp(0.85f, 1.15f, val) : hue > 2.1f ? new Color(0.33f, 0.29f, 0.5f) * Mathf.Lerp(0.9f, 1.25f, val) : hue > 1f ? new Color(0.2f, 0.2f, 0.25f) * Mathf.Lerp(0.9f, 1.25f, val) : Color.HSVToRGB(hue, Mathf.Clamp(sat, 0.45f, 0.78f), Mathf.Clamp(val, 0.58f, 0.93f));
             c.a = cs[i].a; cs[i] = c;
         }
         m.colors = cs;
