@@ -808,13 +808,14 @@ public class GameController : MonoBehaviour
         if (b.Hard || b.type == "boss" || b.max <= 1 || b.max > 6) return;
         // HP bar: white bars on a dark navy tray - reads on every block colour (the old coral bars vanished on orange vases
         // and looked like a pink bow); a lost hit leaves an empty dark slot, like a health bar
-        if (pipMat == null) pipMat = Art.Mat(new Color(1f, 0.8f, 0.24f), 0.8f, 0, 0.35f, 0.002f);   // gold bars on navy = the UI's own HP-meter colours (white bars on white plates read as teeth)
-        if (pipTrayMat == null) pipTrayMat = Art.Mat(new Color(0.16f, 0.15f, 0.3f), 0.4f, 0, 0.2f, 0.002f);
+        if (pipMat == null) pipMat = Art.Mat(new Color(1f, 0.72f, 0.12f), 0.8f, 0, 0.3f, 0f);   // gold bars on navy = the UI's own HP-meter colours (white bars on white plates read as teeth)
+        if (pipTrayMat == null) pipTrayMat = Art.Mat(new Color(1f, 0.98f, 0.93f), 0.4f, 0, 0.5f, 0f);   // cream pill, no ink: a dark tray + gold bars read as sunglasses on every prop
         float top = b.type == "plates" ? 0.5f : b.type == "chest" ? 1.15f : b.type == "crate" ? 1.0f : 1.02f;
         // rounded pill tray (a hard cube read as a black-edged brick); bars stay flat - round pips read as eyes/sunglasses
-        var tray = Art.Prim(PrimitiveType.Capsule, b.view, new Vector3(0, top - 0.012f, 0), new Vector3(0.04f, (b.max * 0.19f + 0.12f) / 2f, 0.12f), pipTrayMat, new Vector3(0, 0, 90));
+        float zOff = 0f;
+        var tray = Art.Prim(PrimitiveType.Capsule, b.view, new Vector3(0, top - 0.012f, zOff), new Vector3(0.04f, (b.max * 0.19f + 0.12f) / 2f, 0.12f), pipTrayMat, new Vector3(0, 0, 90));
         tray.name = "PipTray"; { var tr = tray.GetComponent<Renderer>(); tr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; tr.receiveShadows = false; }
-        var root = Art.Root("Pips", b.view); root.localPosition = new Vector3(0, top + 0.006f, 0);
+        var root = Art.Root("Pips", b.view); root.localPosition = new Vector3(0, top + 0.006f, zOff);
         for (int i = 0; i < b.max; i++)
         {
             // HP shown as a short row of flat bars (round white dots read as "eyes" on every block)
