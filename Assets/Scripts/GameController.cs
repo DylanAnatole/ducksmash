@@ -79,9 +79,18 @@ public class GameController : MonoBehaviour
     const float OUTLINE_W = 0.0017f;
     const float DUCK_VIS = 1.22f;
     const float CANCEL_PULL = 44f;   // pull less than this and let go = cancelled shot   // ducks drawn a bit larger than their hit circle   // shared silhouette width (baked toys use smoothed normals, so boxes don't crack)
-    class Flow { public Rect r; public Vector2 dir; public Material m; public Mesh mesh; public float tu, tv; readonly Vector2[] uv = new Vector2[4];
-        // the shared material ignores tiling/offset, so the chevrons are tiled + scrolled through the quad's own UVs
-        public void Scroll(float off) { if (!mesh) return; uv[0] = new Vector2(off, 0); uv[1] = new Vector2(off + tu, 0); uv[2] = new Vector2(off, tv); uv[3] = new Vector2(off + tu, tv); mesh.uv = uv; } }
+    class Flow { public Rect r; public Vector2 dir; public Material m; public Mesh mesh; public float tu, tv; readonly Vector2[] uv = new Vector2[8]; public readonly float[] xs = { 0f, 0.15f, 0.85f, 1f };
+        // the shared material ignores tiling/offset, so the chevrons are tiled + scrolled through the strip's own UVs
+        public void Scroll(float off) { if (!mesh) return; for (int i = 0; i < 4; i++) { uv[i] = new Vector2(off + xs[i] * tu, 0); uv[4 + i] = new Vector2(off + xs[i] * tu, tv); } mesh.uv = uv; }
+        // a 3-segment strip whose end columns fade to clear (vertex alpha), so chevrons slide in and out instead of being cut in half at the edge
+        public Mesh Build(float along)
+        {
+            float f = Mathf.Clamp(40f / Mathf.Max(1f, along), 0.05f, 0.3f); xs[1] = f; xs[2] = 1f - f;
+            var vs = new Vector3[8]; var cs = new Color[8];
+            for (int i = 0; i < 4; i++) { vs[i] = new Vector3(xs[i] - 0.5f, -0.5f, 0); vs[4 + i] = new Vector3(xs[i] - 0.5f, 0.5f, 0); cs[i] = cs[4 + i] = new Color(1, 1, 1, i == 0 || i == 3 ? 0f : 1f); }
+            var tris = new int[18]; for (int c = 0; c < 3; c++) { int k = c * 6; tris[k] = c; tris[k + 1] = 5 + c; tris[k + 2] = c + 1; tris[k + 3] = 5 + c; tris[k + 4] = c; tris[k + 5] = 4 + c; }
+            mesh = new Mesh { vertices = vs, colors = cs, triangles = tris }; mesh.RecalculateNormals(); mesh.RecalculateBounds(); return mesh;
+        } }
     readonly List<Flow> flows = new List<Flow>();
     const float FLOW_ACC = 1500f;   // px/s^2 along the current
     Vector2 FlowAt(Vector2 p)
@@ -439,7 +448,7 @@ public class GameController : MonoBehaviour
             float yaw = horiz ? (fd.dx > 0 ? 0 : 180) : (fd.dy > 0 ? 90 : -90);
             var q = Art.Prim(PrimitiveType.Quad, world, W(fd.x + fd.w / 2, fd.y + fd.h / 2, 0.026f), new Vector3(along * K, across * K, 1f), fl.m, new Vector3(90, yaw, 0));
             var qr = q.GetComponent<Renderer>(); qr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; qr.receiveShadows = false;
-            fl.mesh = q.GetComponent<MeshFilter>().mesh; fl.Scroll(0);
+            q.GetComponent<MeshFilter>().sharedMesh = fl.Build(along); fl.Scroll(0);
             var bq = Art.Prim(PrimitiveType.Quad, world, W(fd.x + fd.w / 2, fd.y + fd.h / 2, 0.024f), new Vector3(along * K * 1.06f, across * K * 1.25f, 1f), BandMat(), new Vector3(90, yaw, 0));
             var bqr = bq.GetComponent<Renderer>(); bqr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; bqr.receiveShadows = false; bq.name = "FlowBand";
             flows.Add(fl);
