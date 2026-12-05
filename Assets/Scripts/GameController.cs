@@ -115,7 +115,7 @@ public class GameController : MonoBehaviour
     int level, moves, startMoves, shotSmash, streak, pushes, score, stars, reward;
     static float fever; static bool frenzyReady;
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void ResetStatics() { fever = 0; frenzyReady = false; trailMat = null; pipMat = null; pipTrayMat = null; contactMat = null; portalHole = null; flowTex = null; tagDuckIcon = null; templates.Clear(); tplRoot = null; }
+    static void ResetStatics() { fever = 0; frenzyReady = false; trailMat = null; pipMat = null; pipTrayMat = null; contactMat = null; stickerMat = null; portalHole = null; flowTex = null; tagDuckIcon = null; templates.Clear(); tplRoot = null; }
 
     // Building a block from primitives + baking it costs ~0.5 ms; cloning a cached template is ~20x cheaper.
     // Every block/duck kind is built ONCE (under an inactive root) and Instantiate()d afterwards.
@@ -752,6 +752,14 @@ public class GameController : MonoBehaviour
                 var sh = Art.Prim(PrimitiveType.Quad, v, new Vector3(0.04f, 0.015f, -0.04f), new Vector3(sx, sz, 1f), contactMat, new Vector3(90, 0, 0));
                 sh.name = "Contact"; var sr = sh.GetComponent<Renderer>(); sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; sr.receiveShadows = false;
             }
+            if (b.type == "pixel")
+            {   // sticker backing: a white disc a bit wider than the cell; the discs of a picture merge into one smooth,
+                // rounded outline, so the picture reads as a sticker instead of a stair-stepped ("răng cưa") cut-out
+                if (stickerMat == null) { stickerMat = Art.Fade(new Color(1f, 0.99f, 0.95f, 0.95f)); stickerMat.mainTexture = DiscTex(); stickerMat.renderQueue = 2980; }
+                float sd = Mathf.Max(b.w, b.h) * K * 2.3f;
+                var st = Art.Prim(PrimitiveType.Quad, v, new Vector3(0, 0.01f, 0), new Vector3(sd, sd, 1f), stickerMat, new Vector3(90, 0, 0));
+                st.name = "Sticker"; var str = st.GetComponent<Renderer>(); str.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; str.receiveShadows = false;
+            }
             return v;
         }, world);
         b.view.position = W(b.p);
@@ -764,7 +772,21 @@ public class GameController : MonoBehaviour
     }
 
     // ---------- hit-count pips: one dark dot per hit still needed, floating above multi-hit blocks ----------
-    static Material pipMat, pipTrayMat, contactMat;
+    static Material pipMat, pipTrayMat, contactMat, stickerMat;
+    // crisp anti-aliased disc (alpha), for the pixel-picture sticker backing
+    static Texture2D discTex;
+    static Texture2D DiscTex()
+    {
+        if (discTex != null) return discTex;
+        const int n = 64; discTex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+        var px = new Color[n * n];
+        for (int y = 0; y < n; y++) for (int x = 0; x < n; x++)
+        {
+            float d = new Vector2(x + 0.5f - n / 2f, y + 0.5f - n / 2f).magnitude / (n / 2f);
+            px[y * n + x] = new Color(1, 1, 1, Mathf.Clamp01((0.98f - d) * 24f));
+        }
+        discTex.SetPixels(px); discTex.Apply(); return discTex;
+    }
     float lastBreakRing = -9f;
     // round soft blob (radial falloff) for contact shadows
     static Texture2D BlobTex()
