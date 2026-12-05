@@ -8,7 +8,20 @@
   <link rel="apple-touch-icon" href="favicon.png">
   <meta name="theme-color" content="#4f9ef2">
   <style>
-    html, body { margin: 0; height: 100%; background: #fbe6e6; overflow: hidden; font-family: system-ui, sans-serif; }
+    html, body { margin: 0; height: 100%; overflow: hidden; font-family: system-ui, sans-serif; }
+    /* page backdrop beside the portrait game (laptops / tablets): soft aqua bathroom tiles with a light pool in the middle */
+    body { background:
+        radial-gradient(ellipse 60% 70% at 50% 45%, rgba(255,255,255,.75), rgba(255,255,255,0) 70%),
+        linear-gradient(90deg, rgba(255,255,255,.6) 3px, transparent 3px) 0 0 / 72px 72px,
+        linear-gradient(rgba(255,255,255,.6) 3px, transparent 3px) 0 0 / 72px 72px,
+        linear-gradient(#cdeef0, #c4dcf6); }
+    #bubbles { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+    #bubbles i { position: absolute; bottom: -80px; border-radius: 50%; border: 2px solid rgba(255,255,255,.85);
+      background: radial-gradient(circle at 32% 30%, rgba(255,255,255,.95) 0 14%, rgba(255,255,255,.18) 16% 60%, rgba(160,210,255,.15) 100%);
+      animation: rise linear infinite; }
+    @keyframes rise { 0% { transform: translate(0, 0); opacity: 0; } 10% { opacity: 1; } 50% { transform: translate(18px, -55vh); }
+      90% { opacity: 1; } 100% { transform: translate(-10px, -115vh); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { #bubbles { display: none; } }
     #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
     /* keep a 9:16 portrait frame that always fits the window */
     #unity-canvas { width: min(100vw, calc(100vh * 9 / 16)); height: min(100vh, calc(100vw * 16 / 9)); display: block;
@@ -32,6 +45,7 @@
   </style>
 </head>
 <body>
+  <div id="bubbles"><i style="left:6%;width:34px;height:34px;animation-duration:14s"></i><i style="left:14%;width:18px;height:18px;animation-duration:10s;animation-delay:-4s"></i><i style="left:22%;width:46px;height:46px;animation-duration:18s;animation-delay:-9s"></i><i style="left:77%;width:26px;height:26px;animation-duration:12s;animation-delay:-2s"></i><i style="left:85%;width:52px;height:52px;animation-duration:20s;animation-delay:-12s"></i><i style="left:93%;width:20px;height:20px;animation-duration:11s;animation-delay:-6s"></i></div>
   <div id="wrap"><canvas id="unity-canvas" tabindex="-1"></canvas></div>
   <div id="loading"><img id="logo" src="logo.png" alt="Duck Smash" style="width:min(78vw,340px);height:auto"><div id="bar"><div id="fill"></div></div><div id="lmsg" style="font-weight:600;font-size:14px">Đang tải 0%</div>
     <button id="retry" style="display:none;padding:10px 18px;border:0;border-radius:10px;background:#2f6fe0;color:#fff;font-weight:700"
