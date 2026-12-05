@@ -808,13 +808,14 @@ public class GameController : MonoBehaviour
         if (pipMat == null) pipMat = Art.Mat(new Color(1f, 0.8f, 0.24f), 0.8f, 0, 0.35f, 0.002f);   // gold bars on navy = the UI's own HP-meter colours (white bars on white plates read as teeth)
         if (pipTrayMat == null) pipTrayMat = Art.Mat(new Color(0.16f, 0.15f, 0.3f), 0.4f, 0, 0.2f, 0.002f);
         float top = b.type == "plates" ? 0.5f : b.type == "chest" ? 1.15f : b.type == "crate" ? 1.0f : 1.02f;
-        var tray = Art.Prim(PrimitiveType.Cube, b.view, new Vector3(0, top - 0.012f, 0), new Vector3(b.max * 0.19f + 0.06f, 0.04f, 0.13f), pipTrayMat);
+        // rounded pill tray (a hard cube read as a black-edged brick); bars stay flat - round pips read as eyes/sunglasses
+        var tray = Art.Prim(PrimitiveType.Capsule, b.view, new Vector3(0, top - 0.012f, 0), new Vector3(0.04f, (b.max * 0.19f + 0.12f) / 2f, 0.12f), pipTrayMat, new Vector3(0, 0, 90));
         tray.name = "PipTray"; { var tr = tray.GetComponent<Renderer>(); tr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; tr.receiveShadows = false; }
         var root = Art.Root("Pips", b.view); root.localPosition = new Vector3(0, top + 0.006f, 0);
         for (int i = 0; i < b.max; i++)
         {
             // HP shown as a short row of flat bars (round white dots read as "eyes" on every block)
-            var pip = Art.Prim(PrimitiveType.Cube, root, new Vector3((i - (b.max - 1) / 2f) * 0.19f, 0, 0), new Vector3(0.145f, 0.05f, 0.075f), pipMat);
+            var pip = Art.Prim(PrimitiveType.Cube, root, new Vector3((i - (b.max - 1) / 2f) * 0.19f, 0, 0), new Vector3(0.15f, 0.05f, 0.06f), pipMat);
             pip.name = "Pip" + i; var r = pip.GetComponent<Renderer>(); r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
         }
         b.pips = root;
