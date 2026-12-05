@@ -3649,7 +3649,7 @@ public class GameController : MonoBehaviour
         if (UIKit.Skin("coin") != null) coinDot.sprite = UIKit.Skin("coin"); else coinDot.color = Yellow;
         popReward = UIKit.Label(popStat, "", 50, new Color(0.75f, 0.45f, 0f)); UIKit.Place(popReward.rectTransform, 0.5f, 0.5f, 26, 0, 420, 90);
         popProg = UIKit.SkinPanel(card, "bar_track", "Prog", 1.3f).rectTransform; UIKit.Place(popProg, 0.5f, 1, 0, -620, 660, 64);   // thin rim, readable text
-        { var pf = UIKit.Panel(popProg, new Color(1f, 0.55f, 0.35f), "Fill"); if (UIKit.Skin("bar_red") != null) { pf.sprite = UIKit.Skin("bar_red"); pf.type = Image.Type.Sliced; pf.color = Color.white; pf.pixelsPerUnitMultiplier = 1.8f; } popProgFill = pf.rectTransform; }
+        { var pf = UIKit.Panel(popProg, new Color(1f, 0.55f, 0.35f), "Fill"); if (UIKit.Skin("bar_orange") != null) { pf.sprite = UIKit.Skin("bar_orange"); pf.type = Image.Type.Sliced; pf.color = Color.white; pf.pixelsPerUnitMultiplier = 1.8f; } popProgFill = pf.rectTransform; }
         popProgFill.anchorMin = Vector2.zero; popProgFill.anchorMax = new Vector2(0.5f, 1); popProgFill.offsetMin = new Vector2(5, 5); popProgFill.offsetMax = new Vector2(-5, -5);
         popProgTxt = UIKit.Outlined(UIKit.Label(popProg, "", 32, Color.white), new Color(0.1f, 0.12f, 0.3f), 2);
         var paBg = UIKit.Dot(card, new Color(0.92f, 0.94f, 0.98f), "ArtBg"); UIKit.Place(paBg.rectTransform, 0.5f, 1, 360, -250, 130, 130); paBg.raycastTarget = false;

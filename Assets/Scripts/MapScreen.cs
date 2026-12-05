@@ -102,7 +102,7 @@ public class MapScreen : MonoBehaviour
             if (tag.text.Length > 0)
             {   // pill behind the tag text
                 var pill = UIKit.Panel(img.transform, n > LevelLibrary.Onboarding ? LevelLibrary.TierColor(tier) : Ink, "TagPill"); pill.raycastTarget = false;
-                string ps = n <= LevelLibrary.Onboarding ? "bar_green" : tier == 0 ? "bar_green" : tier == 1 ? "bar_blue" : tier == 2 ? "pill_red" : "pill_purple";
+                string ps = n <= LevelLibrary.Onboarding ? "pill_green" : tier == 0 ? "pill_green" : tier == 1 ? "pill_blue" : tier == 2 ? "pill_red" : "pill_purple";
                 if (UIKit.Skin(ps) != null) { pill.sprite = UIKit.Skin(ps); pill.type = Image.Type.Sliced; pill.color = Color.white; pill.pixelsPerUnitMultiplier = 2.2f; }
                 UIKit.Outlined(tag, new Color(0.1f, 0.1f, 0.3f, 0.6f), 2);
                 var prt = pill.rectTransform; prt.anchorMin = prt.anchorMax = new Vector2(0.5f, 0.5f); prt.sizeDelta = new Vector2(tag.text.Length * 18 + 48, 50); prt.anchoredPosition = new Vector2(0, -size * 0.5f);
