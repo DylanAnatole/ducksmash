@@ -133,7 +133,7 @@ public static class DuckMeshArt
 
         float gloss = type == "screw" ? 0.9f : type == "chest" ? 0.7f : 0.4f;
         var tint = type == "pixel" ? Color.Lerp(color, new Color(1f, 0.97f, 0.95f), 0.1f) : Color.white;
-        Dress(v, "prop_" + file, gloss, 0.0017f, tint, type == "bathbomb" ? Color.white : new Color(1f, 0.83f, 0.3f));
+        Dress(v, "prop_" + file, gloss, PropOutline, tint, type == "bathbomb" ? Color.white : new Color(1f, 0.83f, 0.3f));
         if (file != type) new GameObject("__var_" + file).transform.SetParent(v, false);   // BlockShatter picks the matching pieces
 
         var arrow = v.Find("Arrow");
@@ -194,7 +194,7 @@ public static class DuckMeshArt
         var s = new Vector3(thick / 0.3f, thick / 0.3f, len);
         var rot = h >= w ? Quaternion.identity : Quaternion.Euler(0, 90, 0);
         foreach (Transform c in v) { c.localPosition = rot * Vector3.Scale(c.localPosition, s); c.localRotation = rot * c.localRotation; c.localScale = Vector3.Scale(c.localScale, s); }
-        Dress(v, "prop_bumper", 0.8f, 0.0017f, Color.white, Color.white);   // yellow rubber: never mistaken for the pink soap next to it
+        Dress(v, "prop_bumper", 0.8f, PropOutline, Color.white, Color.white);   // yellow rubber: never mistaken for the pink soap next to it
         Mark(v);
         v.gameObject.AddComponent<PropIdle>().Kind = "bumper";
         return true;
@@ -255,7 +255,7 @@ public static class DuckMeshArt
         if (prefab == null) return false;
         var go = Object.Instantiate(prefab, parent, false); go.name = "Extra_" + name;
         go.transform.localPosition = Vector3.zero; go.transform.localRotation = Quaternion.identity; go.transform.localScale = Vector3.one;
-        Dress(go.transform, "extra_" + name, gloss, 0.0017f, Color.white, Color.white);
+        Dress(go.transform, "extra_" + name, gloss, PropOutline, Color.white, Color.white);
         Mark(go.transform);
         return true;
     }
@@ -331,6 +331,8 @@ public static class DuckMeshArt
     }
 
     // ------------------------------------------------------------------ chung
+    // thinner prop outline (was 0.0017): dense boards read cleaner, items still separate from each other
+    const float PropOutline = 0.0012f;
     static void Dress(Transform root, string key, float gloss, float outline, Color tint, Color sparkCol)
     {
         foreach (var mr in root.GetComponentsInChildren<MeshRenderer>(true))
@@ -365,7 +367,7 @@ public static class DuckMeshArt
         var sh = holder != null ? holder.shader : Shader.Find(outline > 0f ? "DuckSmash/Toon" : "DuckSmash/ToonFlat");
         m = new Material(sh) { color = tint, enableInstancing = true };
         m.SetFloat("_UseVC", 1); m.SetFloat("_Gloss", gloss); m.SetFloat("_Outline", outline); m.SetFloat("_Ground", ground ? 1 : 0);
-        var ink = new Color(0.33f, 0.24f, 0.42f);
+        var ink = new Color(0.4f, 0.32f, 0.52f);   // softer plum ink (the old near-black made a busy board look heavy)
         // tinted (pixel-picture) cells: outline in a deeper shade of the cell's own colour, so a picture reads as one solid
         // shape instead of a grid of ink-boxed cubes
         if (tint != Color.white) { var deep = tint * 0.62f; deep.a = 1f; ink = Color.Lerp(deep, ink, 0.3f); }
