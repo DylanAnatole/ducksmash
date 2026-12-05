@@ -365,11 +365,11 @@ public class MapScreen : MonoBehaviour
                 foreach (var d in pd) d.color = n < max ? new Color(1f, 0.8f, 0.25f) : new Color(0.74f, 0.76f, 0.93f);
             if (UIKit.Skin("node_grey") != null)
             {   // kit art: yellow = current, green = easy, blue = medium, red = hard, purple = extreme, grey = locked
-                string sk = !open ? "node_grey" : n == max ? "node_yellow" : tier == 3 ? "node_purple" : tier == 2 ? "node_red" : tier == 1 ? "node_blue" : "node_green";   // one plain colour per tier: green easy, blue medium, red hard, purple extreme
-                nd.img.sprite = UIKit.Skin(sk); nd.img.color = !open ? new Color(0.85f, 0.87f, 0.92f) : Color.white;
+                string sk = n == max ? "node_yellow" : n <= LevelLibrary.Onboarding ? "node_green" : tier == 3 ? "node_purple" : tier == 2 ? "node_red" : tier == 1 ? "node_blue" : "node_green";   // one plain colour per tier: green easy, blue medium, red hard, purple extreme
+                nd.img.sprite = UIKit.Skin(sk); nd.img.color = !open ? new Color(1f, 1f, 1f, 0.42f) : Color.white;   // locked = a see-through pastel of its tier colour (was a column of dark grey stones)
             }
             nd.num.text = n.ToString();
-            nd.num.color = open ? Color.white : new Color(0.6f, 0.65f, 0.74f);
+            nd.num.color = open ? Color.white : new Color(1f, 1f, 1f, 0.9f);
             nd.stars.text = "";
             for (int i = 0; i < 3; i++) { nodeStars[n][i].gameObject.SetActive(s > 0); UIKit.SetStar(nodeStars[n][i], i < s, Yellow, new Color(1, 1, 1, 0.55f), 0.85f); }
             nd.img.transform.parent.localScale = Vector3.one * (n == max ? 1.12f : 1f);
