@@ -767,7 +767,7 @@ public class GameController : MonoBehaviour
         }, world);
         b.view.position = W(b.p);
         // toys read bigger than their hit circles: the board is the heart of the game
-        float vis = b.type == "pixel" ? 1.06f : b.type == "stone" ? 1.08f : b.type == "plank" || b.type == "screw" || b.type == "domino" || b.type == "boss" ? 1f : 1.16f;
+        float vis = b.type == "pixel" ? 1.06f : b.type == "stone" ? 1.08f : b.type == "plank" || b.type == "screw" || b.type == "domino" || b.type == "boss" ? 1f : 1.1f;   // was 1.16: a hair smaller so dense boards get a little gap between props
         b.view.localScale *= vis;
         b.baseScale = b.view.localScale;
         b.rends = b.view.GetComponentsInChildren<Renderer>().Where(r => r.sharedMaterial != null && r.sharedMaterial.HasProperty("_Emission")).ToArray();
