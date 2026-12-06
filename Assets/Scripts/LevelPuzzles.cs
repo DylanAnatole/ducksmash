@@ -157,10 +157,10 @@ public static partial class LevelLibrary
                 Bait(d, 270, 580, 248, 542, 292, 542, 226, 504, 270, 504, 314, 504);
                 Mix(d, 70, 110, 450, 650, "glass", "soap"); Mix(d, 430, 470, 450, 650, "soap", "glass");
                 return Ducks(d, "normal", "normal", "normal");
-            case 15:   // HARD milestone: two fortresses, doors facing the ducks in the middle
+            case 15:   // HARD milestone: two fortresses, doors facing the launcher (side doors left the bot 0/7 - nothing could reach the back rows)
                 d.hint = "Bắn vào cửa pháo đài";
-                Fort(d, 130, 460, "right", "plates"); Fort(d, 410, 460, "left", "plates");
-                Mix(d, 110, 430, 250, 250, "glass", "vase", "soap");
+                Fort(d, 130, 460, "down", "plates"); Fort(d, 410, 460, "down", "plates");
+                d.blocks.Add(B("bathbomb", 270, 300)); d.blocks.Add(B("soap", 230, 290)); d.blocks.Add(B("glass", 310, 290));   // top: a bath-bomb cluster right over the corridor (a full row up there was out of reach behind the forts)
                 Mix(d, 110, 430, 680, 680, "soap", "vase", "glass");
                 Duck(d, 270, 420); Duck(d, 270, 520, "heavy"); Duck(d, 270, 805);
                 return d;
