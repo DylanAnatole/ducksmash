@@ -367,6 +367,15 @@ public class MapScreen : MonoBehaviour
     public void Hide() => root.gameObject.SetActive(false);
 
     Button dailyBtn; Image dailyDot;
+    const int ALBUM_COINS = 500;
+    void AlbumReward()
+    {   // the whole picture album collected: a one-time prize
+        if (PlayerPrefs.GetInt("ds_album_done", 0) == 1 || !chestToast) return;
+        foreach (var id in LevelLibrary.ArtIds) if (!SaveData.HasArt(id)) return;
+        PlayerPrefs.SetInt("ds_album_done", 1); SaveData.Coins += ALBUM_COINS;
+        chestToastTxt.text = "Đủ bộ Album " + LevelLibrary.ArtIds.Length + " tranh!\n<size=30>+" + ALBUM_COINS + " xu thưởng sưu tầm</size>";
+        chestToast.gameObject.SetActive(true); chestToastT = 2.8f; Sfx.Play("coin"); Sfx.Play("star", 0.8f, 1.2f);
+    }
     Text chestTxt, chestToastTxt; RectTransform chestToast; float chestToastT;
     const int CHEST_STARS = 15, CHESTS = 6;
     void StarChests(int totalStars)
@@ -402,6 +411,7 @@ public class MapScreen : MonoBehaviour
         }
         if (albumCount != null) { int got = 0; foreach (var id in LevelLibrary.ArtIds) if (SaveData.HasArt(id)) got++; albumCount.text = got + "/" + LevelLibrary.ArtIds.Length; albumUnseen = false; foreach (var id in LevelLibrary.ArtIds) if (SaveData.HasArt(id) && !SaveData.ArtSeen(id)) albumUnseen = true; }
         foreach (var kv in artBadges) kv.Value.img.texture = BadgeTex(kv.Value.id, !SaveData.HasArt(kv.Value.id));
+        AlbumReward();
         int max = SaveData.MaxLevel, totalStars = 0;
         foreach (var nd in nodes)
         {
