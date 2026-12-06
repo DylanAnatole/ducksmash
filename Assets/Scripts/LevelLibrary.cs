@@ -215,9 +215,9 @@ public static partial class LevelLibrary
         { 1, 3 }, { 2, 3 }, { 3, 4 }, { 4, 5 }, { 5, 5 },
         // 6-30 measured (best-play bot, 4-5 runs each); spare shots shrink as the game goes on
         // 2026-12-04 re-run: 12, 23, 28 (Medium) were as tight as Hard levels -> median bot run + 2;
-        // 22, 29 (Hard) left no spare shot at all -> +1; 20, 25 (Extreme) the bot lost 3/3 -> +1, and on 2026-12-06 still 0/3 with 6-12 items left -> +2 more (a wall here loses players); 24 (Hard) 1/3 with 6 left -> +1; 15 redesigned (doors face the launcher, bot 4/4 in 8-9 shots) -> 10; unlimited-duck runs: 20 needs 13-16, 30 needs 9-14 -> 12 / 11; same runs: 22 needs 11-13 -> 12, 25 needs 11 -> 11, and the 3-star pars of 22/24/25/29 sat below the best bot run (3 stars impossible) -> best run / median
+        // 22, 29 (Hard) left no spare shot at all -> +1; 20, 25 (Extreme) the bot lost 3/3 -> +1, and on 2026-12-06 still 0/3 with 6-12 items left -> +2 more (a wall here loses players); 24 (Hard) 1/3 with 6 left -> +1; 15 redesigned (doors face the launcher, bot 4/4 in 8-9 shots) -> 10; unlimited-duck runs: 20 needs 13-16, 30 needs 9-14 -> 12 / 11; same runs: 22 needs 11-13 -> 12, 25 needs 11 -> 11, and the 3-star pars of 22/24/25/29 sat below the best bot run (3 stars impossible) -> best run / median; full sweep later lost 24 with 6 left at 8 shots, unlimited runs 4-15 -> 9
         { 6, 5 }, { 7, 14 }, { 8, 9 }, { 9, 5 }, { 10, 17 }, { 11, 8 }, { 12, 9 }, { 13, 8 }, { 14, 6 }, { 15, 10 },
-        { 16, 5 }, { 17, 7 }, { 18, 5 }, { 19, 8 }, { 20, 12 }, { 21, 6 }, { 22, 12 }, { 23, 9 }, { 24, 8 }, { 25, 11 },
+        { 16, 5 }, { 17, 7 }, { 18, 5 }, { 19, 8 }, { 20, 12 }, { 21, 6 }, { 22, 12 }, { 23, 9 }, { 24, 9 }, { 25, 11 },
         { 26, 5 }, { 27, 7 }, { 28, 8 }, { 29, 8 }, { 30, 11 },
     };
     // (3-star par, 2-star par) in shots: ~best bot run / median bot run (clamped to the budget)
