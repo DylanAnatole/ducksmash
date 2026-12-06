@@ -327,7 +327,7 @@ public class GameController : MonoBehaviour
         whirls.Clear(); portals.Clear(); portalTaught = false;
         foreach (var fl in flows) { if (fl.m) Destroy(fl.m); if (fl.mesh) Destroy(fl.mesh); }
         flows.Clear();
-        padClock = 0; shotsTaken = 0;
+        padClock = 0; shotsTaken = 0; freeContUsed = false;
         ducks.Clear(); blocks.Clear(); bumpers.Clear(); timers.Clear(); bits.Clear(); bitPool.Clear(); rings.Clear(); zaps.Clear(); dying.Clear();
         foreach (var c in coins) RecycleCoin(c.rt);
         coins.Clear(); slowTimer = camZoom = rushTimer = 0; rushLeft = rushCoins = 0; movesAtClear = -1; displayScore = 0;
@@ -2388,7 +2388,9 @@ public class GameController : MonoBehaviour
     static readonly Dictionary<int, int> fails = new Dictionary<int, int>(); int helpMoves;
     // win streak (hook): 3 campaign wins in a row -> the next level starts with a free special duck; a loss resets it
     static int WinStreak { get => PlayerPrefs.GetInt("ds_streak", 0); set => PlayerPrefs.SetInt("ds_streak", value); }
-    const int STREAK_GIFT = 3; int lostStreak;
+    const int STREAK_GIFT = 3; int lostStreak; bool freeContUsed;
+    // near-miss rescue: once per level, losing with ~80% cleared offers a free +3 ducks (and keeps the win streak)
+    bool FreeContinue => !freeContUsed && level > LevelLibrary.Onboarding && !LevelLibrary.IsSandbox(level) && goalTotal > 0 && GoalsLeft() <= Mathf.Max(2, goalTotal / 5);
     static string StreakGift(int lvl, int streak) => streak < STREAK_GIFT ? null : streak >= 5 && LevelLibrary.Unlocked("rocket", lvl) ? "rocket" : LevelLibrary.Unlocked("bomb", lvl) ? "bomb" : null;
     void Lose()
     {
@@ -4111,10 +4113,10 @@ public class GameController : MonoBehaviour
             popBody.text = "<size=34>" + (bossBlock != null && bossBlock.alive ? "Vua Bánh Quy còn " + bossBlock.hp + " máu: canh lúc vua trôi tới rồi bắn!" : pct >= 80 ? "Sắp xong rồi! Thêm lượt để phá nốt" : levelTip.Length > 0 ? "Mẹo: " + levelTip.Replace("MÀN KHÓ! ", "").Replace("SIÊU KHÓ! ", "") : "Thử góc khác hoặc dùng trợ giúp nhé") + "</size>"
                 + (level > LevelLibrary.Onboarding && level <= LevelLibrary.Count && fails.TryGetValue(level, out var fl) && fl <= 2 ? "\n<size=30><color=#2e9e52><b>Chơi lại: tặng thêm " + Mathf.Min(fl, 2) + " vịt!</b></color></size>" : "");
             if (level <= LevelLibrary.Onboarding && !LevelLibrary.IsSandbox(level)) popBody.text = "<size=34>Mỗi dải sáng là một phát: kéo ngược dải rồi thả!</size>";   // tutorial: repeat the one rule, no stats
-            else if (lostStreak >= 2) popBody.text += "\n<size=28><color=#d9480f>Mất chuỗi thắng " + lostStreak + " màn</color></size>";
+            else if (lostStreak >= 2) popBody.text += "\n<size=28><color=#d9480f>Tiếp tục để giữ chuỗi thắng " + lostStreak + " màn</color></size>";
             popReward.text = "";
-            bool canBuy = SaveData.Coins >= CONTINUE_PRICE;
-            UIKit.BtnText(popA).text = "+5 lượt · " + CONTINUE_PRICE + " xu";
+            bool canBuy = SaveData.Coins >= CONTINUE_PRICE || FreeContinue;
+            UIKit.BtnText(popA).text = FreeContinue ? "+3 vịt · Miễn phí!" : "+5 lượt · " + CONTINUE_PRICE + " xu";
             UIKit.SkinButton(popA.GetComponent<Image>(), canBuy ? new Color(0.3f, 0.75f, 0.4f) : new Color(0.72f, 0.75f, 0.8f));
             UIKit.BtnText(popB).text = "Chơi lại";
         }
@@ -4123,9 +4125,11 @@ public class GameController : MonoBehaviour
     void OnPopA()
     {
         if (state == "win") { if (HasNext) { ScreenFade.Kick(); StartLevel(level + 1); } else App.ShowMap(); }
-        else if (state == "lose" && SaveData.Coins >= CONTINUE_PRICE)
+        else if (state == "lose" && (FreeContinue || SaveData.Coins >= CONTINUE_PRICE))
         {
-            SaveData.Coins -= CONTINUE_PRICE; moves = 5 + traySpecials.Count; state = "play"; LoadDuck(false); foreach (var b in blocks) b.blinkT = 0.05f; popupRoot.gameObject.SetActive(false); Sfx.Play("coin");
+            if (FreeContinue) { freeContUsed = true; moves = 3 + traySpecials.Count; } else { SaveData.Coins -= CONTINUE_PRICE; moves = 5 + traySpecials.Count; }
+            if (lostStreak > 0) { WinStreak = lostStreak; lostStreak = 0; }   // continuing keeps the win streak alive
+            state = "play"; LoadDuck(false); foreach (var b in blocks) b.blinkT = 0.05f; popupRoot.gameObject.SetActive(false); Sfx.Play("coin");
         }
         else if (state == "lose")
         {   // not enough coins: say how many are missing instead of a dead button
