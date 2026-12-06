@@ -56,6 +56,8 @@ public static class SaveData
     public static int DailyDone { get => PlayerPrefs.GetInt(P + "daily_done", -9); set { PlayerPrefs.SetInt(P + "daily_done", value); PlayerPrefs.Save(); } }
     public static int DailyRun { get => PlayerPrefs.GetInt(P + "daily_run", 0); set { PlayerPrefs.SetInt(P + "daily_run", value); PlayerPrefs.Save(); } }
     public static bool DailyDoneToday => DailyDone == Today;
+    // star chests: one opens every 15 stars (6 in all); this counts the ones already opened
+    public static int StarChests { get => PlayerPrefs.GetInt(P + "starchest", 0); set { PlayerPrefs.SetInt(P + "starchest", value); PlayerPrefs.Save(); } }
 
     // Clears progress (levels, stars, coins, boosters) but keeps settings.
     public static void ResetProgress()
@@ -65,7 +67,7 @@ public static class SaveData
         for (int i = 1; i <= LevelLibrary.Count; i++) PlayerPrefs.DeleteKey(P + "star_" + i);
         foreach (var k in new[] { "hammer", "bomb", "moves" }) PlayerPrefs.DeleteKey(P + "b_" + k);
         PlayerPrefs.DeleteKey(P + "piggy");
-        PlayerPrefs.DeleteKey(P + "daily_done"); PlayerPrefs.DeleteKey(P + "daily_run");
+        PlayerPrefs.DeleteKey(P + "daily_done"); PlayerPrefs.DeleteKey(P + "daily_run"); PlayerPrefs.DeleteKey(P + "starchest");
         foreach (var a in LevelLibrary.ArtIds) PlayerPrefs.DeleteKey(P + "art_" + a);
         PlayerPrefs.Save();
     }

@@ -150,6 +150,18 @@ public class MapScreen : MonoBehaviour
         var sub = UIKit.Label(headIn, "", 1, Color.clear); sub.gameObject.SetActive(false);
         coinsTxt = Pill(headIn, -50, -86, Yellow, out var coinIcon); if (UIKit.Skin("coin") != null) { coinIcon.sprite = UIKit.Skin("coin"); coinIcon.color = Color.white; }
         starsTxt = Pill(headIn, 200, -86, Yellow, out var starIcon); starIcon.sprite = UIKit.Star; starIcon.color = Color.white; starIcon.preserveAspect = true;
+        {   // star chest meter: the next chest and how many stars it still needs
+            var cp = UIKit.SkinPanel(headIn, UIKit.Skin("pill_purple") != null ? "pill_purple" : "currency", "StarChest", 1.2f).rectTransform;
+            UIKit.Place(cp, 0, 0.5f, 668, -86, 200, 62);
+            var ci = UIKit.Dot(cp, Yellow, "Icon"); ci.sprite = UIKit.Skin("coins_pile") ?? UIKit.Star; ci.color = Color.white; ci.preserveAspect = true; ci.raycastTarget = false;
+            UIKit.Place(ci.rectTransform, 0, 0.5f, 14, 4, 64, 64);
+            chestTxt = UIKit.Outlined(UIKit.Label(cp, "", 28, Color.white), new Color(0.2f, 0.05f, 0.35f, 0.8f), 2); chestTxt.raycastTarget = false;
+            UIKit.Place(chestTxt.rectTransform, 0.5f, 0.5f, 22, 2, 150, 60);
+            chestToast = UIKit.SkinPanel(root, UIKit.Skin("plate_purple") != null ? "plate_purple" : "panel", "ChestToast", 1f).rectTransform;
+            UIKit.Place(chestToast, 0.5f, 1f, 0, -420, 900, 170); chestToast.GetComponent<Image>().raycastTarget = false;
+            chestToastTxt = UIKit.Outlined(UIKit.Label(chestToast, "", 40, Color.white), new Color(0.2f, 0.05f, 0.35f, 0.8f), 3); UIKit.Stretch(chestToastTxt.rectTransform);
+            chestToast.gameObject.SetActive(false);
+        }
         boostTxt = UIKit.Label(headIn, "", 1, Color.clear); boostTxt.gameObject.SetActive(false);   // booster counts live in-game now
         // daily challenge: a fresh layout each day, coins for clearing it, more for days in a row
         dailyBtn = UIKit.Btn(headIn, "", new Color(1f, 0.55f, 0.2f), Color.white, 28, () => { Sfx.Play("click"); App.StartLevel(LevelLibrary.DailyLevel); }, "Daily");
@@ -355,6 +367,24 @@ public class MapScreen : MonoBehaviour
     public void Hide() => root.gameObject.SetActive(false);
 
     Button dailyBtn; Image dailyDot;
+    Text chestTxt, chestToastTxt; RectTransform chestToast; float chestToastT;
+    const int CHEST_STARS = 15, CHESTS = 6;
+    void StarChests(int totalStars)
+    {   // open every chest the stars have reached: coins + one of each booster
+        int opened = 0;
+        while (SaveData.StarChests < CHESTS && totalStars >= (SaveData.StarChests + 1) * CHEST_STARS)
+        {
+            SaveData.StarChests = SaveData.StarChests + 1; opened++;
+            SaveData.Coins += 100;
+            foreach (var k in new[] { "hammer", "bomb", "moves" }) SaveData.SetBoost(k, SaveData.GetBoost(k) + 1);
+        }
+        if (opened > 0 && chestToast)
+        {
+            chestToastTxt.text = (opened > 1 ? "Mở " + opened + " rương sao!" : "Rương " + SaveData.StarChests * CHEST_STARS + " sao!") + "\n<size=30>+" + 100 * opened + " xu · +" + opened + " mỗi trợ giúp</size>";
+            chestToast.gameObject.SetActive(true); chestToastT = 2.8f; Sfx.Play("coin"); Sfx.Play("star", 0.8f, 1.1f);
+        }
+        if (chestTxt) chestTxt.text = SaveData.StarChests >= CHESTS ? "Đủ 6 rương" : totalStars + "/" + (SaveData.StarChests + 1) * CHEST_STARS + " sao";
+    }
     public void Refresh()
     {
         if (dailyBtn)
@@ -388,6 +418,7 @@ public class MapScreen : MonoBehaviour
             for (int i = 0; i < 3; i++) { nodeStars[n][i].gameObject.SetActive(s > 0); UIKit.SetStar(nodeStars[n][i], i < s, Yellow, new Color(1, 1, 1, 0.55f), 0.85f); }
             nd.img.transform.parent.localScale = Vector3.one * (n == max ? 1.12f : 1f);
         }
+        StarChests(totalStars);
         coinsTxt.text = SaveData.Coins >= 100000 ? (SaveData.Coins / 1000) + "k" : SaveData.Coins.ToString();
         starsTxt.text = totalStars + "/" + LevelLibrary.Count * 3;
         if (playBtn)
@@ -476,6 +507,12 @@ public class MapScreen : MonoBehaviour
     {
         if (!root.gameObject.activeSelf) return;
         Sfx.MusicMood(1f);
+        if (chestToastT > 0)
+        {   // star chest toast: pops in, holds, slides away
+            chestToastT -= Time.unscaledDeltaTime; float a = Mathf.Clamp01(chestToastT / 0.4f), pin = Mathf.Clamp01((2.8f - chestToastT) / 0.2f);
+            chestToast.localScale = Vector3.one * (0.8f + 0.2f * pin); chestToast.anchoredPosition = new Vector2(0, -420 + (1 - a) * 60);
+            if (chestToastT <= 0) chestToast.gameObject.SetActive(false);
+        }
         GlideScroll();
         UpdateLockedTap();
         UpdateJump();
