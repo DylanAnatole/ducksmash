@@ -215,17 +215,17 @@ public static partial class LevelLibrary
         { 1, 3 }, { 2, 3 }, { 3, 4 }, { 4, 5 }, { 5, 5 },
         // 6-30 measured (best-play bot, 4-5 runs each); spare shots shrink as the game goes on
         // 2026-12-04 re-run: 12, 23, 28 (Medium) were as tight as Hard levels -> median bot run + 2;
-        // 22, 29 (Hard) left no spare shot at all -> +1; 20, 25 (Extreme) the bot lost 3/3 -> +1, and on 2026-12-06 still 0/3 with 6-12 items left -> +2 more (a wall here loses players); 24 (Hard) 1/3 with 6 left -> +1; 15 redesigned (doors face the launcher, bot 4/4 in 8-9 shots) -> 10; unlimited-duck runs: 20 needs 13-16, 30 needs 9-14 -> 12 / 11; same runs: 22 needs 11-13 -> 12, 25 needs 11 -> 11, and the 3-star pars of 22/24/25/29 sat below the best bot run (3 stars impossible) -> best run / median; full sweep later lost 24 with 6 left at 8 shots, unlimited runs 4-15 -> 9; 8 cleared in 4 shots 5/5 -> 7 ducks, pars (4,5); 13 always 3 shots, 19 2-3, 21 always 2 -> 3-star pars were free: 13 (3,4) 7 ducks, 19 (3,4), 21 (2,3) 5 ducks
+        // 22, 29 (Hard) left no spare shot at all -> +1; 20, 25 (Extreme) the bot lost 3/3 -> +1, and on 2026-12-06 still 0/3 with 6-12 items left -> +2 more (a wall here loses players); 24 (Hard) 1/3 with 6 left -> +1; 15 redesigned (doors face the launcher, bot 4/4 in 8-9 shots) -> 10; unlimited-duck runs: 20 needs 13-16, 30 needs 9-14 -> 12 / 11; same runs: 22 needs 11-13 -> 12, 25 needs 11 -> 11, and the 3-star pars of 22/24/25/29 sat below the best bot run (3 stars impossible) -> best run / median; full sweep later lost 24 with 6 left at 8 shots, unlimited runs 4-15 -> 9; 8 cleared in 4 shots 5/5 -> 7 ducks, pars (4,5); 13 always 3 shots, 19 2-3, 21 always 2 -> 3-star pars were free: 13 (3,4) 7 ducks, 19 (3,4), 21 (2,3) 5 ducks; second pass: 16 always 3 and 18 always 4-5 (3-star par below best run) -> (3,4) / (4,5) + 6 ducks for 18; 11 mostly 2 -> (3,4)
         { 6, 5 }, { 7, 14 }, { 8, 7 }, { 9, 5 }, { 10, 17 }, { 11, 8 }, { 12, 9 }, { 13, 7 }, { 14, 6 }, { 15, 10 },
-        { 16, 5 }, { 17, 7 }, { 18, 5 }, { 19, 8 }, { 20, 12 }, { 21, 5 }, { 22, 12 }, { 23, 9 }, { 24, 9 }, { 25, 11 },
+        { 16, 5 }, { 17, 7 }, { 18, 6 }, { 19, 8 }, { 20, 12 }, { 21, 5 }, { 22, 12 }, { 23, 9 }, { 24, 9 }, { 25, 11 },
         { 26, 5 }, { 27, 7 }, { 28, 8 }, { 29, 8 }, { 30, 11 },
     };
     // (3-star par, 2-star par) in shots: ~best bot run / median bot run (clamped to the budget)
     static readonly Dictionary<int, (int, int)> ParTable = new Dictionary<int, (int, int)>
     {
         { 1, (1, 2) }, { 2, (1, 2) }, { 3, (2, 3) }, { 4, (3, 4) }, { 5, (3, 4) },
-        { 6, (2, 3) }, { 7, (5, 8) }, { 8, (4, 5) }, { 9, (2, 3) }, { 10, (10, 14) }, { 11, (5, 6) }, { 12, (5, 6) }, { 13, (3, 4) },
-        { 14, (2, 3) }, { 15, (8, 9) }, { 16, (2, 3) }, { 17, (4, 5) }, { 18, (3, 4) }, { 19, (3, 4) }, { 20, (10, 12) }, { 21, (2, 3) },
+        { 6, (2, 3) }, { 7, (5, 8) }, { 8, (4, 5) }, { 9, (2, 3) }, { 10, (10, 14) }, { 11, (3, 4) }, { 12, (5, 6) }, { 13, (3, 4) },
+        { 14, (2, 3) }, { 15, (8, 9) }, { 16, (3, 4) }, { 17, (4, 5) }, { 18, (4, 5) }, { 19, (3, 4) }, { 20, (10, 12) }, { 21, (2, 3) },
         { 22, (10, 11) }, { 23, (3, 5) }, { 24, (5, 7) }, { 25, (9, 10) }, { 26, (3, 4) }, { 27, (4, 6) }, { 28, (3, 4) }, { 29, (6, 7) }, { 30, (9, 11) },
     };
 
