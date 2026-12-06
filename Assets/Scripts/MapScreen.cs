@@ -153,7 +153,7 @@ public class MapScreen : MonoBehaviour
         boostTxt = UIKit.Label(headIn, "", 1, Color.clear); boostTxt.gameObject.SetActive(false);   // booster counts live in-game now
         // daily challenge: a fresh layout each day, coins for clearing it, more for days in a row
         dailyBtn = UIKit.Btn(headIn, "", new Color(1f, 0.55f, 0.2f), Color.white, 28, () => { Sfx.Play("click"); App.StartLevel(LevelLibrary.DailyLevel); }, "Daily");
-        UIKit.Place((RectTransform)dailyBtn.transform, 1, 0.5f, -235, 6, 170, 116);
+        UIKit.Place((RectTransform)dailyBtn.transform, 1, 0.5f, -240, 6, 180, 116);
         { var dt = UIKit.BtnText(dailyBtn); dt.lineSpacing = 0.85f; }
         dailyDot = UIKit.Dot(dailyBtn.transform, new Color(0.95f, 0.2f, 0.25f), "New"); dailyDot.raycastTarget = false;
         UIKit.Place(dailyDot.rectTransform, 1f, 1f, -10, -10, 36, 36);
@@ -361,7 +361,7 @@ public class MapScreen : MonoBehaviour
         {   // after the tutorial only; says whether today's is done and how long the run is
             dailyBtn.gameObject.SetActive(SaveData.MaxLevel > LevelLibrary.Onboarding);
             bool done = SaveData.DailyDoneToday; int run = SaveData.DailyRun;
-            UIKit.BtnText(dailyBtn).text = done ? "ĐÃ XONG\n<size=24>" + run + " ngày</size>" : "THỬ THÁCH\n<size=26>NGÀY</size>";
+            UIKit.BtnText(dailyBtn).text = done ? "<size=24>ĐÃ XONG</size>\n" + run + " ngày" : "<size=23>THỬ THÁCH</size>\nNGÀY";
             dailyDot.gameObject.SetActive(!done);
         }
         if (albumCount != null) { int got = 0; foreach (var id in LevelLibrary.ArtIds) if (SaveData.HasArt(id)) got++; albumCount.text = got + "/" + LevelLibrary.ArtIds.Length; albumUnseen = false; foreach (var id in LevelLibrary.ArtIds) if (SaveData.HasArt(id) && !SaveData.ArtSeen(id)) albumUnseen = true; }
