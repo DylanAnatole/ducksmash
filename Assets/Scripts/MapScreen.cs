@@ -400,7 +400,7 @@ public class MapScreen : MonoBehaviour
         {   // after the tutorial only; says whether today's is done and how long the run is
             dailyBtn.gameObject.SetActive(SaveData.MaxLevel > LevelLibrary.Onboarding);
             bool done = SaveData.DailyDoneToday; int run = SaveData.DailyRun;
-            UIKit.BtnText(dailyBtn).text = done ? "<size=24>ĐÃ XONG</size>\n" + run + " ngày" : "<size=23>THỬ THÁCH</size>\nNGÀY";
+            UIKit.BtnText(dailyBtn).text = done ? "<size=22>MÀN MỚI SAU</size>\n" + Mathf.Max(1, 24 - System.DateTime.Now.Hour) + " giờ" :"<size=23>THỬ THÁCH</size>\nNGÀY";
             dailyDot.gameObject.SetActive(!done);
             if (SaveData.MaxLevel > LevelLibrary.Onboarding && PlayerPrefs.GetInt("ds_daily_intro", 0) == 0 && chestToast)
             {   // first map after the tutorial: say what the new button is
