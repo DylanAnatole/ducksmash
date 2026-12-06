@@ -70,7 +70,7 @@ public class MapScreen : MonoBehaviour
         // section banners
         Banner("HƯỚNG DẪN  ·  MÀN 1–5", 220, NodePos(1).y - 20, Teal);
         Banner("THỬ THÁCH  ·  MÀN 6–" + LevelLibrary.Count, -230, NodePos(6).y - 90, PurpleDark);
-        Banner("ĐÍCH: MÀN " + LevelLibrary.Count + " · CỰC KHÓ", 0, NodePos(LevelLibrary.Count).y + 340, new Color(1f, 0.55f, 0.3f));   // end of the road
+        endBanner = Banner("ĐÍCH: MÀN " + LevelLibrary.Count + " · CỰC KHÓ", 0, NodePos(LevelLibrary.Count).y + 340, new Color(1f, 0.55f, 0.3f));   // end of the road
 
         for (int n = 1; n <= LevelLibrary.Count; n++)
         {
@@ -296,12 +296,14 @@ public class MapScreen : MonoBehaviour
         PlayerPrefs.Save(); albumUnseen = false;
     }
 
-    void Banner(string text, float x, float y, Color c)
+    Text endBanner;   // the finish-line banner turns into a "campaign cleared" one
+    Text Banner(string text, float x, float y, Color c)
     {
         var bi = UIKit.Skin("plate_banner") != null ? UIKit.SkinPanel(content, "plate_banner", "Banner", 1.1f) : UIKit.Panel(content, c, "Banner");
         var b = bi.rectTransform; bi.raycastTarget = false;
         b.anchorMin = b.anchorMax = new Vector2(0.5f, 0); b.sizeDelta = new Vector2(540, 108); b.anchoredPosition = new Vector2(x, y);
         var bl = UIKit.Outlined(UIKit.Label(b, text, 32, Color.white), new Color(0.25f, 0.05f, 0.45f, 0.7f), 2); bl.rectTransform.offsetMin = new Vector2(0, -4);
+        return bl;
     }
 
     // zig-zag: 4 columns going up
@@ -405,6 +407,7 @@ public class MapScreen : MonoBehaviour
     }
     public void Refresh()
     {
+        if (endBanner) endBanner.text = CampaignDone() ? "ĐÃ PHÁ ĐẢO " + LevelLibrary.Count + " MÀN!" : "ĐÍCH: MÀN " + LevelLibrary.Count + " · CỰC KHÓ";
         if (dailyBtn)
         {   // after the tutorial only; says whether today's is done and how long the run is
             dailyBtn.gameObject.SetActive(SaveData.MaxLevel > LevelLibrary.Onboarding);
