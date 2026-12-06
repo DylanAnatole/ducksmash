@@ -215,18 +215,18 @@ public static partial class LevelLibrary
         { 1, 3 }, { 2, 3 }, { 3, 4 }, { 4, 5 }, { 5, 5 },
         // 6-30 measured (best-play bot, 4-5 runs each); spare shots shrink as the game goes on
         // 2026-12-04 re-run: 12, 23, 28 (Medium) were as tight as Hard levels -> median bot run + 2;
-        // 22, 29 (Hard) left no spare shot at all -> +1; 20, 25 (Extreme) the bot lost 3/3 -> +1, and on 2026-12-06 still 0/3 with 6-12 items left -> +2 more (a wall here loses players); 24 (Hard) 1/3 with 6 left -> +1; 15 redesigned (doors face the launcher, bot 4/4 in 8-9 shots) -> 10
+        // 22, 29 (Hard) left no spare shot at all -> +1; 20, 25 (Extreme) the bot lost 3/3 -> +1, and on 2026-12-06 still 0/3 with 6-12 items left -> +2 more (a wall here loses players); 24 (Hard) 1/3 with 6 left -> +1; 15 redesigned (doors face the launcher, bot 4/4 in 8-9 shots) -> 10; unlimited-duck runs: 20 needs 13-16, 30 needs 9-14 -> 12 / 11
         { 6, 5 }, { 7, 14 }, { 8, 9 }, { 9, 5 }, { 10, 17 }, { 11, 8 }, { 12, 9 }, { 13, 8 }, { 14, 6 }, { 15, 10 },
-        { 16, 5 }, { 17, 7 }, { 18, 5 }, { 19, 8 }, { 20, 10 }, { 21, 6 }, { 22, 11 }, { 23, 9 }, { 24, 8 }, { 25, 10 },
-        { 26, 5 }, { 27, 7 }, { 28, 8 }, { 29, 8 }, { 30, 10 },
+        { 16, 5 }, { 17, 7 }, { 18, 5 }, { 19, 8 }, { 20, 12 }, { 21, 6 }, { 22, 11 }, { 23, 9 }, { 24, 8 }, { 25, 10 },
+        { 26, 5 }, { 27, 7 }, { 28, 8 }, { 29, 8 }, { 30, 11 },
     };
     // (3-star par, 2-star par) in shots: ~best bot run / median bot run (clamped to the budget)
     static readonly Dictionary<int, (int, int)> ParTable = new Dictionary<int, (int, int)>
     {
         { 1, (1, 2) }, { 2, (1, 2) }, { 3, (2, 3) }, { 4, (3, 4) }, { 5, (3, 4) },
         { 6, (2, 3) }, { 7, (5, 8) }, { 8, (6, 7) }, { 9, (2, 3) }, { 10, (10, 14) }, { 11, (5, 6) }, { 12, (5, 6) }, { 13, (5, 7) },
-        { 14, (2, 3) }, { 15, (8, 9) }, { 16, (2, 3) }, { 17, (4, 5) }, { 18, (3, 4) }, { 19, (3, 5) }, { 20, (6, 7) }, { 21, (4, 5) },
-        { 22, (5, 8) }, { 23, (3, 5) }, { 24, (4, 6) }, { 25, (5, 6) }, { 26, (3, 4) }, { 27, (4, 6) }, { 28, (3, 4) }, { 29, (4, 5) }, { 30, (5, 7) },
+        { 14, (2, 3) }, { 15, (8, 9) }, { 16, (2, 3) }, { 17, (4, 5) }, { 18, (3, 4) }, { 19, (3, 5) }, { 20, (10, 12) }, { 21, (4, 5) },
+        { 22, (5, 8) }, { 23, (3, 5) }, { 24, (4, 6) }, { 25, (5, 6) }, { 26, (3, 4) }, { 27, (4, 6) }, { 28, (3, 4) }, { 29, (4, 5) }, { 30, (9, 11) },
     };
 
     static LevelDef L(int moves, string hint, params (float x, float y, string k)[] ducks)
