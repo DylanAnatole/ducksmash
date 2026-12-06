@@ -401,7 +401,7 @@ public class MapScreen : MonoBehaviour
             chestToastTxt.text = (opened > 1 ? "Mở " + opened + " rương sao!" : "Rương " + SaveData.StarChests * CHEST_STARS + " sao!") + "\n<size=30>+" + 100 * opened + " xu · +" + opened + " mỗi trợ giúp</size>";
             chestToast.gameObject.SetActive(true); chestToastT = 2.8f; Sfx.Play("coin"); Sfx.Play("star", 0.8f, 1.1f);
         }
-        if (chestTxt) chestTxt.text = SaveData.StarChests >= CHESTS ? "Đủ 6 rương" : totalStars + "/" + (SaveData.StarChests + 1) * CHEST_STARS + " sao";
+        if (chestTxt) chestTxt.text = SaveData.StarChests >= CHESTS ? "Đủ rương" : totalStars + "/" + (SaveData.StarChests + 1) * CHEST_STARS + " sao";
     }
     public void Refresh()
     {
