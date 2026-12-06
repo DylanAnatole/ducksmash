@@ -67,7 +67,7 @@ public static class SaveData
         for (int i = 1; i <= LevelLibrary.Count; i++) PlayerPrefs.DeleteKey(P + "star_" + i);
         foreach (var k in new[] { "hammer", "bomb", "moves" }) PlayerPrefs.DeleteKey(P + "b_" + k);
         PlayerPrefs.DeleteKey(P + "piggy");
-        PlayerPrefs.DeleteKey(P + "daily_done"); PlayerPrefs.DeleteKey(P + "daily_run"); PlayerPrefs.DeleteKey(P + "starchest");
+        PlayerPrefs.DeleteKey(P + "daily_done"); PlayerPrefs.DeleteKey(P + "daily_run"); PlayerPrefs.DeleteKey(P + "starchest"); PlayerPrefs.DeleteKey(P + "daily_intro");
         foreach (var a in LevelLibrary.ArtIds) PlayerPrefs.DeleteKey(P + "art_" + a);
         PlayerPrefs.Save();
     }

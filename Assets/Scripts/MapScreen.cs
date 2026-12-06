@@ -393,6 +393,12 @@ public class MapScreen : MonoBehaviour
             bool done = SaveData.DailyDoneToday; int run = SaveData.DailyRun;
             UIKit.BtnText(dailyBtn).text = done ? "<size=24>ĐÃ XONG</size>\n" + run + " ngày" : "<size=23>THỬ THÁCH</size>\nNGÀY";
             dailyDot.gameObject.SetActive(!done);
+            if (SaveData.MaxLevel > LevelLibrary.Onboarding && PlayerPrefs.GetInt("ds_daily_intro", 0) == 0 && chestToast)
+            {   // first map after the tutorial: say what the new button is
+                PlayerPrefs.SetInt("ds_daily_intro", 1);
+                chestToastTxt.text = "Mở khoá Thử thách ngày!\n<size=30>Mỗi ngày một màn mới, thắng nhận xu</size>";
+                chestToast.gameObject.SetActive(true); chestToastT = 2.8f; Sfx.Play("star", 0.8f, 1.1f);
+            }
         }
         if (albumCount != null) { int got = 0; foreach (var id in LevelLibrary.ArtIds) if (SaveData.HasArt(id)) got++; albumCount.text = got + "/" + LevelLibrary.ArtIds.Length; albumUnseen = false; foreach (var id in LevelLibrary.ArtIds) if (SaveData.HasArt(id) && !SaveData.ArtSeen(id)) albumUnseen = true; }
         foreach (var kv in artBadges) kv.Value.img.texture = BadgeTex(kv.Value.id, !SaveData.HasArt(kv.Value.id));
