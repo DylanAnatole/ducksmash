@@ -36,7 +36,7 @@ public static partial class LevelLibrary
     public const int TestLevel = 99;   // sandbox level for trying new mechanics (not on the 25-level path, saves nothing)
     public const int SmashLevel = 101, SmashCount = 3;   // "phá đồ" destruction test levels 101..103
     public static bool IsSandbox(int n) => n >= TestLevel;
-    public static string Title(int n) => n == DailyLevel ? "Thử thách" : n == TestLevel ? "Màn thử" : n >= SmashLevel ? "Phá đồ " + (n - SmashLevel + 1)
+    public static string Title(int n) => n == DailyLevel ? "Thử thách" : n == TestLevel ? "Sân chơi" : n >= SmashLevel ? "Phá đồ " + (n - SmashLevel + 1)
         : n <= Onboarding ? "Hướng dẫn " + n : "Màn " + n + " · " + TierName(Tier(n));
 
     // Difficulty tiers: 0 = Dễ, 1 = Vừa (trung bình), 2 = Khó, 3 = Cực khó.
