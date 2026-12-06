@@ -151,6 +151,12 @@ public class MapScreen : MonoBehaviour
         coinsTxt = Pill(headIn, -50, -86, Yellow, out var coinIcon); if (UIKit.Skin("coin") != null) { coinIcon.sprite = UIKit.Skin("coin"); coinIcon.color = Color.white; }
         starsTxt = Pill(headIn, 200, -86, Yellow, out var starIcon); starIcon.sprite = UIKit.Star; starIcon.color = Color.white; starIcon.preserveAspect = true;
         boostTxt = UIKit.Label(headIn, "", 1, Color.clear); boostTxt.gameObject.SetActive(false);   // booster counts live in-game now
+        // daily challenge: a fresh layout each day, coins for clearing it, more for days in a row
+        dailyBtn = UIKit.Btn(headIn, "", new Color(1f, 0.55f, 0.2f), Color.white, 28, () => { Sfx.Play("click"); App.StartLevel(LevelLibrary.DailyLevel); }, "Daily");
+        UIKit.Place((RectTransform)dailyBtn.transform, 1, 0.5f, -235, 6, 170, 116);
+        { var dt = UIKit.BtnText(dailyBtn); dt.lineSpacing = 0.85f; }
+        dailyDot = UIKit.Dot(dailyBtn.transform, new Color(0.95f, 0.2f, 0.25f), "New"); dailyDot.raycastTarget = false;
+        UIKit.Place(dailyDot.rectTransform, 1f, 1f, -10, -10, 36, 36);
         var gear = UIKit.Btn(headIn, "", Color.white, Ink, 30, () => App.OpenSettings(false), "Settings");
         UIKit.Place((RectTransform)gear.transform, 1, 0.5f, -78, 0, 116, 116);
         if (UIKit.Skin("gear") != null) { var gi = gear.GetComponent<Image>(); gi.sprite = UIKit.Skin("gear"); gi.type = Image.Type.Simple; gi.color = Color.white; gi.preserveAspect = true; }
@@ -348,8 +354,16 @@ public class MapScreen : MonoBehaviour
 
     public void Hide() => root.gameObject.SetActive(false);
 
+    Button dailyBtn; Image dailyDot;
     public void Refresh()
     {
+        if (dailyBtn)
+        {   // after the tutorial only; says whether today's is done and how long the run is
+            dailyBtn.gameObject.SetActive(SaveData.MaxLevel > LevelLibrary.Onboarding);
+            bool done = SaveData.DailyDoneToday; int run = SaveData.DailyRun;
+            UIKit.BtnText(dailyBtn).text = done ? "ĐÃ XONG\n<size=24>" + run + " ngày</size>" : "THỬ THÁCH\n<size=26>NGÀY</size>";
+            dailyDot.gameObject.SetActive(!done);
+        }
         if (albumCount != null) { int got = 0; foreach (var id in LevelLibrary.ArtIds) if (SaveData.HasArt(id)) got++; albumCount.text = got + "/" + LevelLibrary.ArtIds.Length; albumUnseen = false; foreach (var id in LevelLibrary.ArtIds) if (SaveData.HasArt(id) && !SaveData.ArtSeen(id)) albumUnseen = true; }
         foreach (var kv in artBadges) kv.Value.img.texture = BadgeTex(kv.Value.id, !SaveData.HasArt(kv.Value.id));
         int max = SaveData.MaxLevel, totalStars = 0;

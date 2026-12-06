@@ -51,6 +51,12 @@ public static class SaveData
     public static bool Music { get => PlayerPrefs.GetInt(P + "mus", 1) == 1; set { PlayerPrefs.SetInt(P + "mus", value ? 1 : 0); PlayerPrefs.Save(); } }
     public static bool Vibration { get => PlayerPrefs.GetInt(P + "vib", 1) == 1; set { PlayerPrefs.SetInt(P + "vib", value ? 1 : 0); PlayerPrefs.Save(); } }
 
+    // daily challenge: day index (local date), the last day it was cleared, and the run of consecutive days
+    public static int Today => (int)(System.DateTime.Now.Date - new System.DateTime(2026, 1, 1)).TotalDays;
+    public static int DailyDone { get => PlayerPrefs.GetInt(P + "daily_done", -9); set { PlayerPrefs.SetInt(P + "daily_done", value); PlayerPrefs.Save(); } }
+    public static int DailyRun { get => PlayerPrefs.GetInt(P + "daily_run", 0); set { PlayerPrefs.SetInt(P + "daily_run", value); PlayerPrefs.Save(); } }
+    public static bool DailyDoneToday => DailyDone == Today;
+
     // Clears progress (levels, stars, coins, boosters) but keeps settings.
     public static void ResetProgress()
     {
@@ -59,6 +65,7 @@ public static class SaveData
         for (int i = 1; i <= LevelLibrary.Count; i++) PlayerPrefs.DeleteKey(P + "star_" + i);
         foreach (var k in new[] { "hammer", "bomb", "moves" }) PlayerPrefs.DeleteKey(P + "b_" + k);
         PlayerPrefs.DeleteKey(P + "piggy");
+        PlayerPrefs.DeleteKey(P + "daily_done"); PlayerPrefs.DeleteKey(P + "daily_run");
         foreach (var a in LevelLibrary.ArtIds) PlayerPrefs.DeleteKey(P + "art_" + a);
         PlayerPrefs.Save();
     }
