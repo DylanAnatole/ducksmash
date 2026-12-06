@@ -196,7 +196,7 @@ public class MapScreen : MonoBehaviour
             var po = pill.gameObject.AddComponent<Outline>(); po.effectColor = Color.white; po.effectDistance = new Vector2(3, -3);
             albumCount = UIKit.Label(pill.transform, "", 28, Color.white); albumCount.raycastTarget = false; UIKit.Stretch(albumCount.rectTransform);
         }
-        playBtn = UIKit.Btn(dock, "", new Color(0.3f, 0.75f, 0.4f), Color.white, 46, () => { Sfx.Play("click"); App.StartLevel(Mathf.Min(SaveData.MaxLevel, LevelLibrary.Count)); }, "Play");
+        playBtn = UIKit.Btn(dock, "", new Color(0.3f, 0.75f, 0.4f), Color.white, 46, () => { Sfx.Play("click"); App.StartLevel(PlayTarget()); }, "Play");
         UIKit.Place((RectTransform)playBtn.transform, 0.5f, 0.5f, -95, 4, 380, 140);
         var smash = UIKit.Btn(dock, "PHÁ\nĐỒ", new Color(0.55f, 0.4f, 0.95f), Color.white, 34, () => { Sfx.Play("click"); App.StartLevel(LevelLibrary.SmashLevel); }, "SmashLevels");
         UIKit.Place((RectTransform)smash.transform, 0.5f, 0.5f, 200, 4, 170, 130);
@@ -367,6 +367,15 @@ public class MapScreen : MonoBehaviour
     public void Hide() => root.gameObject.SetActive(false);
 
     Button dailyBtn; Image dailyDot;
+    // after the last level is cleared, PLAY goes star-hunting: the first campaign level still short of 3 stars
+    static bool CampaignDone() => SaveData.GetStars(LevelLibrary.Count) > 0;
+    static int PlayTarget()
+    {
+        int nx = Mathf.Min(SaveData.MaxLevel, LevelLibrary.Count);
+        if (!CampaignDone()) return nx;
+        for (int n = LevelLibrary.Onboarding + 1; n <= LevelLibrary.Count; n++) if (SaveData.GetStars(n) < 3) return n;
+        return nx;
+    }
     const int ALBUM_COINS = 500;
     void AlbumReward()
     {   // the whole picture album collected: a one-time prize
@@ -439,9 +448,10 @@ public class MapScreen : MonoBehaviour
         starsTxt.text = totalStars + "/" + LevelLibrary.Count * 3;
         if (playBtn)
         {   // the play button also says how hard the next level is (same words as the node tags)
-            int nx = Mathf.Min(max, LevelLibrary.Count);
+            int nx = PlayTarget();
             string sub = nx <= LevelLibrary.Onboarding ? "HƯỚNG DẪN" : LevelLibrary.TierName(LevelLibrary.Tier(nx)).ToUpper();
-            UIKit.BtnText(playBtn).text = "CHƠI MÀN " + nx + "\n" + "<size=26><color=#fff7c2>" + sub + "</color></size>";
+            bool hunt = CampaignDone() && nx != LevelLibrary.Count;
+            UIKit.BtnText(playBtn).text = (hunt ? "<size=40>SĂN SAO · MÀN " + nx + "</size>" : "CHƠI MÀN " + nx) + "\n" + "<size=26><color=#fff7c2>" + (hunt ? SaveData.GetStars(nx) + "/3 SAO · " + sub : sub) + "</color></size>";
         }
         boostTxt.text = "Búa " + SaveData.GetBoost("hammer") + " · Bom " + SaveData.GetBoost("bomb") + " · +3 lượt " + SaveData.GetBoost("moves");
     }
