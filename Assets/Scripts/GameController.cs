@@ -179,6 +179,8 @@ public class GameController : MonoBehaviour
     bool aimVisible = true; RectTransform dynLayer, objFill; int goalTotal, shownLeft = -1; float objTarget; float goalPulse; int shownMoves = -1, shownScore = -1, shownStreak = -1;
     float swoop, flashA, hudTick; Image flashImg; int comboShown = -1; Block bossBlock;
     int dominoFalls, shotClears; string levelArt; bool newArt; int prevBest;   // stars this level had before this win (0 = first clear)
+    // after the daily challenge, the big button goes back to the campaign level instead of a second 'map' button
+    int DailyBack => level == LevelLibrary.DailyLevel && SaveData.MaxLevel > LevelLibrary.Onboarding ? Mathf.Min(SaveData.MaxLevel, LevelLibrary.Count) : 0;
     bool HasNext => level < LevelLibrary.Count || (level >= LevelLibrary.SmashLevel && level < LevelLibrary.SmashLevel + LevelLibrary.SmashCount - 1);
     class Line { public List<Block> m; public bool hz, done; public float c, a, b; }
     readonly List<Line> lines = new List<Line>();
@@ -4112,6 +4114,7 @@ public class GameController : MonoBehaviour
             UIKit.BtnText(popA).text = HasNext ? "MÀN TIẾP" : "VỀ BẢN ĐỒ";
             if (HasNext && !sandbox && !LevelLibrary.IsSandbox(level + 1) && LevelLibrary.Tier(level + 1) >= 2)   // heads-up: the next one is a hard level
                 UIKit.BtnText(popA).text = "MÀN TIẾP <size=40><color=#fff07a>· " + LevelLibrary.TierName(LevelLibrary.Tier(level + 1)).ToUpper() + "</color></size>";
+            if (DailyBack > 0) UIKit.BtnText(popA).text = "CHƠI MÀN " + DailyBack;
             UIKit.BtnText(popB).text = "Chơi lại";
             UIKit.SkinButton(popA.GetComponent<Image>(), new Color(0.3f, 0.75f, 0.4f));
         }
@@ -4141,7 +4144,7 @@ public class GameController : MonoBehaviour
 
     void OnPopA()
     {
-        if (state == "win") { if (HasNext) { ScreenFade.Kick(); StartLevel(level + 1); } else App.ShowMap(); }
+        if (state == "win") { if (HasNext) { ScreenFade.Kick(); StartLevel(level + 1); } else if (DailyBack > 0) { ScreenFade.Kick(); StartLevel(DailyBack); } else App.ShowMap(); }
         else if (state == "lose" && (FreeContinue || SaveData.Coins >= CONTINUE_PRICE))
         {
             if (FreeContinue) { freeContUsed = true; moves = 3 + traySpecials.Count; } else { SaveData.Coins -= CONTINUE_PRICE; moves = 5 + traySpecials.Count; }
