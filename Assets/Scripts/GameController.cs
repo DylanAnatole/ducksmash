@@ -2107,6 +2107,7 @@ public class GameController : MonoBehaviour
     void Win()
     {
         state = "win"; fails.Remove(level);
+        if (level > LevelLibrary.Onboarding && level <= LevelLibrary.Count && !LevelLibrary.IsSandbox(level)) WinStreak = WinStreak + 1;
         int left = movesAtClear >= 0 ? movesAtClear : moves; leftAtWin = left;
         stars = shotsTaken <= par3 ? 3 : shotsTaken <= par2 ? 2 : 1;
         score += left * 150;
@@ -2205,6 +2206,13 @@ public class GameController : MonoBehaviour
             traySpecials.Add(nw.kind); if (moves < traySpecials.Count + 1) moves = startMoves = traySpecials.Count + 1;
             loadKind = nw.kind; LoadDuck(false); trayDirty = true;
             hint = "Thử " + Cap(nw.name) + "!";
+        }
+        var gift = nw == null && level > LevelLibrary.Onboarding && level <= LevelLibrary.Count && !LevelLibrary.IsSandbox(level) ? StreakGift(level, WinStreak) : null;
+        if (gift != null)
+        {   // streak reward: one waiting plain duck becomes a special (no extra shot, so par and stars stay fair)
+            traySpecials.Add(gift); if (moves < traySpecials.Count + 1) moves = startMoves = traySpecials.Count + 1;
+            loadKind = gift; LoadDuck(false); trayDirty = true;
+            introBody.text += "\n<size=30><color=#d9480f><b>Chuỗi thắng " + WinStreak + " màn: tặng " + (gift == "rocket" ? "Vịt Tên lửa" : "Vịt Bom") + "!</b></color></size>";
         }
         if (nw == null && introIcon != null) { introIcon.gameObject.SetActive(false); UIKit.Place(introBody.rectTransform, 0.5f, 0.5f, 0, -30, 920, 160); }
         introBody.verticalOverflow = VerticalWrapMode.Overflow; introBody.horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -2378,9 +2386,13 @@ public class GameController : MonoBehaviour
     }
 
     static readonly Dictionary<int, int> fails = new Dictionary<int, int>(); int helpMoves;
+    // win streak (hook): 3 campaign wins in a row -> the next level starts with a free special duck; a loss resets it
+    static int WinStreak { get => PlayerPrefs.GetInt("ds_streak", 0); set => PlayerPrefs.SetInt("ds_streak", value); }
+    const int STREAK_GIFT = 3; int lostStreak;
+    static string StreakGift(int lvl, int streak) => streak < STREAK_GIFT ? null : streak >= 5 && LevelLibrary.Unlocked("rocket", lvl) ? "rocket" : LevelLibrary.Unlocked("bomb", lvl) ? "bomb" : null;
     void Lose()
     {
-        state = "lose"; Sfx.Play("lose");
+        state = "lose"; Sfx.Play("lose"); lostStreak = WinStreak; WinStreak = 0;
         fails.TryGetValue(level, out var nf); fails[level] = nf + 1;
         foreach (var b in blocks)   // the leftovers grin at you: try again!
             if (b.alive && b.faces != null && b.faces.Length > 0) { b.scared = false; b.blinking = true; b.blinkT = 999f; foreach (var f in b.faces) if (f) f.sharedMaterial = Art.FaceBlink(); }
@@ -4078,6 +4090,7 @@ public class GameController : MonoBehaviour
             string starLine = stars >= 3 ? "Dùng " + shotsTaken + " vịt · tuyệt vời!" : "Dùng " + shotsTaken + " vịt · <color=#d97a00>" + (stars + 1) + " sao: chỉ " + (stars == 2 ? par3 : par2) + " vịt</color>";
             if (shotsTaken == 1 && stars >= 3) starLine = "1 phát ăn trọn cả bồn!";
             if (level == LevelLibrary.Onboarding) keep.Add("Xong hướng dẫn · giờ tới màn thật!");
+            if (!sandbox && level > LevelLibrary.Onboarding) { int ws = WinStreak; keep.Add(ws >= STREAK_GIFT ? "Chuỗi thắng " + ws + ": màn sau có vịt tặng!" : "Chuỗi thắng " + ws + "/" + STREAK_GIFT); }
             if (sandbox) { popTitle.text = "PHÁ SẠCH!"; starLine = "Dùng " + shotsTaken + " vịt"; popSad.texture = DuckIcon("normal"); popSad.color = Color.white; }
             popBody.text = starLine + (keep.Count > 0 ? "\n<size=32><color=#c0640a>" + string.Join(" · ", keep) + "</color></size>" : "");
             popReward.text = "+0 xu";
@@ -4098,6 +4111,7 @@ public class GameController : MonoBehaviour
             popBody.text = "<size=34>" + (bossBlock != null && bossBlock.alive ? "Vua Bánh Quy còn " + bossBlock.hp + " máu: canh lúc vua trôi tới rồi bắn!" : pct >= 80 ? "Sắp xong rồi! Thêm lượt để phá nốt" : levelTip.Length > 0 ? "Mẹo: " + levelTip.Replace("MÀN KHÓ! ", "").Replace("SIÊU KHÓ! ", "") : "Thử góc khác hoặc dùng trợ giúp nhé") + "</size>"
                 + (level > LevelLibrary.Onboarding && level <= LevelLibrary.Count && fails.TryGetValue(level, out var fl) && fl <= 2 ? "\n<size=30><color=#2e9e52><b>Chơi lại: tặng thêm " + Mathf.Min(fl, 2) + " vịt!</b></color></size>" : "");
             if (level <= LevelLibrary.Onboarding && !LevelLibrary.IsSandbox(level)) popBody.text = "<size=34>Mỗi dải sáng là một phát: kéo ngược dải rồi thả!</size>";   // tutorial: repeat the one rule, no stats
+            else if (lostStreak >= 2) popBody.text += "\n<size=28><color=#d9480f>Mất chuỗi thắng " + lostStreak + " màn</color></size>";
             popReward.text = "";
             bool canBuy = SaveData.Coins >= CONTINUE_PRICE;
             UIKit.BtnText(popA).text = "+5 lượt · " + CONTINUE_PRICE + " xu";
