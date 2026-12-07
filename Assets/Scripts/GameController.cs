@@ -141,6 +141,7 @@ public class GameController : MonoBehaviour
     float freeze, shake, comboPulse, t, lastW, lastH;
     Duck drag; Vector2 dragPt, dragSm; int powerStep, shotBanks; bool lastWarned;
     Image curtain; float curtainA;
+    WinScreen winScr;
     Transform popCard; float loseAnim; int leftAtWin; int projShown = -1, starLostIdx = -1, shownMovesMax; float starLossT; RawImage sunburst;
     static Texture2D tearTex;
     static Texture2D TearTex()
@@ -299,7 +300,7 @@ public class GameController : MonoBehaviour
     Transform tubRoot, bitRoot;
     public void Close()
     {
-        Active = false;
+        Active = false; winScr?.Hide();
         if (hud != null) hud.gameObject.SetActive(false);
         if (tubRoot != null) tubRoot.gameObject.SetActive(false);
         ClearTags();
@@ -466,7 +467,7 @@ public class GameController : MonoBehaviour
         bumpTeach = level > LevelLibrary.Onboarding && ducks.Count >= 3 && PlayerPrefs.GetInt("ds_bump_tut", 0) == 0;
         if (level > LevelLibrary.Onboarding && keyName != "" && !LevelLibrary.IsSandbox(level)) hint = levelTip;
         ShowIntro(L);
-        popupRoot.gameObject.SetActive(false);
+        popupRoot.gameObject.SetActive(false); winScr?.Hide();
         bossBar.gameObject.SetActive(L.boss);
         FitCamera(true);
         RefreshHud();
@@ -2305,6 +2306,7 @@ public class GameController : MonoBehaviour
         }
         scorePulse = Mathf.Max(0, scorePulse - rdt);
         displayScore = Mathf.MoveTowards(displayScore, score, Mathf.Max(30, Mathf.Abs(score - displayScore) * 6) * rdt);
+        winScr?.Tick(rdt);   // full-screen level-complete screen
         // win popup: stars pop one by one, coins count up
         if (popupRoot.gameObject.activeSelf)
         {
@@ -2719,7 +2721,7 @@ public class GameController : MonoBehaviour
             }
         }
         bool can = state == "play" && !moving && drag == null && introTimer <= 0 && target == null && ducks.Count > 0
-                   && !popupRoot.gameObject.activeSelf && (guideRoot == null || !guideRoot.gameObject.activeSelf) && Time.timeScale > 0;
+                   && !popupRoot.gameObject.activeSelf && !(winScr != null && winScr.Visible) && (guideRoot == null || !guideRoot.gameObject.activeSelf) && Time.timeScale > 0;
         if (!can || PHeld()) { idleT = 0; hintReady = false; hintSearch = -1; if (hintShown) HideHint(); return; }
         idleT += rdt;
         // help arrives early: before the first shot and right after a weak one (so a stuck player always learns where to aim)
@@ -3727,6 +3729,9 @@ public class GameController : MonoBehaviour
         popA = UIKit.Btn(card, "", new Color(0.3f, 0.75f, 0.4f), Color.white, 50, OnPopA, "A"); UIKit.Place((RectTransform)popA.transform, 0.5f, 0, 0, 250, 680, 140);
         popB = UIKit.Btn(card, "", Yellow, Ink, 38, OnPopB, "B"); UIKit.Place((RectTransform)popB.transform, 0.5f, 0, -178, 95, 324, 112);
         popC = UIKit.Btn(card, "Bản đồ", Purple, Color.white, 38, () => App.ShowMap(), "C"); UIKit.Place((RectTransform)popC.transform, 0.5f, 0, 178, 95, 324, 112);
+        // campaign wins get their own full-screen screen (WinScreen.cs); the card above stays for losses and sandbox clears
+        winScr = new WinScreen(); winScr.Build(hud, SunburstTex());
+        winScr.onNext = OnPopA; winScr.onRetry = OnPopB; winScr.onMap = () => App.ShowMap();
         // level intro card
         introRoot = UIKit.Rect("Intro", hud); UIKit.Place(introRoot, 0.5f, 0, 0, 356, 1000, 272);
         var ic = UIKit.SkinPanel(introRoot, "board", "IntroCard", 1.8f); UIKit.Stretch(ic.rectTransform);
@@ -4108,6 +4113,13 @@ public class GameController : MonoBehaviour
                 UIKit.BtnText(popA).text = "MÀN TIẾP <size=40><color=#fff07a>· " + LevelLibrary.TierName(LevelLibrary.Tier(level + 1)).ToUpper() + "</color></size>";
             UIKit.BtnText(popB).text = "Chơi lại";
             UIKit.SkinButton(popA.GetComponent<Image>(), new Color(0.3f, 0.75f, 0.4f));
+            if (!sandbox && winScr != null)
+            {   // campaign level: the full-screen win screen replaces the card
+                string nextLbl = !HasNext ? "VỀ BẢN ĐỒ" : !LevelLibrary.IsSandbox(level + 1) && LevelLibrary.Tier(level + 1) >= 2 ? "TIẾP TỤC <size=44><color=#fff07a>· " + LevelLibrary.TierName(LevelLibrary.Tier(level + 1)).ToUpper() + "</color></size>" : "TIẾP TỤC";
+                Color lc = level > LevelLibrary.Onboarding && level <= LevelLibrary.Count ? LevelLibrary.TierColor(LevelLibrary.Tier(level)) : new Color(0.3f, 0.75f, 0.4f);
+                popupRoot.gameObject.SetActive(false);
+                winScr.Show(popTitle.text, popLevel.text, lc, stars, starLine, string.Join(" · ", keep), reward, nextLbl, DuckIcon("normal"));
+            }
         }
         else
         {
