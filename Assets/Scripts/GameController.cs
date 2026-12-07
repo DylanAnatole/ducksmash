@@ -3686,8 +3686,9 @@ public class GameController : MonoBehaviour
         levelTxt = UIKit.Outlined(UIKit.Label(levelPlate.transform, "", 30, Color.white), new Color(0.08f, 0.1f, 0.3f, 0.85f), 3); levelTxt.rectTransform.offsetMin = new Vector2(0, 4);
         // goal bar: kit track + green fill, the count sits on the bar
         var ob = UIKit.SkinPanel(topIn, "bar_track", "ObjBar", 0.9f).rectTransform; UIKit.Place(ob, 0, 0.5f, 530, -46, 740, 62);   // long progress bar: how much of the tub is cleared
-        objFill = UIKit.SkinPanel(ob, "bar_green", "Fill", 1.8f).rectTransform;
-        objFill.anchorMin = Vector2.zero; objFill.anchorMax = new Vector2(0, 1); objFill.offsetMin = new Vector2(4, 4); objFill.offsetMax = new Vector2(-4, -4); objFill.pivot = new Vector2(0, 0.5f);
+        var obIn = UIKit.TrackInner(ob, 0.9f);
+        var ofi = UIKit.SkinPanel(obIn, "bar_green", "Fill", 1.8f); UIKit.FitFill(ofi, 62f - 26f / 0.9f); objFill = ofi.rectTransform;
+        objFill.anchorMin = Vector2.zero; objFill.anchorMax = new Vector2(0, 1); objFill.offsetMin = objFill.offsetMax = Vector2.zero; objFill.pivot = new Vector2(0, 0.5f);
         goalsTxt = UIKit.Outlined(UIKit.Label(ob, "", 36, Color.white), new Color(0.1f, 0.12f, 0.3f, 0.9f), 2);
         goalsTxt.horizontalOverflow = HorizontalWrapMode.Overflow; goalsTxt.verticalOverflow = VerticalWrapMode.Overflow; goalsTxt.rectTransform.offsetMin = new Vector2(0, 5); goalsTxt.rectTransform.offsetMax = new Vector2(0, 5);   // glyphs sat low on the bar
         // stars matter: big, with a caption saying how many shots are left for them
@@ -3708,10 +3709,10 @@ public class GameController : MonoBehaviour
         // FRENZY meter: labelled, with an icon and the count; tap = how it works
         var fbg = UIKit.SkinPanel(hud, "bar_track", "FrenzyRow", 1.3f); feverBar = fbg.rectTransform; fbg.raycastTarget = false;
         UIKit.Place(feverBar, 0.5f, 1, 0, -222, 740, 50);   // same width and centre as the progress bar above it
-        var ftrack = UIKit.Rect("Track", feverBar); UIKit.Stretch(ftrack, 4, 4, 4, 4);
+        var ftrack = UIKit.TrackInner(feverBar, 1.3f); ftrack.name = "Track";
         feverGhost = UIKit.Panel(ftrack, new Color(1f, 1f, 1f, 0.35f), "Ghost").rectTransform;
         var ff = UIKit.Panel(ftrack, new Color(1f, 0.42f, 0.68f), "Fill"); feverFill = ff.rectTransform;
-        if (UIKit.Skin("btn_white") != null) { ff.sprite = UIKit.Skin("btn_white"); ff.type = Image.Type.Sliced; ff.pixelsPerUnitMultiplier = 4.5f; }
+        if (UIKit.Skin("btn_white") != null) { ff.sprite = UIKit.Skin("btn_white"); ff.type = Image.Type.Sliced; UIKit.FitFill(ff, 50f - 26f / 1.3f); }
         foreach (var r in new[] { feverGhost, feverFill }) { r.anchorMin = Vector2.zero; r.anchorMax = new Vector2(0, 1); r.offsetMin = r.offsetMax = Vector2.zero; r.pivot = new Vector2(0, 0.5f); }
         var fIcon = UIKit.Dot(feverBar, new Color(1f, 0.42f, 0.68f), "FrenzyIcon"); UIKit.Place(fIcon.rectTransform, 0, 0.5f, -10, 0, 64, 64); fIcon.raycastTarget = false;
         var fo = fIcon.gameObject.AddComponent<Outline>(); fo.effectColor = Color.white; fo.effectDistance = new Vector2(3, -3);
@@ -3795,8 +3796,8 @@ public class GameController : MonoBehaviour
         if (UIKit.Skin("coin") != null) coinDot.sprite = UIKit.Skin("coin"); else coinDot.color = Yellow;
         popReward = UIKit.Label(popStat, "", 50, new Color(0.75f, 0.45f, 0f)); UIKit.Place(popReward.rectTransform, 0.5f, 0.5f, 26, 0, 420, 90);
         popProg = UIKit.SkinPanel(card, "bar_track", "Prog", 1.3f).rectTransform; UIKit.Place(popProg, 0.5f, 1, 0, -620, 660, 64);   // thin rim, readable text
-        { var pf = UIKit.Panel(popProg, new Color(1f, 0.55f, 0.35f), "Fill"); if (UIKit.Skin("bar_orange") != null) { pf.sprite = UIKit.Skin("bar_orange"); pf.type = Image.Type.Sliced; pf.color = Color.white; pf.pixelsPerUnitMultiplier = 1.8f; } popProgFill = pf.rectTransform; }
-        popProgFill.anchorMin = Vector2.zero; popProgFill.anchorMax = new Vector2(0.5f, 1); popProgFill.offsetMin = new Vector2(5, 5); popProgFill.offsetMax = new Vector2(-5, -5);
+        { var pf = UIKit.Panel(UIKit.TrackInner(popProg, 1.3f), new Color(1f, 0.55f, 0.35f), "Fill"); if (UIKit.Skin("bar_orange") != null) { pf.sprite = UIKit.Skin("bar_orange"); pf.type = Image.Type.Sliced; pf.color = Color.white; UIKit.FitFill(pf, 44f); } popProgFill = pf.rectTransform; }
+        popProgFill.anchorMin = Vector2.zero; popProgFill.anchorMax = new Vector2(0.5f, 1); popProgFill.offsetMin = popProgFill.offsetMax = Vector2.zero;
         popProgTxt = UIKit.Outlined(UIKit.Label(popProg, "", 32, Color.white), new Color(0.1f, 0.12f, 0.3f), 2);
         var paBg = UIKit.Dot(card, new Color(0.92f, 0.94f, 0.98f), "ArtBg"); UIKit.Place(paBg.rectTransform, 0.5f, 1, 360, -250, 130, 130); paBg.raycastTarget = false;
         popArt = UIKit.Rect("Art", paBg.transform).gameObject.AddComponent<RawImage>(); UIKit.Place(popArt.rectTransform, 0.5f, 0.5f, 0, 0, 96, 96); popArt.raycastTarget = false;
@@ -4029,7 +4030,7 @@ public class GameController : MonoBehaviour
             if (i == starLostIdx && starLossT > 0)
             {
                 float k = 1 - starLossT;
-                st.localScale = Vector3.one * (k < 0.2f ? 1 + k * 3f : Mathf.Lerp(1.6f, 1f, (k - 0.2f) / 0.8f));
+                st.localScale = Vector3.one * (k < 0.2f ? 1 + k * 1.25f : Mathf.Lerp(1.25f, 1f, (k - 0.2f) / 0.8f));   // small pop: a 1.6x star covered the level plate and the bar text
                 st.localEulerAngles = new Vector3(0, 0, k * 360f);
                 starPreview[i].color = Color.Lerp(new Color(1f, 0.4f, 0.3f), new Color(1, 1, 1, 0.35f), k);
             }
@@ -4039,7 +4040,7 @@ public class GameController : MonoBehaviour
         {   // progress bar glides to its new value (snaps back down on a new level)
             float cur = objFill.anchorMax.x;
             float nx = objTarget < cur - 0.001f ? objTarget : Mathf.Lerp(cur, objTarget, 1f - Mathf.Exp(-9f * Time.unscaledDeltaTime));
-            if (!Mathf.Approximately(nx, cur)) objFill.anchorMax = new Vector2(nx, 1);
+            if (!Mathf.Approximately(nx, cur)) { objFill.anchorMax = new Vector2(nx, 1); objFill.gameObject.SetActive(nx > 0.005f); }   // a sliver thinner than the caps looks broken
         }
         hudTick -= Time.unscaledDeltaTime;
         bool slow = hudTick <= 0; if (slow) hudTick = 0.12f;
@@ -4093,7 +4094,7 @@ public class GameController : MonoBehaviour
         feverFill.anchorMax = new Vector2(Mathf.Clamp01(feverShown / FEVER_MAX), 1);
         int ghost = !moving && drag != null && aimVisible && !frenzyReady ? aimHits.Count : 0;   // what this shot would add
         feverGhost.anchorMax = new Vector2(Mathf.Clamp01((feverShown + ghost) / FEVER_MAX), 1);
-        feverFill.GetComponent<Image>().color = frenzyReady ? Color.HSVToRGB(t * 0.8f % 1, 0.6f, 1f) : new Color(1f, 0.42f, 0.68f);
+        feverFill.GetComponent<Image>().color = frenzyReady ? Color.Lerp(new Color(1f, 0.42f, 0.68f), new Color(1f, 0.74f, 0.22f), 0.5f + 0.5f * Mathf.Sin(t * 6f)) : new Color(1f, 0.42f, 0.68f);   // ready: pulses pink <-> gold (the old rainbow tint went muddy olive)
         int shownF = Mathf.RoundToInt(feverShown);
         if (frenzyReady) { if (feverMode != 2) { feverMode = 2; feverTxt.text = "FRENZY! Phát sau bắn 5 vịt"; } }
         else if (shownF * 100 + ghost != feverShownInt || feverMode != 1)
@@ -4207,7 +4208,7 @@ public class GameController : MonoBehaviour
             popProgFill.anchorMax = new Vector2(Mathf.Clamp01(pct / 100f), 1);
             {   // nearly there = green bar, otherwise the warm orange one; the kit bars are already coloured, so no tint (a tint over the orange bar made a muddy olive)
                 var pfi = popProgFill.GetComponent<Image>(); var bs = UIKit.Skin(pct >= 80 ? "bar_green" : "bar_orange");
-                if (bs != null) { pfi.sprite = bs; pfi.color = Color.white; }
+                if (bs != null) { pfi.sprite = bs; pfi.type = Image.Type.Sliced; pfi.color = Color.white; UIKit.FitFill(pfi, 64f - 20f); }
                 else pfi.color = pct >= 80 ? new Color(0.3f, 0.75f, 0.4f) : pct >= 50 ? new Color(1f, 0.72f, 0.2f) : new Color(1f, 0.5f, 0.38f);
             }
             popProgTxt.text = "Đã phá " + pct + "% · còn " + lft + " món";

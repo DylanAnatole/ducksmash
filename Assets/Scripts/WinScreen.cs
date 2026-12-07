@@ -24,7 +24,7 @@ public class WinScreen
     class Conf { public RectTransform rt; public Image img; public float x, y, vy, sway, phase, spin; }
     readonly List<Conf> confetti = new List<Conf>();
 
-    static readonly Vector2[] StarPos = { new Vector2(-250, 400), new Vector2(0, 470), new Vector2(250, 400) };
+    static readonly Vector2[] StarPos = { new Vector2(-260, 490), new Vector2(0, 560), new Vector2(260, 490) };   // clear of the duck below, even mid-hop
     static readonly float[] StarSize = { 200, 250, 200 };
     static readonly float[] StarRot = { 16, 0, -16 };
     static readonly Color[] ConfCols = {
@@ -41,9 +41,9 @@ public class WinScreen
 
         // light: a slow sunburst and a soft glow behind the hero
         burst = UIKit.Rect("Sunburst", root).gameObject.AddComponent<RawImage>(); burst.texture = sunTex; burst.raycastTarget = false;
-        burst.color = new Color(1f, 0.86f, 0.4f, 0.34f); burstRt = UIKit.Place(burst.rectTransform, 0.5f, 0.5f, 0, 230, 1500, 1500);
+        burst.color = new Color(1f, 0.86f, 0.4f, 0.34f); burstRt = UIKit.Place(burst.rectTransform, 0.5f, 0.5f, 0, 300, 1500, 1500);
         glow = UIKit.Rect("Glow", root).gameObject.AddComponent<RawImage>(); glow.texture = GlowTex(); glow.raycastTarget = false;
-        glow.color = new Color(1f, 0.9f, 0.55f, 0.55f); UIKit.Place(glow.rectTransform, 0.5f, 0.5f, 0, 210, 760, 760);
+        glow.color = new Color(1f, 0.9f, 0.55f, 0.55f); UIKit.Place(glow.rectTransform, 0.5f, 0.5f, 0, 280, 820, 820);
 
         confRoot = UIKit.Stretch(UIKit.Rect("Confetti", root));
         for (int i = 0; i < 46; i++)
@@ -60,7 +60,7 @@ public class WinScreen
 
         // hero duck + stars in an arc above it
         hero = UIKit.Rect("Hero", root).gameObject.AddComponent<RawImage>(); hero.raycastTarget = false;
-        heroRt = UIKit.Place(hero.rectTransform, 0.5f, 0.5f, 0, 120, 420, 420);
+        heroRt = UIKit.Place(hero.rectTransform, 0.5f, 0.5f, 0, 75, 360, 360);
         var hs = hero.gameObject.AddComponent<Shadow>(); hs.effectColor = new Color(0.05f, 0.02f, 0.2f, 0.35f); hs.effectDistance = new Vector2(0, -14);
         for (int i = 0; i < 3; i++)
         {
@@ -71,7 +71,7 @@ public class WinScreen
         sparkRoot = UIKit.Stretch(UIKit.Rect("Sparks", root));
 
         // result line + extras
-        var info = UIKit.Rect("Info", root); UIKit.Place(info, 0.5f, 0.5f, 0, -175, 980, 150); infoCg = info.gameObject.AddComponent<CanvasGroup>();
+        var info = UIKit.Rect("Info", root); UIKit.Place(info, 0.5f, 0.5f, 0, -205, 980, 150); infoCg = info.gameObject.AddComponent<CanvasGroup>();
         infoTxt = UIKit.Outlined(UIKit.Label(info, "", 50, Color.white), new Color(0.1f, 0.05f, 0.3f, 0.85f), 3); UIKit.Place(infoTxt.rectTransform, 0.5f, 1, 0, -32, 980, 64);
         extraTxt = UIKit.Outlined(UIKit.Label(info, "", 36, new Color(1f, 0.86f, 0.4f)), new Color(0.1f, 0.05f, 0.3f, 0.8f), 2); UIKit.Place(extraTxt.rectTransform, 0.5f, 1, 0, -104, 980, 80);
         extraTxt.horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -141,14 +141,14 @@ public class WinScreen
         float hk = Mathf.Clamp01((t - 0.3f) / 0.4f);
         float hop = t > 0.7f ? Mathf.Abs(Mathf.Sin((t - 0.7f) * 3.4f)) : 0;
         float squash = t > 0.7f ? 1f + 0.06f * Mathf.Cos((t - 0.7f) * 6.8f) : 1f;
-        heroRt.anchoredPosition = new Vector2(0, 120 + hop * 46f);
+        heroRt.anchoredPosition = new Vector2(0, 75 + hop * 40f);
         heroRt.localScale = new Vector3(BackOut(hk) * (2f - squash), BackOut(hk) * squash, 1);
         heroRt.localEulerAngles = new Vector3(0, 0, Mathf.Sin(t * 1.7f) * 4f);
         // stars: slam in one by one with a spark burst (won ones only get the burst)
         for (int i = 0; i < 3; i++)
         {
             float st = t - 0.9f - i * 0.32f;
-            float sc = st <= 0 ? 0 : st < 0.16f ? Mathf.Lerp(0, 1.5f, st / 0.16f) : Mathf.Lerp(1.5f, 1f, Mathf.Clamp01((st - 0.16f) / 0.16f));
+            float sc = st <= 0 ? 0 : st < 0.16f ? Mathf.Lerp(0, 1.3f, st / 0.16f) : Mathf.Lerp(1.3f, 1f, Mathf.Clamp01((st - 0.16f) / 0.16f));
             var srt = stars[i].rectTransform; srt.localScale = Vector3.one * sc;
             srt.localEulerAngles = new Vector3(0, 0, StarRot[i] + (st > 0 && st < 0.32f ? (1 - st / 0.32f) * 50f : Mathf.Sin(t * 2f + i) * 2f));
             if (st >= 0.12f && !starFx[i])

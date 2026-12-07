@@ -166,6 +166,21 @@ public static class UIKit
         return rt;
     }
 
+    // the kit's bar_track has a rim (11 px at the sides, 12 on top, 14 below, of 54): fills go in this inner channel
+    // so they never paint over the rim, whatever multiplier the track is drawn with
+    public static RectTransform TrackInner(RectTransform track, float trackMul)
+    {
+        var r = Rect("Inner", track);
+        return Stretch(r, 11f / trackMul, 14f / trackMul, 11f / trackMul, 12f / trackMul);
+    }
+    // a sliced fill whose caps are taller than the channel gets squashed: shrink its caps to fit the channel height
+    public static void FitFill(Image fill, float innerH)
+    {
+        if (fill.sprite == null || fill.type != Image.Type.Sliced) return;
+        var b = fill.sprite.border;
+        fill.pixelsPerUnitMultiplier = Mathf.Max(1f, (b.y + b.w) / Mathf.Max(8f, innerH - 2f));
+    }
+
     public static RectTransform Stretch(RectTransform rt, float l = 0, float b = 0, float r = 0, float t = 0)
     {
         rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;

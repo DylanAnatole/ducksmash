@@ -50,8 +50,8 @@ public class LoseScreen
         // progress: how much of the tub was smashed
         barRt = UIKit.SkinPanel(root, "bar_track", "Progress", 1.3f).rectTransform; UIKit.Place(barRt, 0.5f, 0.5f, 0, -60, 760, 92);
         barCg = barRt.gameObject.AddComponent<CanvasGroup>();
-        fillImg = UIKit.Panel(barRt, new Color(1f, 0.6f, 0.3f), "Fill"); fillRt = fillImg.rectTransform;
-        fillRt.anchorMin = Vector2.zero; fillRt.anchorMax = new Vector2(0, 1); fillRt.offsetMin = new Vector2(7, 7); fillRt.offsetMax = new Vector2(-7, -7);
+        fillImg = UIKit.Panel(UIKit.TrackInner(barRt, 1.3f), new Color(1f, 0.6f, 0.3f), "Fill"); fillRt = fillImg.rectTransform;
+        fillRt.anchorMin = Vector2.zero; fillRt.anchorMax = new Vector2(0, 1); fillRt.offsetMin = fillRt.offsetMax = Vector2.zero;
         barTxt = UIKit.Outlined(UIKit.Label(barRt, "", 38, Color.white), new Color(0.08f, 0.1f, 0.3f), 2);
 
         var tip = UIKit.Rect("Tip", root); UIKit.Place(tip, 0.5f, 0.5f, 0, -210, 940, 170); tipCg = tip.gameObject.AddComponent<CanvasGroup>();
@@ -77,7 +77,7 @@ public class LoseScreen
         hero.texture = heroTex; hero.color = new Color(0.85f, 0.88f, 0.95f);
         pct = Mathf.Clamp01(percent); left = itemsLeft;
         var bs = UIKit.Skin(pct >= 0.8f ? "bar_green" : "bar_orange");
-        if (bs != null) { fillImg.sprite = bs; fillImg.type = Image.Type.Sliced; fillImg.pixelsPerUnitMultiplier = 1.8f; fillImg.color = Color.white; }
+        if (bs != null) { fillImg.sprite = bs; fillImg.type = Image.Type.Sliced; UIKit.FitFill(fillImg, 92f - 20f); fillImg.color = Color.white; }
         else fillImg.color = pct >= 0.8f ? new Color(0.3f, 0.75f, 0.4f) : new Color(1f, 0.6f, 0.3f);
         tipTxt.text = tip;
         canContinue = canCont; cont.gameObject.SetActive(showCont); SetContinue(contLabel, canCont);
