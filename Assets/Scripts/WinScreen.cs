@@ -99,21 +99,7 @@ public class WinScreen
     {
         root.gameObject.SetActive(true); root.SetAsLastSibling(); t = 0; lastCoinTick = -1;
         starCount = starsWon; reward = coins; for (int i = 0; i < 3; i++) starFx[i] = false;
-        foreach (var l in letters) UnityEngine.Object.Destroy(l.gameObject);
-        letters.Clear(); letterX.Clear();
-        var font = UIKit.Font; const int size = 124; font.RequestCharactersInTexture(title, size, FontStyle.Bold);
-        float total = 0; var adv = new List<float>();
-        foreach (char ch in title) { float a = font.GetCharacterInfo(ch, out var ci, size, FontStyle.Bold) ? ci.advance : size * 0.55f; if (ch == ' ') a = size * 0.3f; adv.Add(a); total += a; }
-        float scale = total > 980 ? 980 / total : 1f, x = -total * scale / 2;
-        for (int i = 0; i < title.Length; i++)
-        {
-            float w = adv[i] * scale; float cx = x + w / 2; x += w;
-            if (title[i] == ' ') continue;
-            var lt = UIKit.Outlined(UIKit.Label(titleRow, title[i].ToString(), Mathf.RoundToInt(size * scale), new Color(1f, 0.93f, 0.45f)), new Color(0.55f, 0.2f, 0.02f, 0.95f), 5);
-            var sh = lt.gameObject.AddComponent<Shadow>(); sh.effectColor = new Color(0.2f, 0.05f, 0.25f, 0.55f); sh.effectDistance = new Vector2(0, -9);
-            UIKit.Place(lt.rectTransform, 0.5f, 0.5f, cx, 0, w + 40, 170); lt.horizontalOverflow = HorizontalWrapMode.Overflow;
-            letters.Add(lt); letterX.Add(cx);
-        }
+        BuildLetters(titleRow, title, new Color(1f, 0.93f, 0.45f), new Color(0.55f, 0.2f, 0.02f, 0.95f), letters, letterX);
         pillTxt.text = levelLine;
         var ps = UIKit.Skin(PillFor(levelCol)); if (ps != null) { pill.sprite = ps; pill.color = Color.white; } else pill.color = levelCol;   // pill in the level's difficulty colour
         hero.texture = heroTex;
@@ -221,7 +207,7 @@ public class WinScreen
         c.vy = UnityEngine.Random.Range(220f, 420f); c.sway = UnityEngine.Random.Range(20f, 60f); c.phase = UnityEngine.Random.value * 6.28f; c.spin = UnityEngine.Random.Range(40f, 140f) * (UnityEngine.Random.value < 0.5f ? -1 : 1);
     }
 
-    static string PillFor(Color c)
+    public static string PillFor(Color c)
     {
         Color.RGBToHSV(c, out float h, out float s, out _); h *= 360f;
         if (h < 18 || h >= 330) return "pill_red";
@@ -230,7 +216,28 @@ public class WinScreen
         return "pill_purple";
     }
 
-    static float BackOut(float x) { if (x <= 0) return 0; if (x >= 1) return 1; const float c1 = 1.70158f, c3 = c1 + 1; return 1 + c3 * Mathf.Pow(x - 1, 3) + c1 * Mathf.Pow(x - 1, 2); }
+
+    // one Text per letter, centred as a word; shared with LoseScreen
+    public static void BuildLetters(RectTransform row, string title, Color fill, Color outline, List<Text> letters, List<float> letterX)
+    {
+        foreach (var l in letters) UnityEngine.Object.Destroy(l.gameObject);
+        letters.Clear(); letterX.Clear();
+        var font = UIKit.Font; const int size = 124; font.RequestCharactersInTexture(title, size, FontStyle.Bold);
+        float total = 0; var adv = new List<float>();
+        foreach (char ch in title) { float a = font.GetCharacterInfo(ch, out var ci, size, FontStyle.Bold) ? ci.advance : size * 0.55f; if (ch == ' ') a = size * 0.3f; adv.Add(a); total += a; }
+        float scale = total > 980 ? 980 / total : 1f, x = -total * scale / 2;
+        for (int i = 0; i < title.Length; i++)
+        {
+            float w = adv[i] * scale; float cx = x + w / 2; x += w;
+            if (title[i] == ' ') continue;
+            var lt = UIKit.Outlined(UIKit.Label(row, title[i].ToString(), Mathf.RoundToInt(size * scale), fill), outline, 5);
+            var sh = lt.gameObject.AddComponent<Shadow>(); sh.effectColor = new Color(0.2f, 0.05f, 0.25f, 0.55f); sh.effectDistance = new Vector2(0, -9);
+            UIKit.Place(lt.rectTransform, 0.5f, 0.5f, cx, 0, w + 40, 170); lt.horizontalOverflow = HorizontalWrapMode.Overflow;
+            letters.Add(lt); letterX.Add(cx);
+        }
+    }
+
+    public static float BackOut(float x) { if (x <= 0) return 0; if (x >= 1) return 1; const float c1 = 1.70158f, c3 = c1 + 1; return 1 + c3 * Mathf.Pow(x - 1, 3) + c1 * Mathf.Pow(x - 1, 2); }
 
     static Texture2D gradTex, glowTex;
     static Texture2D GradientTex()
@@ -241,7 +248,7 @@ public class WinScreen
         for (int y = 0; y < 128; y++) { float f = y / 127f; gradTex.SetPixel(0, y, f > 0.5f ? Color.Lerp(mid, top, (f - 0.5f) * 2) : Color.Lerp(bot, mid, f * 2)); }
         gradTex.Apply(); return gradTex;
     }
-    static Texture2D GlowTex()
+    public static Texture2D GlowTex()
     {
         if (glowTex != null) return glowTex;
         const int n = 128; glowTex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };

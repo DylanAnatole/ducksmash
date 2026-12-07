@@ -141,7 +141,7 @@ public class GameController : MonoBehaviour
     float freeze, shake, comboPulse, t, lastW, lastH;
     Duck drag; Vector2 dragPt, dragSm; int powerStep, shotBanks; bool lastWarned;
     Image curtain; float curtainA;
-    WinScreen winScr;
+    WinScreen winScr; LoseScreen loseScr;
     Transform popCard; float loseAnim; int leftAtWin; int projShown = -1, starLostIdx = -1, shownMovesMax; float starLossT; RawImage sunburst;
     static Texture2D tearTex;
     static Texture2D TearTex()
@@ -300,7 +300,7 @@ public class GameController : MonoBehaviour
     Transform tubRoot, bitRoot;
     public void Close()
     {
-        Active = false; winScr?.Hide();
+        Active = false; winScr?.Hide(); loseScr?.Hide();
         if (hud != null) hud.gameObject.SetActive(false);
         if (tubRoot != null) tubRoot.gameObject.SetActive(false);
         ClearTags();
@@ -467,7 +467,7 @@ public class GameController : MonoBehaviour
         bumpTeach = level > LevelLibrary.Onboarding && ducks.Count >= 3 && PlayerPrefs.GetInt("ds_bump_tut", 0) == 0;
         if (level > LevelLibrary.Onboarding && keyName != "" && !LevelLibrary.IsSandbox(level)) hint = levelTip;
         ShowIntro(L);
-        popupRoot.gameObject.SetActive(false); winScr?.Hide();
+        popupRoot.gameObject.SetActive(false); winScr?.Hide(); loseScr?.Hide();
         bossBar.gameObject.SetActive(L.boss);
         FitCamera(true);
         RefreshHud();
@@ -2306,7 +2306,7 @@ public class GameController : MonoBehaviour
         }
         scorePulse = Mathf.Max(0, scorePulse - rdt);
         displayScore = Mathf.MoveTowards(displayScore, score, Mathf.Max(30, Mathf.Abs(score - displayScore) * 6) * rdt);
-        winScr?.Tick(rdt);   // full-screen level-complete screen
+        winScr?.Tick(rdt); loseScr?.Tick(rdt);   // full-screen result screens
         // win popup: stars pop one by one, coins count up
         if (popupRoot.gameObject.activeSelf)
         {
@@ -2721,7 +2721,7 @@ public class GameController : MonoBehaviour
             }
         }
         bool can = state == "play" && !moving && drag == null && introTimer <= 0 && target == null && ducks.Count > 0
-                   && !popupRoot.gameObject.activeSelf && !(winScr != null && winScr.Visible) && (guideRoot == null || !guideRoot.gameObject.activeSelf) && Time.timeScale > 0;
+                   && !popupRoot.gameObject.activeSelf && !(winScr != null && winScr.Visible) && !(loseScr != null && loseScr.Visible) && (guideRoot == null || !guideRoot.gameObject.activeSelf) && Time.timeScale > 0;
         if (!can || PHeld()) { idleT = 0; hintReady = false; hintSearch = -1; if (hintShown) HideHint(); return; }
         idleT += rdt;
         // help arrives early: before the first shot and right after a weak one (so a stuck player always learns where to aim)
@@ -3732,6 +3732,8 @@ public class GameController : MonoBehaviour
         // campaign wins get their own full-screen screen (WinScreen.cs); the card above stays for losses and sandbox clears
         winScr = new WinScreen(); winScr.Build(hud, SunburstTex());
         winScr.onNext = OnPopA; winScr.onRetry = OnPopB; winScr.onMap = () => App.ShowMap();
+        loseScr = new LoseScreen(); loseScr.Build(hud, TearTex());   // and losses get the matching full-screen screen (LoseScreen.cs)
+        loseScr.onContinue = OnPopA; loseScr.onRetry = OnPopB; loseScr.onMap = () => App.ShowMap();
         // level intro card
         introRoot = UIKit.Rect("Intro", hud); UIKit.Place(introRoot, 0.5f, 0, 0, 356, 1000, 272);
         var ic = UIKit.SkinPanel(introRoot, "board", "IntroCard", 1.8f); UIKit.Stretch(ic.rectTransform);
@@ -4142,6 +4144,12 @@ public class GameController : MonoBehaviour
             UIKit.BtnText(popA).text = FreeContinue ? "+3 vịt · Miễn phí!" : "+5 lượt · " + CONTINUE_PRICE + " xu";
             UIKit.SkinButton(popA.GetComponent<Image>(), canBuy ? new Color(0.3f, 0.75f, 0.4f) : new Color(0.72f, 0.75f, 0.8f));
             UIKit.BtnText(popB).text = "Chơi lại";
+            if (loseScr != null)
+            {   // the full-screen lose screen replaces the card
+                Color lc = level > LevelLibrary.Onboarding && level <= LevelLibrary.Count ? LevelLibrary.TierColor(LevelLibrary.Tier(level)) : new Color(0.3f, 0.75f, 0.4f);
+                popupRoot.gameObject.SetActive(false);
+                loseScr.Show(popTitle.text, popLevel.text, lc, pct / 100f, lft, popBody.text, UIKit.BtnText(popA).text, canBuy, true, DuckIcon("normal"));
+            }
         }
     }
 
@@ -4152,12 +4160,13 @@ public class GameController : MonoBehaviour
         {
             if (FreeContinue) { freeContUsed = true; moves = 3 + traySpecials.Count; } else { SaveData.Coins -= CONTINUE_PRICE; moves = 5 + traySpecials.Count; }
             if (lostStreak > 0) { WinStreak = lostStreak; lostStreak = 0; }   // continuing keeps the win streak alive
-            state = "play"; LoadDuck(false); foreach (var b in blocks) b.blinkT = 0.05f; popupRoot.gameObject.SetActive(false); Sfx.Play("coin");
+            state = "play"; LoadDuck(false); foreach (var b in blocks) b.blinkT = 0.05f; popupRoot.gameObject.SetActive(false); loseScr?.Hide(); Sfx.Play("coin");
         }
         else if (state == "lose")
         {   // not enough coins: say how many are missing instead of a dead button
             Sfx.Play("squeak", 0.5f, 0.7f); Sfx.Buzz(20);
             UIKit.BtnText(popA).text = "Còn thiếu " + (CONTINUE_PRICE - SaveData.Coins) + " xu";
+            if (loseScr != null && loseScr.Visible) { loseScr.SetContinue(UIKit.BtnText(popA).text, false); loseScr.Nudge(); }
         }
     }
 
