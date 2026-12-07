@@ -3791,7 +3791,7 @@ public class GameController : MonoBehaviour
         // result popup: coloured ribbon header, stars / sad duck, one stat row, a big primary button and
         // a row of two secondary buttons (retry + map) so the map is always one tap away
         popupRoot = UIKit.Stretch(UIKit.Rect("Popup", hud));
-        var dim = popupRoot.gameObject.AddComponent<Image>(); dim.color = new Color(0.08f, 0.12f, 0.22f, 0.55f);
+        var dim = popupRoot.gameObject.AddComponent<Image>(); dim.color = UIKit.DimColor;
         var card = UIKit.SkinPanel(popupRoot, "panel", "Card").rectTransform; UIKit.Place(card, 0.5f, 0.5f, 0, -20, 900, 1050);   // snug: no dead band between the stat row and the buttons
         var csh = card.gameObject.AddComponent<Shadow>(); csh.effectColor = new Color(0.05f, 0.1f, 0.2f, 0.35f); csh.effectDistance = new Vector2(0, -16);
         popHeader = UIKit.SkinPanel(card, "ribbon_orange", "Header"); UIKit.Place(popHeader.rectTransform, 0.5f, 1, 0, -40, 1040, 250);
@@ -3983,7 +3983,7 @@ public class GameController : MonoBehaviour
     void BuildComboGuide()
     {   // picture-first guide: one Frenzy row, a 2x2 grid of combo ducks (icon + name + how), short tip chips
         guideRoot = UIKit.Stretch(UIKit.Rect("ComboGuide", hud));
-        var dim = guideRoot.gameObject.AddComponent<Image>(); dim.color = new Color(0.08f, 0.12f, 0.22f, 0.7f);
+        var dim = guideRoot.gameObject.AddComponent<Image>(); dim.color = UIKit.DimColor;
         var card = UIKit.SkinPanel(guideRoot, "panel", "Card").rectTransform; UIKit.Place(card, 0.5f, 0.5f, 0, -10, 940, 1380); card.gameObject.AddComponent<PopIn>();
         var gh = UIKit.SkinPanel(card, "ribbon_purple", "Header"); UIKit.Place(gh.rectTransform, 0.5f, 1, 0, -30, 1080, 250);
         var title = UIKit.Outlined(UIKit.Label(gh.transform, "MẸO CHƠI", 60, Color.white), new Color(0.15f, 0.05f, 0.3f, 0.5f), 3); title.rectTransform.offsetMin = new Vector2(0, 40);

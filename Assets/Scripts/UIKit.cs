@@ -225,6 +225,9 @@ public static class UIKit
         img.pixelsPerUnitMultiplier = 32f / Mathf.Max(4f, radius);
     }
 
+    // backdrop behind every popup: deep navy, strong enough that the bright night HUD behind it steps back
+    public static readonly Color DimColor = new Color(0.03f, 0.05f, 0.12f, 0.78f);
+
     public static RectTransform Stretch(RectTransform rt, float l = 0, float b = 0, float r = 0, float t = 0)
     {
         rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;

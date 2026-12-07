@@ -17,7 +17,7 @@ public class SettingsPopup : MonoBehaviour
     public void Build(Transform canvas)
     {
         root = UIKit.Stretch(UIKit.Rect("Settings", canvas));
-        var dim = root.gameObject.AddComponent<Image>(); dim.color = new Color(0.08f, 0.12f, 0.22f, 0.6f);
+        var dim = root.gameObject.AddComponent<Image>(); dim.color = UIKit.DimColor;
         card = UIKit.SkinPanel(root, "panel", "Card").rectTransform; UIKit.Place(card, 0.5f, 0.5f, 0, 0, 860, 1120); card.gameObject.AddComponent<PopIn>();   // pops in like the result card
         var csh = card.gameObject.AddComponent<Shadow>(); csh.effectColor = new Color(0.05f, 0.1f, 0.2f, 0.35f); csh.effectDistance = new Vector2(0, -16);
         var head = UIKit.SkinPanel(card, "ribbon_purple", "Header"); UIKit.Place(head.rectTransform, 0.5f, 1, 0, -30, 1000, 240);
