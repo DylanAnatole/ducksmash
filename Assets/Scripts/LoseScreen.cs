@@ -76,8 +76,8 @@ public class LoseScreen
         var ps = UIKit.Skin(WinScreen.PillFor(levelCol)); if (ps != null) { pill.sprite = ps; pill.color = Color.white; } else pill.color = levelCol;
         hero.texture = heroTex; hero.color = new Color(0.85f, 0.88f, 0.95f);
         pct = Mathf.Clamp01(percent); left = itemsLeft;
-        var bs = UIKit.Skin(pct >= 0.8f ? "bar_green" : "bar_orange");
-        if (bs != null) { fillImg.sprite = bs; fillImg.type = Image.Type.Sliced; UIKit.FitFill(fillImg, 92f - 20f); fillImg.color = Color.white; }
+        var bs = UIKit.Skin("bar_track");
+        if (bs != null) UIKit.SetCapsule(fillImg, pct >= 0.8f ? "green" : "orange", 92f - 20f, 1.3f);
         else fillImg.color = pct >= 0.8f ? new Color(0.3f, 0.75f, 0.4f) : new Color(1f, 0.6f, 0.3f);
         tipTxt.text = tip;
         canContinue = canCont; cont.gameObject.SetActive(showCont); SetContinue(contLabel, canCont);

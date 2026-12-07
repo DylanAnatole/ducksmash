@@ -3687,7 +3687,7 @@ public class GameController : MonoBehaviour
         // goal bar: kit track + green fill, the count sits on the bar
         var ob = UIKit.SkinPanel(topIn, "bar_track", "ObjBar", 0.9f).rectTransform; UIKit.Place(ob, 0, 0.5f, 530, -46, 740, 62);   // long progress bar: how much of the tub is cleared
         var obIn = UIKit.TrackInner(ob, 0.9f);
-        var ofi = UIKit.SkinPanel(obIn, "bar_green", "Fill", 1.8f); UIKit.FitFill(ofi, 62f - 26f / 0.9f); objFill = ofi.rectTransform;
+        var ofi = UIKit.Panel(obIn, Color.white, "Fill"); UIKit.SetCapsule(ofi, "green", 62f - 26f / 0.9f, 0.9f); objFill = ofi.rectTransform;
         objFill.anchorMin = Vector2.zero; objFill.anchorMax = new Vector2(0, 1); objFill.offsetMin = objFill.offsetMax = Vector2.zero; objFill.pivot = new Vector2(0, 0.5f);
         goalsTxt = UIKit.Outlined(UIKit.Label(ob, "", 36, Color.white), new Color(0.1f, 0.12f, 0.3f, 0.9f), 2);
         goalsTxt.horizontalOverflow = HorizontalWrapMode.Overflow; goalsTxt.verticalOverflow = VerticalWrapMode.Overflow; goalsTxt.rectTransform.offsetMin = new Vector2(0, 5); goalsTxt.rectTransform.offsetMax = new Vector2(0, 5);   // glyphs sat low on the bar
@@ -3712,7 +3712,7 @@ public class GameController : MonoBehaviour
         var ftrack = UIKit.TrackInner(feverBar, 1.3f); ftrack.name = "Track";
         feverGhost = UIKit.Panel(ftrack, new Color(1f, 1f, 1f, 0.35f), "Ghost").rectTransform;
         var ff = UIKit.Panel(ftrack, new Color(1f, 0.42f, 0.68f), "Fill"); feverFill = ff.rectTransform;
-        if (UIKit.Skin("btn_white") != null) { ff.sprite = UIKit.Skin("btn_white"); ff.type = Image.Type.Sliced; UIKit.FitFill(ff, 50f - 26f / 1.3f); }
+        UIKit.SetCapsule(ff, "white", 50f - 26f / 1.3f, 1.3f); ff.color = new Color(1f, 0.42f, 0.68f);
         foreach (var r in new[] { feverGhost, feverFill }) { r.anchorMin = Vector2.zero; r.anchorMax = new Vector2(0, 1); r.offsetMin = r.offsetMax = Vector2.zero; r.pivot = new Vector2(0, 0.5f); }
         var fIcon = UIKit.Dot(feverBar, new Color(1f, 0.42f, 0.68f), "FrenzyIcon"); UIKit.Place(fIcon.rectTransform, 0, 0.5f, -10, 0, 64, 64); fIcon.raycastTarget = false;
         var fo = fIcon.gameObject.AddComponent<Outline>(); fo.effectColor = Color.white; fo.effectDistance = new Vector2(3, -3);
@@ -3796,7 +3796,7 @@ public class GameController : MonoBehaviour
         if (UIKit.Skin("coin") != null) coinDot.sprite = UIKit.Skin("coin"); else coinDot.color = Yellow;
         popReward = UIKit.Label(popStat, "", 50, new Color(0.75f, 0.45f, 0f)); UIKit.Place(popReward.rectTransform, 0.5f, 0.5f, 26, 0, 420, 90);
         popProg = UIKit.SkinPanel(card, "bar_track", "Prog", 1.3f).rectTransform; UIKit.Place(popProg, 0.5f, 1, 0, -620, 660, 64);   // thin rim, readable text
-        { var pf = UIKit.Panel(UIKit.TrackInner(popProg, 1.3f), new Color(1f, 0.55f, 0.35f), "Fill"); if (UIKit.Skin("bar_orange") != null) { pf.sprite = UIKit.Skin("bar_orange"); pf.type = Image.Type.Sliced; pf.color = Color.white; UIKit.FitFill(pf, 44f); } popProgFill = pf.rectTransform; }
+        { var pf = UIKit.Panel(UIKit.TrackInner(popProg, 1.3f), new Color(1f, 0.55f, 0.35f), "Fill"); UIKit.SetCapsule(pf, "orange", 44f, 1.3f); popProgFill = pf.rectTransform; }
         popProgFill.anchorMin = Vector2.zero; popProgFill.anchorMax = new Vector2(0.5f, 1); popProgFill.offsetMin = popProgFill.offsetMax = Vector2.zero;
         popProgTxt = UIKit.Outlined(UIKit.Label(popProg, "", 32, Color.white), new Color(0.1f, 0.12f, 0.3f), 2);
         var paBg = UIKit.Dot(card, new Color(0.92f, 0.94f, 0.98f), "ArtBg"); UIKit.Place(paBg.rectTransform, 0.5f, 1, 360, -250, 130, 130); paBg.raycastTarget = false;
@@ -4207,8 +4207,8 @@ public class GameController : MonoBehaviour
             int lft = GoalsLeft(); int pct = goalTotal > 0 ? Mathf.RoundToInt(100f * (goalTotal - lft) / goalTotal) : 0;
             popProgFill.anchorMax = new Vector2(Mathf.Clamp01(pct / 100f), 1);
             {   // nearly there = green bar, otherwise the warm orange one; the kit bars are already coloured, so no tint (a tint over the orange bar made a muddy olive)
-                var pfi = popProgFill.GetComponent<Image>(); var bs = UIKit.Skin(pct >= 80 ? "bar_green" : "bar_orange");
-                if (bs != null) { pfi.sprite = bs; pfi.type = Image.Type.Sliced; pfi.color = Color.white; UIKit.FitFill(pfi, 64f - 20f); }
+                var pfi = popProgFill.GetComponent<Image>(); var bs = UIKit.Skin("bar_track");
+                if (bs != null) UIKit.SetCapsule(pfi, pct >= 80 ? "green" : "orange", 64f - 20f, 1.3f);
                 else pfi.color = pct >= 80 ? new Color(0.3f, 0.75f, 0.4f) : pct >= 50 ? new Color(1f, 0.72f, 0.2f) : new Color(1f, 0.5f, 0.38f);
             }
             popProgTxt.text = "Đã phá " + pct + "% · còn " + lft + " món";

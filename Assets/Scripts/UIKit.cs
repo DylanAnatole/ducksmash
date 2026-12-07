@@ -181,6 +181,50 @@ public static class UIKit
         fill.pixelsPerUnitMultiplier = Mathf.Max(1f, (b.y + b.w) / Mathf.Max(8f, innerH - 2f));
     }
 
+    // bar fill drawn in code: rounded rect whose corners follow the track's inner channel, glossy gradient + dark rim
+    static readonly System.Collections.Generic.Dictionary<string, Sprite> capsules = new System.Collections.Generic.Dictionary<string, Sprite>();
+    public static Sprite Capsule(string kind)
+    {
+        if (capsules.TryGetValue(kind, out var sp)) return sp;
+        Color top, bot, rim;
+        if (kind == "orange") { top = new Color(1f, 0.82f, 0.4f); bot = new Color(1f, 0.5f, 0.1f); rim = new Color(0.55f, 0.22f, 0.02f); }
+        else if (kind == "white") { top = Color.white; bot = new Color(0.86f, 0.86f, 0.9f); rim = new Color(0.45f, 0.45f, 0.55f); }
+        else { top = new Color(0.62f, 1f, 0.42f); bot = new Color(0.18f, 0.78f, 0.16f); rim = new Color(0.05f, 0.32f, 0.08f); }
+        const int S = 128; const float R = 32f;
+        var tex = new Texture2D(S, S, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+        var px = new Color[S * S];
+        for (int y = 0; y < S; y++)
+            for (int x = 0; x < S; x++)
+            {
+                float fx = x + 0.5f, fy = y + 0.5f;
+                float d = RoundBox(fx - 64f, fy - 64f, 64f, 64f, R) + 0.5f;   // < 0 inside
+                float a = Mathf.Clamp01(0.5f - d);
+                if (a <= 0) { px[y * S + x] = new Color(0, 0, 0, 0); continue; }
+                // gradient lives in the caps (top/bottom 32 px), so it keeps its look at any height
+                float gy = fy < 32f ? fy / 32f * 0.35f : fy > 96f ? 0.65f + (fy - 96f) / 32f * 0.35f : 0.35f + (fy - 32f) / 64f * 0.3f;
+                Color c = Color.Lerp(bot, top, gy);
+                float gd = RoundBox(fx - 64f, fy - 108f, 46f, 7f, 7f);   // gloss strip near the top edge
+                c = Color.Lerp(c, Color.white, 0.38f * Mathf.Clamp01(0.5f - gd / 2.5f));
+                c = Color.Lerp(c, rim, Mathf.Clamp01(d + 3.5f));   // dark rim, ~3 px
+                c.a = a; px[y * S + x] = c;
+            }
+        tex.SetPixels(px); tex.Apply();
+        sp = Sprite.Create(tex, new Rect(0, 0, S, S), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(32, 32, 32, 32));
+        capsules[kind] = sp; return sp;
+    }
+    static float RoundBox(float px, float py, float hx, float hy, float r)
+    {
+        float qx = Mathf.Abs(px) - (hx - r), qy = Mathf.Abs(py) - (hy - r);
+        return new Vector2(Mathf.Max(qx, 0), Mathf.Max(qy, 0)).magnitude + Mathf.Min(Mathf.Max(qx, qy), 0) - r;
+    }
+    // fill for a bar_track drawn with multiplier trackMul: its corners match the channel's (14 px of the 54 px track)
+    public static void SetCapsule(Image img, string kind, float height, float trackMul)
+    {
+        img.sprite = Capsule(kind); img.type = Image.Type.Sliced; img.color = Color.white;
+        float radius = Mathf.Min(14f / trackMul, height * 0.5f);
+        img.pixelsPerUnitMultiplier = 32f / Mathf.Max(4f, radius);
+    }
+
     public static RectTransform Stretch(RectTransform rt, float l = 0, float b = 0, float r = 0, float t = 0)
     {
         rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
