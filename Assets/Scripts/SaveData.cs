@@ -54,6 +54,11 @@ public static class SaveData
     // star chests: one opens every 15 stars (6 in all); this counts the ones already opened
     public static int StarChests { get => PlayerPrefs.GetInt(P + "starchest", 0); set { PlayerPrefs.SetInt(P + "starchest", value); PlayerPrefs.Save(); } }
 
+    // "new thing!" spotlights already shown (one key per duck / obstacle)
+    public static readonly string[] TutKeys = { "plank", "domino", "laser", "ring", "pad", "slide", "flow", "pipe", "whirl", "ice", "chest", "tnt", "boss", "duck_bomb", "duck_zap", "duck_rocket", "duck_rainbow" };
+    public static bool TutSeen(string k) => PlayerPrefs.GetInt(P + "tut_" + k, 0) == 1;
+    public static void MarkTut(string k) { PlayerPrefs.SetInt(P + "tut_" + k, 1); PlayerPrefs.Save(); }
+
     // Clears progress (levels, stars, coins, boosters) but keeps settings.
     public static void ResetProgress()
     {
@@ -64,6 +69,7 @@ public static class SaveData
         PlayerPrefs.DeleteKey(P + "piggy");
         PlayerPrefs.DeleteKey(P + "daily_done"); PlayerPrefs.DeleteKey(P + "daily_run"); PlayerPrefs.DeleteKey(P + "starchest"); PlayerPrefs.DeleteKey(P + "daily_intro"); PlayerPrefs.DeleteKey(P + "album_done");
         foreach (var a in LevelLibrary.ArtIds) PlayerPrefs.DeleteKey(P + "art_" + a);
+        foreach (var k in TutKeys) PlayerPrefs.DeleteKey(P + "tut_" + k);
         PlayerPrefs.Save();
     }
 }

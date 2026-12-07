@@ -262,7 +262,7 @@ public class GameController : MonoBehaviour
     readonly HashSet<Block> aimHits = new HashSet<Block>();
     Text aimCount; Image[] starPreview; float movesPulse;
     // "show" extras: slow-mo, camera punch, Duck Rush, intro card, tutorial hand, coin flights
-    float introMax = 1.8f;
+    float introMax = 1.8f; MechCard mechCard;
     float beaconT;
     float slowTimer, camZoom, introTimer, rushTimer, popAnim, displayScore, scorePulse, bubbleTimer;
     int rushLeft, rushCoins, movesAtClear = -1;
@@ -300,7 +300,7 @@ public class GameController : MonoBehaviour
     Transform tubRoot, bitRoot;
     public void Close()
     {
-        Active = false; winScr?.Hide(); loseScr?.Hide();
+        Active = false; winScr?.Hide(); loseScr?.Hide(); mechCard?.Hide();
         if (hud != null) hud.gameObject.SetActive(false);
         if (tubRoot != null) tubRoot.gameObject.SetActive(false);
         ClearTags();
@@ -970,7 +970,7 @@ public class GameController : MonoBehaviour
     }
 
     // ---------- debug hooks (used for automated testing via MCP) ----------
-    public void DebugShoot(int duckIndex, float vx, float vy) { introTimer = 0; introRoot.gameObject.SetActive(false); if (state == "play" && !moving && loaded != null) Launch(loaded, new Vector2(vx, vy)); }
+    public void DebugShoot(int duckIndex, float vx, float vy) { mechCard?.Hide(); introTimer = 0; introRoot.gameObject.SetActive(false); if (state == "play" && !moving && loaded != null) Launch(loaded, new Vector2(vx, vy)); }
     public int DebugDockCount => docks.Count;
     public int DebugKindCount => TrayKinds().Count;
     public void DebugChoose(int dockIdx, int kindIdx)
@@ -2207,10 +2207,6 @@ public class GameController : MonoBehaviour
         var nw = LevelLibrary.NewSpecialAt(level);
         if (nw != null)
         {
-            introTitle.text = "VỊT MỚI: " + Cap(nw.name).Replace("Vịt ", "").ToUpper();
-            introBody.text = "<b>" + nw.how + "</b>\n<size=34><color=#a14a00>" + nw.use + "</color></size>";
-            if (introIcon != null) { introIcon.texture = DuckIcon(nw.kind); introIcon.gameObject.SetActive(true); UIKit.Place(introBody.rectTransform, 0.5f, 0.5f, 70, -30, 780, 160); }
-            introMax = introTimer = 6f;
             traySpecials.Add(nw.kind); if (moves < traySpecials.Count + 1) moves = startMoves = traySpecials.Count + 1;
             loadKind = nw.kind; LoadDuck(false); trayDirty = true;
             hint = "Thử " + Cap(nw.name) + "!";
@@ -2222,9 +2218,87 @@ public class GameController : MonoBehaviour
             loadKind = gift; LoadDuck(false); trayDirty = true;
             introBody.text += "\n<size=30><color=#d9480f><b>Chuỗi thắng " + WinStreak + " màn: tặng " + (gift == "rocket" ? "Vịt Tên lửa" : "Vịt Bom") + "!</b></color></size>";
         }
-        if (nw == null && introIcon != null) { introIcon.gameObject.SetActive(false); UIKit.Place(introBody.rectTransform, 0.5f, 0.5f, 0, -30, 920, 160); }
+        if (introIcon != null) { introIcon.gameObject.SetActive(false); UIKit.Place(introBody.rectTransform, 0.5f, 0.5f, 0, -30, 920, 160); }
         introBody.verticalOverflow = VerticalWrapMode.Overflow; introBody.horizontalOverflow = HorizontalWrapMode.Wrap;
         introRoot.gameObject.SetActive(true);
+        // first level with a new duck / obstacle: spotlight it first, then the goal card
+        var tut = TutorialsFor(level, nw);
+        if (tut.Count > 0)
+        {
+            float keep = Mathf.Min(introMax, 2.4f);
+            introRoot.gameObject.SetActive(false); introTimer = 0;
+            mechCard.onDone = () => { if (state != "play") return; introMax = introTimer = keep; introRoot.gameObject.SetActive(true); introRoot.SetAsLastSibling(); };
+            mechCard.Show(tut);
+        }
+    }
+
+    bool Tutoring => mechCard != null && mechCard.Visible;
+
+    // ---------- "new thing!" spotlights: one per duck/obstacle, shown on the first level that has it, once ----------
+    class Feature { public string key, title, line; public Func<LevelDef, bool> has; public Func<GameController, Vector3?> at; public float r = 120f; }
+    static readonly Feature[] Features =
+    {
+        new Feature { key = "plank",  title = "KỆ GỖ",       line = "Gãy 2 chân → cả kệ đổ!",       has = d => d.blocks.Exists(b => b.type == "plank"),    at = g => g.BlockAt("plank"), r = 250 },
+        new Feature { key = "domino", title = "DOMINO",      line = "Đổ 1 con → đổ cả dây!",        has = d => d.blocks.Exists(b => b.type == "domino"),   at = g => g.BlockAt("domino") },
+        new Feature { key = "laser",  title = "LASER",       line = "Trúng là xoá cả hàng!",        has = d => d.blocks.Exists(b => b.type == "laser"),    at = g => g.BlockAt("laser") },
+        new Feature { key = "ring",   title = "PHAO BƠI",    line = "Húc vào → phao trượt phá đồ!", has = d => d.blocks.Exists(b => b.type == "ring"),     at = g => g.BlockAt("ring") },
+        new Feature { key = "pad",    title = "ĐỆM CAO SU",  line = "Bắn vào → vịt nảy bật ra!",    has = d => d.bumpers.Exists(b => b.amp <= 0),          at = g => g.PadAt(false), r = 140 },
+        new Feature { key = "slide",  title = "ĐỆM TRƯỢT",   line = "Đệm chạy qua lại · canh rồi bắn!", has = d => d.bumpers.Exists(b => b.amp > 0),       at = g => g.PadAt(true), r = 140 },
+        new Feature { key = "flow",   title = "DÒNG NƯỚC",   line = "Thả vịt vào → nước cuốn đi!",  has = d => d.flows.Count > 0,                          at = g => g.flows.Count > 0 ? W(g.flows[0].r.center, 0.2f) : (Vector3?)null, r = 150 },
+        new Feature { key = "pipe",   title = "ỐNG CỐNG",    line = "Chui vào → ra ở cống kia!",    has = d => d.portals.Count > 0,                        at = g => g.portals.Count > 0 ? W(g.portals[0].a, 0.2f) : (Vector3?)null, r = 100 },
+        new Feature { key = "whirl",  title = "XOÁY NƯỚC",   line = "Bắn lướt qua → bị cuốn vào!",  has = d => d.whirls.Count > 0,                         at = g => g.whirls.Count > 0 ? W(g.whirls[0].p, 0.2f) : (Vector3?)null, r = 150 },
+        new Feature { key = "ice",    title = "BĂNG",        line = "Bắn 2 lần mới vỡ!",            has = d => d.blocks.Exists(b => b.type == "ice"),      at = g => g.BlockAt("ice") },
+        new Feature { key = "chest",  title = "RƯƠNG VỊT",   line = "Phá ra → thêm 2 vịt!",         has = d => d.blocks.Exists(b => b.type == "chest"),    at = g => g.BlockAt("chest") },
+        new Feature { key = "tnt",    title = "THÙNG NỔ",    line = "Trúng là nổ tung xung quanh!", has = d => d.blocks.Exists(b => b.type == "tnt"),      at = g => g.BlockAt("tnt") },
+        new Feature { key = "boss",   title = "VUA BÁNH QUY", line = "Hạ vua rồi phá sạch bồn!",    has = d => d.boss || d.blocks.Exists(b => b.type == "boss"), at = g => g.BlockAt("boss"), r = 170 },
+    };
+    static Dictionary<string, int> featureFirst;
+    static int FirstLevelWith(Feature f)
+    {
+        if (featureFirst == null)
+        {
+            featureFirst = new Dictionary<string, int>();
+            for (int n = 1; n <= LevelLibrary.Count; n++)
+            {
+                var d = LevelLibrary.Get(n);
+                foreach (var ft in Features) if (!featureFirst.ContainsKey(ft.key) && ft.has(d)) featureFirst[ft.key] = n;
+            }
+        }
+        return featureFirst.TryGetValue(f.key, out var lv) ? lv : -1;
+    }
+    Vector3? BlockAt(string type)
+    {   // the alive one nearest the middle of the tub, where it is actually drawn (props stand on shelves)
+        Block best = null; float bd = float.MaxValue;
+        foreach (var b in blocks) if (b.alive && b.type == type) { float d = (b.p - new Vector2(270, 480)).sqrMagnitude; if (d < bd) { bd = d; best = b; } }
+        if (best == null) return null;
+        return best.view ? best.view.position + Vector3.up * 0.35f : W(best.p, 0.35f);
+    }
+    Vector3? PadAt(bool sliding)
+    {
+        foreach (var b in bumpers) if ((b.amp > 0) == sliding) return b.view ? b.view.position + Vector3.up * 0.2f : W(new Vector2(b.x, b.y), 0.2f);
+        return null;
+    }
+    List<MechCard.Entry> TutorialsFor(int lv, LevelLibrary.SpecialInfo nw)
+    {
+        var list = new List<MechCard.Entry>();
+        if (lv <= LevelLibrary.Onboarding || lv > LevelLibrary.Count || LevelLibrary.IsSandbox(lv)) return list;
+        if (nw != null && !SaveData.TutSeen("duck_" + nw.kind))
+        {   // the new duck sits on the launcher: point at it and show it big on the card
+            SaveData.MarkTut("duck_" + nw.kind);
+            list.Add(new MechCard.Entry { title = Cap(nw.name).ToUpper(), line = nw.use + "!", icon = DuckIcon(nw.kind), radius = 110,
+                focus = () => loaded != null ? WorldToHud(loaded.view ? loaded.view.position + Vector3.up * 0.3f : W(loaded.p, 0.3f)) : Vector2.zero });
+        }
+        foreach (var f in Features)
+        {
+            if (list.Count >= 2) break;   // never more than two cards before a level
+            if (FirstLevelWith(f) != lv || SaveData.TutSeen(f.key)) continue;
+            var ft = f; var p0 = ft.at(this); if (p0 == null) continue;
+            SaveData.MarkTut(ft.key);
+            Vector3 last = p0.Value;
+            list.Add(new MechCard.Entry { title = ft.title, line = ft.line, radius = ft.r,
+                focus = () => { var q = ft.at(this); if (q != null) last = q.Value; return WorldToHud(last); } });
+        }
+        return list;
     }
 
     // "VỊT TÊN LỬA" -> "Vịt Tên Lửa" (culture-free so it is safe on WebGL)
@@ -2254,7 +2328,7 @@ public class GameController : MonoBehaviour
             var gm = laneGuides[0].GetComponent<Renderer>().sharedMaterial;
             if (gm) { var c = gm.color; c.a = 0.24f + 0.1f * (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 3f)); gm.color = c; }
         }
-        bool showHand = level >= 1 && level <= LevelLibrary.Onboarding && state == "play" && !moving && drag == null && introTimer <= 0 && (moves == startMoves || idleT > 1.5f) && ducks.Count > 0 && !hintShown;
+        bool showHand = level >= 1 && level <= LevelLibrary.Onboarding && state == "play" && !moving && drag == null && introTimer <= 0 && !Tutoring && (moves == startMoves || idleT > 1.5f) && ducks.Count > 0 && !hintShown;
         // onboarding taps: level 4 teaches the tray (pick the iron duck), level 5 teaches docks (tap another lily pad)
         Vector2? tapAt = null;
         if (state == "play" && !moving && drag == null && introTimer <= 0)
@@ -2306,7 +2380,7 @@ public class GameController : MonoBehaviour
         }
         scorePulse = Mathf.Max(0, scorePulse - rdt);
         displayScore = Mathf.MoveTowards(displayScore, score, Mathf.Max(30, Mathf.Abs(score - displayScore) * 6) * rdt);
-        winScr?.Tick(rdt); loseScr?.Tick(rdt);   // full-screen result screens
+        winScr?.Tick(rdt); loseScr?.Tick(rdt); mechCard?.Tick(rdt);   // full-screen result screens + new-thing spotlight
         // win popup: stars pop one by one, coins count up
         if (popupRoot.gameObject.activeSelf)
         {
@@ -2550,6 +2624,7 @@ public class GameController : MonoBehaviour
     {
         // the intro card never eats a touch: the first press hides it AND grabs the duck / picks a dock right away
         // (it used to only dismiss the card for ~5 s - with the duck far from the card, e.g. top docks in level 10, taps "didn't register")
+        if (Tutoring) return;   // the new-thing spotlight owns every tap until it is closed
         if (introTimer > 0) { if (PDown()) { introTimer = 0; introRoot.gameObject.SetActive(false); } else return; }
         if (state != "play") return;
         bool overUI = simInput ? SimOverUI(simPos) : EventSystem.current != null && EventSystem.current.IsPointerOverGameObject() ||
@@ -2705,7 +2780,7 @@ public class GameController : MonoBehaviour
     void UpdateHint(float rdt)
     {
         UpdateKeys(rdt);
-        if (bumpTeach && state == "play" && !moving && drag == null && introTimer <= 0 && shotsTaken == 0 && !PHeld() && ducks.Count >= 2)
+        if (bumpTeach && state == "play" && !moving && drag == null && introTimer <= 0 && !Tutoring && shotsTaken == 0 && !PHeld() && ducks.Count >= 2)
         {   // one-time lesson: show a shot from one duck straight into another (why there are several ducks)
             int ia = -1, ib = -1; float best = 1e9f;
             for (int i = 0; i < ducks.Count; i++) for (int j = 0; j < ducks.Count; j++)
@@ -2720,7 +2795,7 @@ public class GameController : MonoBehaviour
                 hint = "Bắn vịt húc vịt: phá x2!";
             }
         }
-        bool can = state == "play" && !moving && drag == null && introTimer <= 0 && target == null && ducks.Count > 0
+        bool can = state == "play" && !moving && drag == null && introTimer <= 0 && !Tutoring && target == null && ducks.Count > 0
                    && !popupRoot.gameObject.activeSelf && !(winScr != null && winScr.Visible) && !(loseScr != null && loseScr.Visible) && (guideRoot == null || !guideRoot.gameObject.activeSelf) && Time.timeScale > 0;
         if (!can || PHeld()) { idleT = 0; hintReady = false; hintSearch = -1; if (hintShown) HideHint(); return; }
         idleT += rdt;
@@ -3734,6 +3809,7 @@ public class GameController : MonoBehaviour
         winScr.onNext = OnPopA; winScr.onRetry = OnPopB; winScr.onMap = () => App.ShowMap();
         loseScr = new LoseScreen(); loseScr.Build(hud, TearTex());   // and losses get the matching full-screen screen (LoseScreen.cs)
         loseScr.onContinue = OnPopA; loseScr.onRetry = OnPopB; loseScr.onMap = () => App.ShowMap();
+        mechCard = new MechCard(); mechCard.Build(hud);   // "new thing!" spotlight tutorial (MechCard.cs)
         // level intro card
         introRoot = UIKit.Rect("Intro", hud); UIKit.Place(introRoot, 0.5f, 0, 0, 356, 1000, 272);
         var ic = UIKit.SkinPanel(introRoot, "board", "IntroCard", 1.8f); UIKit.Stretch(ic.rectTransform);
@@ -4084,7 +4160,7 @@ public class GameController : MonoBehaviour
     string levelTip = "";
     void ShowPopup(bool win)
     {
-        popupRoot.gameObject.SetActive(true); popAnim = 0; loseAnim = 0; if (popA != null) popA.transform.localScale = Vector3.one;
+        mechCard?.Hide(); popupRoot.gameObject.SetActive(true); popAnim = 0; loseAnim = 0; if (popA != null) popA.transform.localScale = Vector3.one;
         introTimer = 0; introRoot.gameObject.SetActive(false); popupRoot.SetAsLastSibling();
         popLevel.text = LevelLibrary.Title(level).ToUpper();
         if (UIKit.Skin("ribbon_orange") != null) popHeader.sprite = UIKit.Skin(win ? "ribbon_orange" : "ribbon_purple"); else popHeader.color = win ? new Color(0.3f, 0.75f, 0.4f) : new Color(0.95f, 0.42f, 0.36f);
