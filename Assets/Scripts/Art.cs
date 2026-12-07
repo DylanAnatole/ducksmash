@@ -196,6 +196,23 @@ public static class Art
         return tex;
     }
 
+    // soft round pool of light (alpha falls off from the centre); tinted by the material colour
+    static Texture2D glowTex;
+    public static Texture2D GlowTex(int size = 128)
+    {
+        if (glowTex != null) return glowTex;
+        glowTex = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+        var px = new Color[size * size];
+        for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float dx = (x + 0.5f) / size * 2 - 1, dy = (y + 0.5f) / size * 2 - 1, r = Mathf.Sqrt(dx * dx + dy * dy);
+                float a = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(r)); px[y * size + x] = new Color(1, 1, 1, a * a);
+            }
+        glowTex.SetPixels(px); glowTex.Apply();
+        return glowTex;
+    }
+
     public static Material FadeShared(Color c)
     {
         string key = "fade" + ColorUtility.ToHtmlStringRGBA(c);

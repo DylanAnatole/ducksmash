@@ -493,8 +493,14 @@ public class GameController : MonoBehaviour
         var ground = Art.NewPrim(PrimitiveType.Quad);
         ground.transform.SetParent(world, false); ground.transform.position = new Vector3(0, -0.35f, 0); ground.transform.eulerAngles = new Vector3(90, 0, 0); ground.transform.localScale = new Vector3(90, 90, 1);
         // dark navy tiles: the white tub, the HUD and the bright toys stand out (the pale pink floor washed everything out)
-        var gm = Art.Toon(Color.white, Art.TileTex(new Color(0.13f, 0.16f, 0.3f), new Color(0.08f, 0.1f, 0.2f)), new Vector2(22.5f, 22.5f), 0f);
+        var gm = Art.Toon(Color.white, Art.TileTex(new Color(0.12f, 0.15f, 0.29f), new Color(0.095f, 0.115f, 0.23f)), new Vector2(22.5f, 22.5f), 0f);   // faint grout: a calm floor, not a busy grid
         ground.GetComponent<Renderer>().sharedMaterial = gm; floorMat = gm;
+        // pool of cool light on the night floor: bright round the tub, falling off to dark at the screen edges
+        var pool = Art.NewPrim(PrimitiveType.Quad); pool.transform.SetParent(world, false);
+        pool.transform.position = new Vector3(0, -0.345f, -0.3f); pool.transform.eulerAngles = new Vector3(90, 0, 0);
+        pool.transform.localScale = new Vector3(TW * K * 2.1f, TH * K * 1.9f, 1);
+        var pm = Art.Fade(new Color(0.42f, 0.6f, 1f, 0.3f)); pm.mainTexture = Art.GlowTex(); pm.renderQueue = 2990;
+        var pr = pool.GetComponent<Renderer>(); pr.sharedMaterial = pm; pr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; pr.receiveShadows = false;
         // soft shadow under the tub so it sits on the floor instead of floating on it
         var tubShadow = Art.NewPrim(PrimitiveType.Quad); tubShadow.transform.SetParent(world, false);
         tubShadow.transform.position = new Vector3(0.25f, -0.33f, -0.35f); tubShadow.transform.eulerAngles = new Vector3(90, 0, 0);
@@ -3748,7 +3754,8 @@ public class GameController : MonoBehaviour
         bigTxt.color = new Color(1, 1, 1, 0);
         // hint
         hintPanel = UIKit.SkinPanel(hud, "pill_cream", "Hint", 1.6f).rectTransform; UIKit.Place(hintPanel, 0.5f, 0, 0, 184, 940, 62);
-        hintTxt = UIKit.Label(hintPanel, "", 32, Ink); hintTxt.fontStyle = FontStyle.Bold; hintTxt.horizontalOverflow = HorizontalWrapMode.Wrap;
+        { var hi = hintPanel.GetComponent<Image>(); hi.color = new Color(0.2f, 0.27f, 0.5f); RimLight(hi); }   // navy pill on the night floor (the cream one glared)
+        hintTxt = UIKit.Label(hintPanel, "", 32, new Color(1f, 0.93f, 0.62f)); hintTxt.fontStyle = FontStyle.Bold; hintTxt.horizontalOverflow = HorizontalWrapMode.Wrap;
         BuildTray();
         // booster bar
         var bar = UIKit.Rect("Boosters", hud); UIKit.Place(bar, 0.5f, 0, 0, 80, 1060, 136); boosterBarRt = bar;
