@@ -51,12 +51,6 @@ public static class SaveData
     public static bool Music { get => PlayerPrefs.GetInt(P + "mus", 1) == 1; set { PlayerPrefs.SetInt(P + "mus", value ? 1 : 0); PlayerPrefs.Save(); } }
     public static bool Vibration { get => PlayerPrefs.GetInt(P + "vib", 1) == 1; set { PlayerPrefs.SetInt(P + "vib", value ? 1 : 0); PlayerPrefs.Save(); } }
 
-    // daily challenge: day index (local date), the last day it was cleared, and the run of consecutive days
-    public static int DayOverride = -1;   // tests: play the daily challenge of another day
-    public static int Today => DayOverride >= 0 ? DayOverride : (int)(System.DateTime.Now.Date - new System.DateTime(2026, 1, 1)).TotalDays;
-    public static int DailyDone { get => PlayerPrefs.GetInt(P + "daily_done", -9); set { PlayerPrefs.SetInt(P + "daily_done", value); PlayerPrefs.Save(); } }
-    public static int DailyRun { get => PlayerPrefs.GetInt(P + "daily_run", 0); set { PlayerPrefs.SetInt(P + "daily_run", value); PlayerPrefs.Save(); } }
-    public static bool DailyDoneToday => DailyDone == Today;
     // star chests: one opens every 15 stars (6 in all); this counts the ones already opened
     public static int StarChests { get => PlayerPrefs.GetInt(P + "starchest", 0); set { PlayerPrefs.SetInt(P + "starchest", value); PlayerPrefs.Save(); } }
 

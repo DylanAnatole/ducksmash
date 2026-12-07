@@ -179,8 +179,6 @@ public class GameController : MonoBehaviour
     bool aimVisible = true; RectTransform dynLayer, objFill; int goalTotal, shownLeft = -1; float objTarget; float goalPulse; int shownMoves = -1, shownScore = -1, shownStreak = -1;
     float swoop, flashA, hudTick; Image flashImg; int comboShown = -1; Block bossBlock;
     int dominoFalls, shotClears; string levelArt; bool newArt; int prevBest;   // stars this level had before this win (0 = first clear)
-    // after the daily challenge, the big button goes back to the campaign level instead of a second 'map' button
-    int DailyBack => level == LevelLibrary.DailyLevel && SaveData.MaxLevel > LevelLibrary.Onboarding ? Mathf.Min(SaveData.MaxLevel, LevelLibrary.Count) : 0;
     bool HasNext => level < LevelLibrary.Count || (level >= LevelLibrary.SmashLevel && level < LevelLibrary.SmashLevel + LevelLibrary.SmashCount - 1);
     class Line { public List<Block> m; public bool hz, done; public float c, a, b; }
     readonly List<Line> lines = new List<Line>();
@@ -2113,12 +2111,6 @@ public class GameController : MonoBehaviour
         int left = movesAtClear >= 0 ? movesAtClear : moves; leftAtWin = left;
         stars = shotsTaken <= par3 ? 3 : shotsTaken <= par2 ? 2 : 1;
         score += left * 150;
-        dailyPaid = false;
-        if (!rewarded && level == LevelLibrary.DailyLevel && !SaveData.DailyDoneToday)
-        {   // daily challenge: coins once a day, a bit more for each day in a row (up to +100)
-            int t = SaveData.Today; SaveData.DailyRun = SaveData.DailyDone == t - 1 ? SaveData.DailyRun + 1 : 1; SaveData.DailyDone = t;
-            rewarded = true; dailyPaid = true; reward = LevelLibrary.DailyCoins + 25 * Mathf.Min(SaveData.DailyRun - 1, 4); SaveData.Coins += reward;
-        }
         if (!rewarded && LevelLibrary.IsSandbox(level)) { rewarded = true; reward = 0; }   // test levels: no progress saved
         newArt = false;
         if (!LevelLibrary.IsSandbox(level) && state == "win")
@@ -2396,7 +2388,6 @@ public class GameController : MonoBehaviour
     static readonly Dictionary<int, int> fails = new Dictionary<int, int>(); int helpMoves;
     // win streak (hook): 3 campaign wins in a row -> the next level starts with a free special duck; a loss resets it
     static int WinStreak { get => PlayerPrefs.GetInt("ds_streak", 0); set => PlayerPrefs.SetInt("ds_streak", value); }
-    bool dailyPaid;
     const int STREAK_GIFT = 3; int lostStreak; bool freeContUsed;
     // near-miss rescue: once per level, losing with ~80% cleared offers a free +3 ducks (and keeps the win streak)
     bool FreeContinue => !freeContUsed && level > LevelLibrary.Onboarding && !LevelLibrary.IsSandbox(level) && goalTotal > 0 && GoalsLeft() <= Mathf.Max(2, goalTotal / 5);
@@ -4103,18 +4094,11 @@ public class GameController : MonoBehaviour
             if (level == LevelLibrary.Onboarding) keep.Add("Xong hướng dẫn · giờ tới màn thật!");
             if (!sandbox && level > LevelLibrary.Onboarding) { int ws = WinStreak; keep.Add(ws >= STREAK_GIFT ? "Chuỗi thắng " + ws + ": màn sau có vịt tặng!" : "Chuỗi thắng " + ws + "/" + STREAK_GIFT); }
             if (sandbox) { popTitle.text = "PHÁ SẠCH!"; starLine = "Dùng " + shotsTaken + " vịt"; popSad.texture = DuckIcon("normal"); popSad.color = Color.white; }
-            if (level == LevelLibrary.DailyLevel)
-            {
-                popTitle.text = "XONG THỬ THÁCH!";
-                int run = SaveData.DailyRun;
-                keep.Add(dailyPaid ? (run >= 2 ? run + " ngày liên tiếp · mai thưởng thêm!" : "Mai quay lại: thưởng tăng theo ngày") : "Hôm nay đã nhận thưởng");
-            }
             popBody.text = starLine + (keep.Count > 0 ? "\n<size=32><color=#c0640a>" + string.Join(" · ", keep) + "</color></size>" : "");
             popReward.text = "+0 xu";
             UIKit.BtnText(popA).text = HasNext ? "MÀN TIẾP" : "VỀ BẢN ĐỒ";
             if (HasNext && !sandbox && !LevelLibrary.IsSandbox(level + 1) && LevelLibrary.Tier(level + 1) >= 2)   // heads-up: the next one is a hard level
                 UIKit.BtnText(popA).text = "MÀN TIẾP <size=40><color=#fff07a>· " + LevelLibrary.TierName(LevelLibrary.Tier(level + 1)).ToUpper() + "</color></size>";
-            if (DailyBack > 0) UIKit.BtnText(popA).text = "CHƠI MÀN " + DailyBack;
             UIKit.BtnText(popB).text = "Chơi lại";
             UIKit.SkinButton(popA.GetComponent<Image>(), new Color(0.3f, 0.75f, 0.4f));
         }
@@ -4144,7 +4128,7 @@ public class GameController : MonoBehaviour
 
     void OnPopA()
     {
-        if (state == "win") { if (HasNext) { ScreenFade.Kick(); StartLevel(level + 1); } else if (DailyBack > 0) { ScreenFade.Kick(); StartLevel(DailyBack); } else App.ShowMap(); }
+        if (state == "win") { if (HasNext) { ScreenFade.Kick(); StartLevel(level + 1); } else App.ShowMap(); }
         else if (state == "lose" && (FreeContinue || SaveData.Coins >= CONTINUE_PRICE))
         {
             if (FreeContinue) { freeContUsed = true; moves = 3 + traySpecials.Count; } else { SaveData.Coins -= CONTINUE_PRICE; moves = 5 + traySpecials.Count; }

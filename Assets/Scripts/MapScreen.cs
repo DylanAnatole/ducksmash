@@ -163,12 +163,6 @@ public class MapScreen : MonoBehaviour
             chestToast.gameObject.SetActive(false);
         }
         boostTxt = UIKit.Label(headIn, "", 1, Color.clear); boostTxt.gameObject.SetActive(false);   // booster counts live in-game now
-        // daily challenge: a fresh layout each day, coins for clearing it, more for days in a row
-        dailyBtn = UIKit.Btn(headIn, "", new Color(1f, 0.55f, 0.2f), Color.white, 28, () => { Sfx.Play("click"); App.StartLevel(LevelLibrary.DailyLevel); }, "Daily");
-        UIKit.Place((RectTransform)dailyBtn.transform, 1, 0.5f, -240, 6, 180, 116);
-        { var dt = UIKit.BtnText(dailyBtn); dt.lineSpacing = 0.85f; }
-        dailyDot = UIKit.Dot(dailyBtn.transform, new Color(0.95f, 0.2f, 0.25f), "New"); dailyDot.raycastTarget = false;
-        UIKit.Place(dailyDot.rectTransform, 1f, 1f, -10, -10, 36, 36);
         var gear = UIKit.Btn(headIn, "", Color.white, Ink, 30, () => App.OpenSettings(false), "Settings");
         UIKit.Place((RectTransform)gear.transform, 1, 0.5f, -78, 0, 116, 116);
         if (UIKit.Skin("gear") != null) { var gi = gear.GetComponent<Image>(); gi.sprite = UIKit.Skin("gear"); gi.type = Image.Type.Simple; gi.color = Color.white; gi.preserveAspect = true; }
@@ -368,7 +362,6 @@ public class MapScreen : MonoBehaviour
 
     public void Hide() => root.gameObject.SetActive(false);
 
-    Button dailyBtn; Image dailyDot;
     // after the last level is cleared, PLAY goes star-hunting: the first campaign level still short of 3 stars
     static bool CampaignDone() => SaveData.GetStars(LevelLibrary.Count) > 0;
     static int PlayTarget()
@@ -408,19 +401,6 @@ public class MapScreen : MonoBehaviour
     public void Refresh()
     {
         if (endBanner) endBanner.text = CampaignDone() ? "ĐÃ PHÁ ĐẢO " + LevelLibrary.Count + " MÀN!" : "ĐÍCH: MÀN " + LevelLibrary.Count + " · CỰC KHÓ";
-        if (dailyBtn)
-        {   // after the tutorial only; says whether today's is done and how long the run is
-            dailyBtn.gameObject.SetActive(SaveData.MaxLevel > LevelLibrary.Onboarding);
-            bool done = SaveData.DailyDoneToday; int run = SaveData.DailyRun;
-            UIKit.BtnText(dailyBtn).text = done ? "<size=22>MÀN MỚI SAU</size>\n" + Mathf.Max(1, 24 - System.DateTime.Now.Hour) + " giờ" :"<size=23>THỬ THÁCH</size>\nNGÀY";
-            dailyDot.gameObject.SetActive(!done);
-            if (SaveData.MaxLevel > LevelLibrary.Onboarding && PlayerPrefs.GetInt("ds_daily_intro", 0) == 0 && chestToast)
-            {   // first map after the tutorial: say what the new button is
-                PlayerPrefs.SetInt("ds_daily_intro", 1);
-                chestToastTxt.text = "Mở khoá Thử thách ngày!\n<size=30>Mỗi ngày một màn mới, thắng nhận xu</size>";
-                chestToast.gameObject.SetActive(true); chestToastT = 2.8f; Sfx.Play("star", 0.8f, 1.1f);
-            }
-        }
         if (albumCount != null) { int got = 0; foreach (var id in LevelLibrary.ArtIds) if (SaveData.HasArt(id)) got++; albumCount.text = got + "/" + LevelLibrary.ArtIds.Length; albumUnseen = false; foreach (var id in LevelLibrary.ArtIds) if (SaveData.HasArt(id) && !SaveData.ArtSeen(id)) albumUnseen = true; }
         foreach (var kv in artBadges) kv.Value.img.texture = BadgeTex(kv.Value.id, !SaveData.HasArt(kv.Value.id));
         AlbumReward();

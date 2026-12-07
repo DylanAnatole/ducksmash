@@ -32,11 +32,10 @@ public class FlowDef { public float x, y, w, h, dx, dy; }   // x,y = top-left (s
 public static partial class LevelLibrary
 {
     public const int Count = 30, Onboarding = 5;
-    public const int DailyLevel = 100;   // daily challenge: a fresh layout every day, built from the date (sandbox rules: keeps no stars)
     public const int TestLevel = 99;   // sandbox level for trying new mechanics (not on the 25-level path, saves nothing)
     public const int SmashLevel = 101, SmashCount = 3;   // "phá đồ" destruction test levels 101..103
     public static bool IsSandbox(int n) => n >= TestLevel;
-    public static string Title(int n) => n == DailyLevel ? "Thử thách" : n == TestLevel ? "Sân chơi" : n >= SmashLevel ? "Phá đồ " + (n - SmashLevel + 1)
+    public static string Title(int n) => n == TestLevel ? "Sân chơi" : n >= SmashLevel ? "Phá đồ " + (n - SmashLevel + 1)
         : n <= Onboarding ? "Hướng dẫn " + n : "Màn " + n + " · " + TierName(Tier(n));
 
     // Difficulty tiers: 0 = Dễ, 1 = Vừa (trung bình), 2 = Khó, 3 = Cực khó.
@@ -242,7 +241,6 @@ public static partial class LevelLibrary
     {
         rng = new System.Random(n * 7919 + 3); pidCounter = 0;
         if (n == TestLevel) return Test();
-        if (n == DailyLevel) return Daily();
         if (n >= SmashLevel) return Smash(n - SmashLevel + 1);
         LevelDef d;
         switch (n)
@@ -519,21 +517,6 @@ public static partial class LevelLibrary
         int nd = RI(3, 4);
         var spots = new[] { (150f, 800f), (270f, 800f), (390f, 800f), (270f, 710f) };
         for (int i = 0; i < nd; i++) d.ducks.Add(new DuckDef(spots[i].Item1, spots[i].Item2, RandKind()));
-        return d;
-    }
-
-    // daily challenge: one of the procedural layouts (pictures, shapes, rings, ice), seeded by the date
-    public const int DailyCoins = 150;
-    static LevelDef Daily()
-    {
-        int day = SaveData.Today;
-        rng = new System.Random(day * 7919 + 11);
-        int bn = 12 + ((day % 17) + 17) % 17;   // layout family 12..28: pictures, shapes, rings and ice all show up over a few days
-        var d = Procedural(bn);
-        d.moves += 4;   // a relaxed side mode: the reward is for showing up, not for a perfect run
-        d.hint = "Thử thách " + System.DateTime.Now.ToString("dd/MM") + ": phá sạch nhận " + DailyCoins + " xu!";
-        d.boss = false; d.hard = false;
-        d.par3 = Mathf.CeilToInt(d.moves * 0.65f); d.par2 = Mathf.CeilToInt(d.moves * 0.85f);
         return d;
     }
 
