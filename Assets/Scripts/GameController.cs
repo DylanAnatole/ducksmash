@@ -3894,7 +3894,7 @@ public class GameController : MonoBehaviour
 
     // ===================== combo bar: how many smashes this shot, and which duck each milestone gives =====================
     RectTransform comboBar, comboFill, comboGhost; Text comboCount; readonly List<(int need, string kind, Image dot, Text label, RectTransform rt)> comboMarks = new List<(int, string, Image, Text, RectTransform)>();
-    RectTransform guideRoot; Text guideBody; const float COMBO_MAX = 25f; float comboShownFill = -1, comboShownGhost = -1;
+    RectTransform guideRoot; Text guideBody, guideFever; readonly List<RawImage> guideIcons = new List<RawImage>(); readonly List<Text> guideNames = new List<Text>(), guideHows = new List<Text>(); readonly List<GameObject> guideLocks = new List<GameObject>(); const float COMBO_MAX = 25f; float comboShownFill = -1, comboShownGhost = -1;
 
     // kit plate per tier: blue bar = easy/medium, red cat plate = hard, purple cat plate = extreme, green = tutorial
     static string PlateFor(int lvl)
@@ -3961,40 +3961,70 @@ public class GameController : MonoBehaviour
     }
 
     void BuildComboGuide()
-    {
+    {   // picture-first guide: one Frenzy row, a 2x2 grid of combo ducks (icon + name + how), short tip chips
         guideRoot = UIKit.Stretch(UIKit.Rect("ComboGuide", hud));
-        var dim = guideRoot.gameObject.AddComponent<Image>(); dim.color = new Color(0.08f, 0.12f, 0.22f, 0.6f);
-        var card = UIKit.SkinPanel(guideRoot, "panel", "Card").rectTransform; UIKit.Place(card, 0.5f, 0.5f, 0, -10, 940, 1300);
+        var dim = guideRoot.gameObject.AddComponent<Image>(); dim.color = new Color(0.08f, 0.12f, 0.22f, 0.7f);
+        var card = UIKit.SkinPanel(guideRoot, "panel", "Card").rectTransform; UIKit.Place(card, 0.5f, 0.5f, 0, -10, 940, 1380); card.gameObject.AddComponent<PopIn>();
         var gh = UIKit.SkinPanel(card, "ribbon_purple", "Header"); UIKit.Place(gh.rectTransform, 0.5f, 1, 0, -30, 1080, 250);
-        var title = UIKit.Outlined(UIKit.Label(gh.transform, "FRENZY & VỊT COMBO", 50, Color.white), new Color(0.15f, 0.05f, 0.3f, 0.5f), 3); title.rectTransform.offsetMin = new Vector2(0, 40);
-        guideBody = UIKit.Label(card, "", 32, Ink, TextAnchor.UpperLeft); UIKit.Place(guideBody.rectTransform, 0.5f, 1, 0, -650, 820, 860);
-        guideBody.horizontalOverflow = HorizontalWrapMode.Wrap; guideBody.verticalOverflow = VerticalWrapMode.Overflow; guideBody.lineSpacing = 1.05f;
-        var close = UIKit.Btn(card, "ĐÃ HIỂU", new Color(0.37f, 0.83f, 0.37f), Color.white, 44, CloseComboGuide, "Close");
-        UIKit.Place((RectTransform)close.transform, 0.5f, 0, 0, 95, 440, 120);
+        var title = UIKit.Outlined(UIKit.Label(gh.transform, "MẸO CHƠI", 60, Color.white), new Color(0.15f, 0.05f, 0.3f, 0.5f), 3); title.rectTransform.offsetMin = new Vector2(0, 40);
+        string rowSkin = UIKit.Skin("row_light") != null ? "row_light" : "row";
+        Color pink = new Color(0.84f, 0.2f, 0.52f), blue = new Color(0.18f, 0.44f, 0.82f), soft = new Color(0.36f, 0.4f, 0.55f);
+        // Frenzy: 5 ducks fanned out + one line
+        var fr = UIKit.SkinPanel(card, rowSkin, "FrenzyRow", 1.4f).rectTransform; UIKit.Place(fr, 0.5f, 1, 0, -320, 840, 190);
+        var fdot = UIKit.Dot(fr, new Color(1f, 0.55f, 0.78f), "FeverDot"); fdot.raycastTarget = false; UIKit.Place(fdot.rectTransform, 0, 0.5f, 110, 0, 160, 160);
+        for (int i = 0; i < 5; i++)
+        {
+            var d = UIKit.Rect("D" + i, fdot.transform).gameObject.AddComponent<RawImage>(); d.texture = DuckIcon("normal"); d.raycastTarget = false;
+            float a = (i - 2) * 26f; UIKit.Place(d.rectTransform, 0.5f, 0.5f, (i - 2) * 15f, 4 + (2 - Mathf.Abs(i - 2)) * 7f, 66, 66); d.rectTransform.localEulerAngles = new Vector3(0, 0, -a);
+        }
+        var fx5 = UIKit.Outlined(UIKit.Label(fdot.transform, "×5", 40, Color.white), new Color(0.55f, 0.05f, 0.3f, 1f), 3); UIKit.Place(fx5.rectTransform, 0.5f, 0f, 0, 30, 90, 52);
+        var ft = UIKit.Label(fr, "FRENZY", 46, pink, TextAnchor.MiddleLeft); UIKit.Place(ft.rectTransform, 0, 0.5f, 510, 34, 560, 60);
+        guideFever = UIKit.Label(fr, "", 32, Ink, TextAnchor.MiddleLeft); UIKit.Place(guideFever.rectTransform, 0, 0.5f, 510, -30, 560, 80);
+        guideFever.horizontalOverflow = HorizontalWrapMode.Wrap;
+        // combo ducks
+        var ct = UIKit.Label(card, "VỊT COMBO", 46, blue); UIKit.Place(ct.rectTransform, 0.5f, 1, 0, -462, 800, 60);
+        var cs = UIKit.Label(card, "Phá nhiều món trong 1 phát → nhận vịt xịn!", 30, soft); UIKit.Place(cs.rectTransform, 0.5f, 1, 0, -512, 840, 44);
+        for (int i = 0; i < LevelLibrary.Specials.Length; i++)
+        {
+            int col = i % 2, row = i / 2;
+            var tile = UIKit.SkinPanel(card, rowSkin, "Combo" + i, 1.4f).rectTransform; UIKit.Place(tile, 0.5f, 1, (col == 0 ? -1 : 1) * 212, -660 - row * 228, 408, 212);
+            var ic = UIKit.Rect("Icon", tile).gameObject.AddComponent<RawImage>(); ic.raycastTarget = false; UIKit.Place(ic.rectTransform, 0, 0.5f, 92, 4, 150, 150);
+            var lk = UIKit.Rect("Lock", tile).gameObject.AddComponent<RawImage>(); lk.raycastTarget = false; lk.texture = Resources.Load<Texture2D>("Art/icon_lock"); UIKit.Place(lk.rectTransform, 0, 0.5f, 120, -36, 70, 70);
+            if (lk.texture == null) lk.enabled = false;
+            var nm = UIKit.Label(tile, "", 34, Ink, TextAnchor.MiddleLeft); UIKit.Place(nm.rectTransform, 0, 0.5f, 286, 30, 220, 54);
+            var hw = UIKit.Label(tile, "", 28, soft, TextAnchor.MiddleLeft); UIKit.Place(hw.rectTransform, 0, 0.5f, 286, -28, 220, 70);
+            hw.horizontalOverflow = HorizontalWrapMode.Wrap; nm.resizeTextForBestFit = true; nm.resizeTextMinSize = 24; nm.resizeTextMaxSize = 34;
+            guideIcons.Add(ic); guideNames.Add(nm); guideHows.Add(hw); guideLocks.Add(lk.gameObject);
+        }
+        // tips: short chips, one line each
+        guideBody = UIKit.Label(card, "", 32, Ink); UIKit.Place(guideBody.rectTransform, 0.5f, 1, 0, -1120, 840, 120);
+        guideBody.horizontalOverflow = HorizontalWrapMode.Wrap; guideBody.verticalOverflow = VerticalWrapMode.Overflow; guideBody.lineSpacing = 1.15f;
+        var close = UIKit.Btn(card, "ĐÃ HIỂU!", new Color(0.37f, 0.83f, 0.37f), Color.white, 48, CloseComboGuide, "Close");
+        UIKit.Place((RectTransform)close.transform, 0.5f, 0, 0, 100, 460, 128);
         guideRoot.gameObject.SetActive(false);
     }
 
     void OpenComboGuide()
     {
         Sfx.Play("click");
-        var sb = new System.Text.StringBuilder();
-        sb.Append("<b><color=#d63384>FRENZY</color></b>\nMỗi món phá được = +1. Đầy <b>" + (int)FEVER_MAX + "</b> → phát kế tiếp bắn <b>5 vịt</b> cùng lúc, xuyên phá.\n\n");
-        sb.Append("<b><color=#2f6fd0>VỊT COMBO</color></b>\nPhá nhiều món trong <b>1 phát</b> → 1 vịt thường trên thảm hoá <b>vịt đặc biệt</b>:\n");
-        foreach (var sp in LevelLibrary.Specials)
+        guideFever.text = "Phá đủ <b>" + (int)FEVER_MAX + "</b> món → bắn <b>5 vịt</b> cùng lúc!";
+        for (int i = 0; i < LevelLibrary.Specials.Length; i++)
         {
-            bool ok = LevelLibrary.Unlocked(sp.kind, level);
-            string need = sp.kind == "bomb" ? "10 món" : sp.kind == "zap" ? "cốc 3 vịt" : sp.kind == "rocket" ? "16 món" : "25 món";
-            string use = sp.kind == "bomb" ? "nổ tung" : sp.kind == "zap" ? "phóng sét" : sp.kind == "rocket" ? "xuyên thẳng" : "sét 16 món";
-            sb.Append(ok ? "• <b>" + Cap(sp.name) + "</b> (" + need + "): " + use + "\n" : "• <color=#6f6890>" + Cap(sp.name) + " – màn " + sp.level + "</color>\n");
+            var sp = LevelLibrary.Specials[i]; bool ok = LevelLibrary.Unlocked(sp.kind, level);
+            guideIcons[i].texture = DuckIcon(sp.kind); guideIcons[i].color = ok ? Color.white : new Color(0.35f, 0.35f, 0.45f, 0.45f);
+            guideNames[i].text = Cap(sp.name).Replace("Vịt ", ""); guideNames[i].color = ok ? Ink : new Color(0.55f, 0.55f, 0.65f);
+            string need = sp.kind == "bomb" ? "10 món" : sp.kind == "zap" ? "Húc 3 vịt" : sp.kind == "rocket" ? "16 món" : "25 món";
+            string use = sp.kind == "bomb" ? "nổ tung" : sp.kind == "zap" ? "phóng sét" : sp.kind == "rocket" ? "bay xuyên" : "sét 16 món";
+            guideHows[i].text = ok ? "<b>" + need + "</b>\n→ " + use : "Mở ở màn " + sp.level;
+            guideLocks[i].SetActive(!ok);
         }
-        sb.Append("\n<b>MẸO</b>\n• Húc vịt: phá x2\n• Nảy tường: điểm x2");
-        if (level >= 17 && !LevelLibrary.IsSandbox(level)) sb.Append("\n• Phao: bắn trúng là trượt đi");
-        if (whirls.Count > 0) sb.Append("\n• Xoáy nước: bẻ cong đường bay");
-        if (flows.Count > 0) sb.Append("\n• Dòng chảy: đẩy vịt theo mũi tên");
-        if (portals.Count > 0) sb.Append("\n• Cống: vào 1 đầu, ra đầu kia");
-        if (blocks.Any(b => b.type == "ice" && b.alive)) sb.Append("\n• Băng: cần 2 cú");
-        if (blocks.Any(b => b.type == "gold" && b.mvAmp > 0 && b.alive)) sb.Append("\n• Xu vàng trôi: trúng = thêm xu");
-        guideBody.text = sb.ToString();
+        var tips = new List<string> { "Húc vịt: phá ×2", "Nảy tường: điểm ×2" };
+        if (whirls.Count > 0) tips.Add("Xoáy nước bẻ cong đường bay");
+        if (flows.Count > 0) tips.Add("Dòng nước đẩy vịt theo mũi tên");
+        if (portals.Count > 0) tips.Add("Cống: vào 1 đầu, ra đầu kia");
+        if (blocks.Any(b => b.type == "ice" && b.alive)) tips.Add("Băng: cần 2 cú");
+        if (tips.Count > 3) tips.RemoveRange(3, tips.Count - 3);
+        guideBody.text = string.Join("   ·   ", tips.GetRange(0, Mathf.Min(2, tips.Count)).ToArray()) + (tips.Count > 2 ? "\n" + tips[2] : "");
         guideRoot.gameObject.SetActive(true); guideRoot.SetAsLastSibling(); Time.timeScale = 0f;
     }
 

@@ -65,11 +65,18 @@ public class MechCard
         UIKit.Place(title.rectTransform, 0.5f, 0.5f, tx, 62, tw, 100); UIKit.Place(line.rectTransform, 0.5f, 0.5f, tx, -38, tw, 70);
         line.horizontalOverflow = HorizontalWrapMode.Wrap;
         focusNow = e.focus != null ? e.focus() : Vector2.zero;
-        // keep the card on the other half of the screen from the thing it points at
-        float half = ((RectTransform)root.parent).rect.height * 0.5f;
-        float cy = focusNow.y > -half * 0.1f ? -half + 520f : half - 470f;
-        cardRt.anchoredPosition = new Vector2(0, cy);
+        PlaceCard();
         Sfx.Play("pop", 0.7f, 1.15f);
+    }
+
+    // the card sits on the other half of the screen from the thing it points at, anchored to that screen edge.
+    // Re-checked every frame: on the level's first frame the canvas/focus may not be laid out yet.
+    void PlaceCard()
+    {
+        float half = ((RectTransform)root.parent).rect.height * 0.5f;
+        bool below = focusNow.y > -half * 0.1f;
+        cardRt.anchorMin = cardRt.anchorMax = new Vector2(0.5f, below ? 0f : 1f);
+        cardRt.anchoredPosition = new Vector2(0, below ? 520f : -470f);
     }
 
     void Next()
@@ -83,6 +90,7 @@ public class MechCard
         if (!Visible || cur == null) return;
         t += dt;
         if (cur.focus != null) focusNow = Vector2.Lerp(focusNow, cur.focus(), 1f - Mathf.Exp(-dt * 12f));   // follows a sliding pad
+        PlaceCard();
         float open = Mathf.Clamp01(t / 0.35f), o = 1f - (1f - open) * (1f - open);
         float r = cur.radius * Mathf.Lerp(4f, 1f, o) * (1f + 0.03f * Mathf.Sin(t * 3f));
         spotRt.anchoredPosition = focusNow; spotRt.sizeDelta = Vector2.one * (r / HOLE * 2f);

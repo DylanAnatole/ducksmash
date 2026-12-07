@@ -237,7 +237,7 @@ public class MapScreen : MonoBehaviour
         for (int i = 0; i < ids.Length; i++)
         {
             int col = i % 3, row = i / 3;   // 3 x 4 grid (12 pictures)
-            var cell = UIKit.Panel(card, new Color(0.94f, 0.95f, 0.98f), "Art" + i).rectTransform; UIKit.Place(cell, 0.5f, 1, (col - 1) * 305, -330 - row * 285, 285, 270);
+            var cell = (UIKit.Skin("row_light") != null ? UIKit.SkinPanel(card, "row_light", "Art" + i, 1.4f) : UIKit.Panel(card, new Color(0.94f, 0.95f, 0.98f), "Art" + i)).rectTransform; UIKit.Place(cell, 0.5f, 1, (col - 1) * 305, -330 - row * 285, 285, 270);
             var img = UIKit.Rect("Pic", cell).gameObject.AddComponent<RawImage>(); UIKit.Place(img.rectTransform, 0.5f, 0.5f, 0, 24, 196, 196);
             albumImgs.Add(img);
             var nm = UIKit.Label(cell, "", 32, Ink); nm.fontStyle = FontStyle.Bold; UIKit.Place(nm.rectTransform, 0.5f, 0, 0, 24, 280, 44); albumNames.Add(nm);
@@ -248,6 +248,9 @@ public class MapScreen : MonoBehaviour
             int idx = i; var cb = cell.gameObject.AddComponent<Button>(); cell.gameObject.AddComponent<BtnPress>();
             cb.onClick.AddListener(() => ZoomArt(idx));   // tap an owned picture to see it big
         }
+        var xb = UIKit.Btn(card, "", Color.white, Ink, 40, () => { Sfx.Play("click"); CloseAlbum(); }, "CloseX"); UIKit.Place((RectTransform)xb.transform, 1, 1, -40, -50, 110, 110);
+        if (UIKit.Skin("close") != null) { var xi = xb.GetComponent<Image>(); xi.sprite = UIKit.Skin("close"); xi.type = Image.Type.Simple; xi.color = Color.white; xi.pixelsPerUnitMultiplier = 1; }
+        else UIKit.BtnText(xb).text = "X";
         var close = UIKit.Btn(card, "ĐÓNG", new Color(0.3f, 0.75f, 0.4f), Color.white, 44, () => { Sfx.Play("click"); albumRoot.gameObject.SetActive(false); }, "Close");
         UIKit.Place((RectTransform)close.transform, 0.5f, 0, 0, 112, 400, 116);
         // zoom overlay: a big copy of the tapped picture with its name; tap anywhere to close
