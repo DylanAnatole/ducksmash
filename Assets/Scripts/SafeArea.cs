@@ -47,6 +47,24 @@ public class SafeArea : MonoBehaviour
         return safe;
     }
 
+    // Result screens: everything above the buttons sits in one centre-anchored "stage" laid out in fixed units
+    // (content spans contentBottom..contentTop around the stage centre). Each frame the stage is shrunk only as
+    // much as needed to fit between the safe top and the button block (which ends btnTop units above the safe
+    // bottom), then centred in that gap — so short 16:9 phones and tablets never get stars over the title.
+    public static void FitStage(RectTransform root, RectTransform stage, float contentTop, float contentBottom, float btnTop, float margin = 40f)
+    {
+        float h = root.rect.height; if (h <= 0 || Screen.height <= 0) return;
+        float perPx = h / Screen.height;   // canvas units per screen pixel
+        var sa = Area;
+        float top = h / 2 - (Screen.height - sa.yMax) * perPx - margin;          // safe top, centre coords
+        float bottom = -h / 2 + sa.yMin * perPx + btnTop + margin;               // top of the button block
+        float span = contentTop - contentBottom, avail = Mathf.Max(1f, top - bottom);
+        float s = Mathf.Min(1f, avail / span);
+        stage.localScale = new Vector3(s, s, 1);
+        float mid = (contentTop + contentBottom) / 2 * s;
+        stage.anchoredPosition = new Vector2(0, (top + bottom) / 2 - mid);
+    }
+
     void Awake() { rt = (RectTransform)transform; Apply(); }
     void Update() { Apply(); }
 

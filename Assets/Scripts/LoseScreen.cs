@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -12,7 +12,8 @@ public class LoseScreen
     public Action onContinue, onRetry, onMap;
     public bool Visible => root != null && root.gameObject.activeSelf;
 
-    RectTransform root, titleRow, heroRt, barRt, fillRt, btnRow, bubbleRoot;
+    RectTransform root, titleRow, heroRt, barRt, fillRt, btnRow, bubbleRoot, stage, stageBack;
+    const float StageTitleY = 800;   // title centre on the stage; the pill sits 140 below, the duck tops out at ~500
     Image pill, fillImg; RawImage hero, tear, glow; Text pillTxt, barTxt, tipTxt, contTxt;
     CanvasGroup barCg, tipCg, btnCg; Button cont, retry, map;
     readonly List<Text> letters = new List<Text>(); readonly List<float> letterX = new List<float>();
@@ -26,7 +27,8 @@ public class LoseScreen
         var catcher = root.gameObject.AddComponent<Image>(); catcher.color = new Color(0, 0, 0, 0.01f);
         var bk = root.gameObject.AddComponent<Button>(); bk.transition = Selectable.Transition.None; bk.onClick.AddListener(() => { if (t < 1.9f) t = 1.9f; });
         var grad = UIKit.Stretch(UIKit.Rect("Gradient", root)).gameObject.AddComponent<RawImage>(); grad.texture = GradientTex(); grad.raycastTarget = false;
-        glow = UIKit.Rect("Glow", root).gameObject.AddComponent<RawImage>(); glow.texture = WinScreen.GlowTex(); glow.raycastTarget = false;
+        stageBack = UIKit.Place(UIKit.Rect("StageBack", root), 0.5f, 0.5f, 0, 0, 1080, 1920);
+        glow = UIKit.Rect("Glow", stageBack).gameObject.AddComponent<RawImage>(); glow.texture = WinScreen.GlowTex(); glow.raycastTarget = false;
         glow.color = new Color(0.6f, 0.8f, 1f, 0.28f); UIKit.Place(glow.rectTransform, 0.5f, 0.5f, 0, 260, 880, 880);
 
         bubbleRoot = UIKit.Stretch(UIKit.Rect("Bubbles", root));
@@ -37,24 +39,26 @@ public class LoseScreen
             var b = new Bub { rt = im.rectTransform, img = im }; b.rt.anchorMin = b.rt.anchorMax = new Vector2(0.5f, 0); ResetBub(b, true); bubbles.Add(b);
         }
 
-        titleRow = UIKit.Rect("Title", root); UIKit.Place(titleRow, 0.5f, 1, 0, -250, 1000, 170);
-        pill = UIKit.SkinPanel(root, "pill_purple", "LevelPill"); var prt = UIKit.Place(pill.rectTransform, 0.5f, 1, 0, -385, 440, 84); pill.raycastTarget = false;
+        // title → tip on one centre-laid stage that SafeArea.FitStage fits between the safe top and the buttons
+        stage = UIKit.Place(UIKit.Rect("Stage", root), 0.5f, 0.5f, 0, 0, 1080, 1920);
+        titleRow = UIKit.Rect("Title", stage); UIKit.Place(titleRow, 0.5f, 0.5f, 0, StageTitleY, 1000, 170);
+        pill = UIKit.SkinPanel(stage, "pill_purple", "LevelPill"); var prt = UIKit.Place(pill.rectTransform, 0.5f, 0.5f, 0, StageTitleY - 140, 440, 84); pill.raycastTarget = false;
         pillTxt = UIKit.Outlined(UIKit.Label(prt, "", 38, Color.white), new Color(0.08f, 0.1f, 0.3f, 0.8f), 2); pillTxt.rectTransform.offsetMin = new Vector2(0, 4);
 
-        hero = UIKit.Rect("SadDuck", root).gameObject.AddComponent<RawImage>(); hero.raycastTarget = false;
+        hero = UIKit.Rect("SadDuck", stage).gameObject.AddComponent<RawImage>(); hero.raycastTarget = false;
         heroRt = UIKit.Place(hero.rectTransform, 0.5f, 0.5f, 0, 260, 460, 460);
         var hs = hero.gameObject.AddComponent<Shadow>(); hs.effectColor = new Color(0.02f, 0.05f, 0.2f, 0.35f); hs.effectDistance = new Vector2(0, -14);
         tear = UIKit.Rect("Tear", heroRt).gameObject.AddComponent<RawImage>(); tear.texture = tearTex; tear.raycastTarget = false;
         UIKit.Place(tear.rectTransform, 0.5f, 0.5f, 72, 140, 48, 72);
 
         // progress: how much of the tub was smashed
-        barRt = UIKit.SkinPanel(root, "bar_track", "Progress", 1.3f).rectTransform; UIKit.Place(barRt, 0.5f, 0.5f, 0, -60, 760, 92);
+        barRt = UIKit.SkinPanel(stage, "bar_track", "Progress", 1.3f).rectTransform; UIKit.Place(barRt, 0.5f, 0.5f, 0, -60, 760, 92);
         barCg = barRt.gameObject.AddComponent<CanvasGroup>();
         fillImg = UIKit.Panel(UIKit.TrackInner(barRt, 1.3f), new Color(1f, 0.6f, 0.3f), "Fill"); fillRt = fillImg.rectTransform;
         fillRt.anchorMin = Vector2.zero; fillRt.anchorMax = new Vector2(0, 1); fillRt.offsetMin = fillRt.offsetMax = Vector2.zero;
         barTxt = UIKit.Outlined(UIKit.Label(barRt, "", 38, Color.white), new Color(0.08f, 0.1f, 0.3f), 2);
 
-        var tip = UIKit.Rect("Tip", root); UIKit.Place(tip, 0.5f, 0.5f, 0, -210, 940, 170); tipCg = tip.gameObject.AddComponent<CanvasGroup>();
+        var tip = UIKit.Rect("Tip", stage); UIKit.Place(tip, 0.5f, 0.5f, 0, -210, 940, 170); tipCg = tip.gameObject.AddComponent<CanvasGroup>();
         tipTxt = UIKit.Outlined(UIKit.Label(tip, "", 40, new Color(0.9f, 0.95f, 1f)), new Color(0.05f, 0.08f, 0.25f, 0.8f), 2);
         tipTxt.horizontalOverflow = HorizontalWrapMode.Wrap; tipTxt.lineSpacing = 1.05f; UIKit.Stretch(tipTxt.rectTransform);
 
@@ -103,6 +107,7 @@ public class LoseScreen
     {
         if (!Visible) return;
         t += dt; shake = Mathf.Max(0, shake - dt);
+        SafeArea.FitStage(root, stage, StageTitleY + 85, -300, 510); SafeArea.FitStage(root, stageBack, StageTitleY + 85, -300, 510);
         glow.color = new Color(0.6f, 0.8f, 1f, 0.22f + 0.06f * Mathf.Sin(t * 1.6f));
         // title: letters drop in, then droop and wobble a little (sad, not bouncy)
         for (int i = 0; i < letters.Count; i++)

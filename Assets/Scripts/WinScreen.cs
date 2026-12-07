@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -13,7 +13,7 @@ public class WinScreen
     public Action onNext, onRetry, onMap;
     public bool Visible => root != null && root.gameObject.activeSelf;
 
-    RectTransform root, titleRow, heroRt, burstRt, sparkRoot, confRoot;
+    RectTransform root, titleRow, heroRt, burstRt, sparkRoot, confRoot, stage, stageBack;
     Image backdrop, pill; RawImage hero, burst, glow; Text pillTxt, infoTxt, extraTxt, rewardTxt;
     RectTransform boardRt, btnRow; Button next, retry, map; CanvasGroup infoCg, boardCg, btnCg;
     readonly List<Text> letters = new List<Text>(); readonly List<float> letterX = new List<float>();
@@ -25,6 +25,7 @@ public class WinScreen
     readonly List<Conf> confetti = new List<Conf>();
 
     static readonly Vector2[] StarPos = { new Vector2(-260, 490), new Vector2(0, 560), new Vector2(260, 490) };   // clear of the duck below, even mid-hop
+    const float StageTitleY = 900;   // title centre on the stage; the level pill sits 140 below (bottom 718), stars top out at ~685 (~720 mid-slam)
     static readonly float[] StarSize = { 200, 250, 200 };
     static readonly float[] StarRot = { 16, 0, -16 };
     static readonly Color[] ConfCols = {
@@ -39,10 +40,11 @@ public class WinScreen
         backdrop.color = new Color(0, 0, 0, 0.01f);   // the gradient does the colour; this only catches taps
         var bk = root.gameObject.AddComponent<Button>(); bk.transition = Selectable.Transition.None; bk.onClick.AddListener(() => { if (t < 2.6f) t = 2.6f; });
 
-        // light: a slow sunburst and a soft glow behind the hero
-        burst = UIKit.Rect("Sunburst", root).gameObject.AddComponent<RawImage>(); burst.texture = sunTex; burst.raycastTarget = false;
+        // light: a slow sunburst and a soft glow behind the hero (on a back stage that fits like the front one)
+        stageBack = UIKit.Place(UIKit.Rect("StageBack", root), 0.5f, 0.5f, 0, 0, 1080, 1920);
+        burst = UIKit.Rect("Sunburst", stageBack).gameObject.AddComponent<RawImage>(); burst.texture = sunTex; burst.raycastTarget = false;
         burst.color = new Color(1f, 0.86f, 0.4f, 0.34f); burstRt = UIKit.Place(burst.rectTransform, 0.5f, 0.5f, 0, 300, 1500, 1500);
-        glow = UIKit.Rect("Glow", root).gameObject.AddComponent<RawImage>(); glow.texture = GlowTex(); glow.raycastTarget = false;
+        glow = UIKit.Rect("Glow", stageBack).gameObject.AddComponent<RawImage>(); glow.texture = GlowTex(); glow.raycastTarget = false;
         glow.color = new Color(1f, 0.9f, 0.55f, 0.55f); UIKit.Place(glow.rectTransform, 0.5f, 0.5f, 0, 280, 820, 820);
 
         confRoot = UIKit.Stretch(UIKit.Rect("Confetti", root));
@@ -53,31 +55,34 @@ public class WinScreen
             ResetConf(c, true); confetti.Add(c);
         }
 
+        // everything between the top and the buttons lives on one stage, laid out around its centre, that
+        // SafeArea.FitStage shrinks/centres per screen: the title can no longer slide down onto the stars
+        stage = UIKit.Place(UIKit.Rect("Stage", root), 0.5f, 0.5f, 0, 0, 1080, 1920);
         // title: one Text per letter so each can bounce in and then ride a wave
-        titleRow = UIKit.Rect("Title", root); UIKit.Place(titleRow, 0.5f, 1, 0, -250, 1000, 170);
-        pill = UIKit.SkinPanel(root, "pill_purple", "LevelPill"); var prt = UIKit.Place(pill.rectTransform, 0.5f, 1, 0, -385, 440, 84); pill.raycastTarget = false;
+        titleRow = UIKit.Rect("Title", stage); UIKit.Place(titleRow, 0.5f, 0.5f, 0, StageTitleY, 1000, 170);
+        pill = UIKit.SkinPanel(stage, "pill_purple", "LevelPill"); var prt = UIKit.Place(pill.rectTransform, 0.5f, 0.5f, 0, StageTitleY - 140, 440, 84); pill.raycastTarget = false;
         pillTxt = UIKit.Outlined(UIKit.Label(prt, "", 38, Color.white), new Color(0.2f, 0.08f, 0.4f, 0.8f), 2); pillTxt.rectTransform.offsetMin = new Vector2(0, 4);
 
         // hero duck + stars in an arc above it
-        hero = UIKit.Rect("Hero", root).gameObject.AddComponent<RawImage>(); hero.raycastTarget = false;
+        hero = UIKit.Rect("Hero", stage).gameObject.AddComponent<RawImage>(); hero.raycastTarget = false;
         heroRt = UIKit.Place(hero.rectTransform, 0.5f, 0.5f, 0, 75, 360, 360);
         var hs = hero.gameObject.AddComponent<Shadow>(); hs.effectColor = new Color(0.05f, 0.02f, 0.2f, 0.35f); hs.effectDistance = new Vector2(0, -14);
         for (int i = 0; i < 3; i++)
         {
-            var srt = UIKit.Rect("Star" + i, root); UIKit.Place(srt, 0.5f, 0.5f, StarPos[i].x, StarPos[i].y, StarSize[i], StarSize[i]);
+            var srt = UIKit.Rect("Star" + i, stage); UIKit.Place(srt, 0.5f, 0.5f, StarPos[i].x, StarPos[i].y, StarSize[i], StarSize[i]);
             stars[i] = srt.gameObject.AddComponent<Image>(); stars[i].sprite = UIKit.Star; stars[i].preserveAspect = true; stars[i].raycastTarget = false;
             srt.localEulerAngles = new Vector3(0, 0, StarRot[i]);
         }
-        sparkRoot = UIKit.Stretch(UIKit.Rect("Sparks", root));
+        sparkRoot = UIKit.Stretch(UIKit.Rect("Sparks", stage));
 
         // result line + extras
-        var info = UIKit.Rect("Info", root); UIKit.Place(info, 0.5f, 0.5f, 0, -205, 980, 150); infoCg = info.gameObject.AddComponent<CanvasGroup>();
+        var info = UIKit.Rect("Info", stage); UIKit.Place(info, 0.5f, 0.5f, 0, -205, 980, 150); infoCg = info.gameObject.AddComponent<CanvasGroup>();
         infoTxt = UIKit.Outlined(UIKit.Label(info, "", 50, Color.white), new Color(0.1f, 0.05f, 0.3f, 0.85f), 3); UIKit.Place(infoTxt.rectTransform, 0.5f, 1, 0, -32, 980, 64);
         extraTxt = UIKit.Outlined(UIKit.Label(info, "", 36, new Color(1f, 0.86f, 0.4f)), new Color(0.1f, 0.05f, 0.3f, 0.8f), 2); UIKit.Place(extraTxt.rectTransform, 0.5f, 1, 0, -104, 980, 80);
         extraTxt.horizontalOverflow = HorizontalWrapMode.Wrap;
 
         // coin board
-        var board = UIKit.SkinPanel(root, "pill_cream", "Reward"); boardRt = UIKit.Place(board.rectTransform, 0.5f, 0.5f, 0, -370, 520, 130); board.raycastTarget = false;
+        var board = UIKit.SkinPanel(stage, "pill_cream", "Reward"); boardRt = UIKit.Place(board.rectTransform, 0.5f, 0.5f, 0, -370, 520, 130); board.raycastTarget = false;
         boardCg = board.gameObject.AddComponent<CanvasGroup>();
         var coin = UIKit.Rect("Coin", boardRt).gameObject.AddComponent<Image>(); coin.sprite = UIKit.Skin("coins_pile") ?? UIKit.Skin("coin"); coin.preserveAspect = true; coin.raycastTarget = false;
         UIKit.Place(coin.rectTransform, 0, 0.5f, 92, 4, 130, 130);
@@ -122,6 +127,7 @@ public class WinScreen
     {
         if (!Visible) return;
         t += dt;
+        SafeArea.FitStage(root, stage, StageTitleY + 85, -440, 510); SafeArea.FitStage(root, stageBack, StageTitleY + 85, -440, 510);
         // backdrop + light
         burstRt.localEulerAngles = new Vector3(0, 0, -t * 14f);
         burstRt.localScale = Vector3.one * BackOut(Mathf.Clamp01(t / 0.6f));
