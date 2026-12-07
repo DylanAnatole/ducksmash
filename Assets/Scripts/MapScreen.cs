@@ -174,7 +174,9 @@ public class MapScreen : MonoBehaviour
 
         // bottom dock: album · PLAY · smash levels · sandbox
         var dock = UIKit.SkinPanel(root, "panel", "Dock", 1.4f).rectTransform; UIKit.Place(dock, 0.5f, 0, 0, 105, 1040, 190);
-        var dsh = dock.gameObject.AddComponent<Shadow>(); dsh.effectColor = new Color(0.1f, 0.2f, 0.4f, 0.18f); dsh.effectDistance = new Vector2(0, 8);
+        dock.GetComponent<Image>().color = new Color(0.2f, 0.25f, 0.46f);   // night tray: the bright buttons pop instead of a pale slab glaring under them
+        var drim = dock.gameObject.AddComponent<Outline>(); drim.effectColor = new Color(0.62f, 0.8f, 1f, 0.75f); drim.effectDistance = new Vector2(3, -3);
+        var dsh = dock.gameObject.AddComponent<Shadow>(); dsh.effectColor = new Color(0.01f, 0.02f, 0.08f, 0.6f); dsh.effectDistance = new Vector2(0, -10);
         var album = UIKit.Btn(dock, "BỘ\nẢNH", Teal, Color.white, 34, OpenAlbum, "Album");
         UIKit.Place((RectTransform)album.transform, 0.5f, 0.5f, -390, 4, 170, 130);
         // "back to my level" pill: appears only when the player has scrolled the current level out of view
