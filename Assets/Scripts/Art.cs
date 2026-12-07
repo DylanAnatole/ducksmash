@@ -824,7 +824,7 @@ public static class Art
     {
         var tex = new Texture2D(size, size, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear };
         var px = new Color[size * size];
-        Color deep = Hex("2b8cc4"), light = Hex("4aa9d8"), line = Hex("a3d8ef");   // balanced: a touch deeper + calmer so every toy colour reads with even contrast   // clean pool turquoise: the toys pop against it   // calmer + deeper: less glare, more contrast
+        Color deep = Hex("1a63a3"), light = Hex("2f8bc8"), line = Hex("9ed4f0");   // deeper water: yellow ducks and pastel toys read at a glance   // balanced: a touch deeper + calmer so every toy colour reads with even contrast   // clean pool turquoise: the toys pop against it   // calmer + deeper: less glare, more contrast
         float k = Mathf.PI * 2 / size;
         for (int y = 0; y < size; y++)
             for (int x = 0; x < size; x++)

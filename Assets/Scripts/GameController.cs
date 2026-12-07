@@ -492,13 +492,14 @@ public class GameController : MonoBehaviour
         // floor outside
         var ground = Art.NewPrim(PrimitiveType.Quad);
         ground.transform.SetParent(world, false); ground.transform.position = new Vector3(0, -0.35f, 0); ground.transform.eulerAngles = new Vector3(90, 0, 0); ground.transform.localScale = new Vector3(90, 90, 1);
-        var gm = Art.Toon(Color.white, Art.TileTex(new Color(1f, 0.93f, 0.9f), new Color(0.96f, 0.88f, 0.87f)), new Vector2(22.5f, 22.5f), 0f);
+        // dark navy tiles: the white tub, the HUD and the bright toys stand out (the pale pink floor washed everything out)
+        var gm = Art.Toon(Color.white, Art.TileTex(new Color(0.13f, 0.16f, 0.3f), new Color(0.08f, 0.1f, 0.2f)), new Vector2(22.5f, 22.5f), 0f);
         ground.GetComponent<Renderer>().sharedMaterial = gm; floorMat = gm;
         // soft shadow under the tub so it sits on the floor instead of floating on it
         var tubShadow = Art.NewPrim(PrimitiveType.Quad); tubShadow.transform.SetParent(world, false);
         tubShadow.transform.position = new Vector3(0.25f, -0.33f, -0.35f); tubShadow.transform.eulerAngles = new Vector3(90, 0, 0);
         tubShadow.transform.localScale = new Vector3(TW * K + 2.4f, TH * K + 2.4f, 1);
-        var tsm = Art.Fade(new Color(0.38f, 0.2f, 0.36f, 0.8f)); tsm.mainTexture = Art.SoftShadowTex((TW * K + 2.4f) / (TH * K + 2.4f));
+        var tsm = Art.Fade(new Color(0.01f, 0.02f, 0.06f, 0.9f)); tsm.mainTexture = Art.SoftShadowTex((TW * K + 2.4f) / (TH * K + 2.4f));
         var tsr = tubShadow.GetComponent<Renderer>(); tsr.sharedMaterial = tsm; tsr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; tsr.receiveShadows = false;
         // tub base (white porcelain)
         bool meshBoard = DuckMeshArt.TryBoard(world, OUTLINE_W);   // FBX tub + rug; water, floor and shadow stay
@@ -1881,7 +1882,7 @@ public class GameController : MonoBehaviour
     }
 
     static string StarLeft(int stars, int left) => left > 0 ? stars + " sao: còn " + left + " vịt" : stars + " sao: phát này!";   // the duck in flight is the last one for these stars
-    Image starCapBg; RectTransform starPreviewRoot, topBarRt, boosterBarRt; float lastCanvasScale;
+    Image starCapBg; RectTransform starPreviewRoot, topBarRt, boosterBarRt; float lastCanvasScale; int lastSafeVer = -1;
     Texture2D DuckIcon(string kind)
     {
         if (duckIcons.TryGetValue(kind, out var t) && t) return t;
@@ -3612,8 +3613,8 @@ public class GameController : MonoBehaviour
     void FitCamera(bool force)
     {
         float cs = App.Canvas != null ? App.Canvas.scaleFactor : 1f;
-        if (!force && Screen.width == lastW && Screen.height == lastH && Mathf.Approximately(cs, lastCanvasScale)) return;
-        lastW = Screen.width; lastH = Screen.height; lastCanvasScale = cs;
+        if (!force && Screen.width == lastW && Screen.height == lastH && Mathf.Approximately(cs, lastCanvasScale) && SafeArea.Version == lastSafeVer) return;
+        lastW = Screen.width; lastH = Screen.height; lastCanvasScale = cs; lastSafeVer = SafeArea.Version;
         cam.fieldOfView = 34;
         // tall phones are width-limited: tip the camera more top-down so the tub stands taller and fills the screen
         float tallT = Mathf.Clamp01((1080f * Screen.height / Mathf.Max(1, Screen.width) - 1920f) / 420f);
@@ -3664,6 +3665,14 @@ public class GameController : MonoBehaviour
     // clean theme: one basic blue for chrome, yellow for actions, dark navy ink (was a busy purple/lilac mix)
     static readonly Color Purple = new Color(0.27f, 0.56f, 0.93f), PurpleDark = new Color(0.2f, 0.42f, 0.78f), Ink = new Color(0.15f, 0.2f, 0.32f), Yellow = new Color(1f, 0.8f, 0.2f);
 
+    // light rim around navy tiles: on the dark night floor they would otherwise sink into the background
+    static void RimLight(Graphic g)
+    {
+        if (g == null) return;
+        var o = g.gameObject.AddComponent<Outline>(); o.effectColor = new Color(0.62f, 0.8f, 1f, 0.95f); o.effectDistance = new Vector2(4, -4);
+        var o2 = g.gameObject.AddComponent<Outline>(); o2.effectColor = new Color(0.62f, 0.8f, 1f, 0.95f); o2.effectDistance = new Vector2(-4, 4);
+    }
+
     void BuildHud(Transform canvas)
     {
         hud = UIKit.Stretch(UIKit.Rect("GameHUD", canvas));
@@ -3679,6 +3688,7 @@ public class GameController : MonoBehaviour
         var topIn = UIKit.Rect("Inner", top); UIKit.Stretch(topIn);
         // moves: purple kit tile with a gold rim (the "how many ducks left" number is the most important thing)
         var mb = UIKit.SkinPanel(topIn, "booster", "Moves", 1.8f).rectTransform; UIKit.Place(mb, 0, 0.5f, 90, 0, 150, 136);
+        RimLight(mb.GetComponent<Image>());
         movesTxt = UIKit.Outlined(UIKit.Label(mb, "10", 66, Color.white), new Color(0.2f, 0.05f, 0.4f, 0.45f), 2); movesTxt.rectTransform.offsetMin = new Vector2(0, 30);
         var ml = UIKit.Label(mb, "VỊT", 30, new Color(1f, 0.88f, 0.4f)); ml.rectTransform.offsetMax = new Vector2(0, -86);
         // level name on a plate whose art follows the tier (blue / red cat plate / purple cat plate)
@@ -3744,6 +3754,7 @@ public class GameController : MonoBehaviour
         var bar = UIKit.Rect("Boosters", hud); UIKit.Place(bar, 0.5f, 0, 0, 80, 1060, 136); boosterBarRt = bar;
         var mapBtn = UIKit.Btn(bar, "BẢN\nĐỒ", Purple, Color.white, 32, App.ShowMap, "Map");
         UIKit.Place((RectTransform)mapBtn.transform, 0, 0.5f, 100, 4, 150, 128); UIKit.BtnText(mapBtn).lineSpacing = 0.85f;
+        RimLight(mapBtn.GetComponent<Image>());
         var mapIcon = Resources.Load<Texture2D>("Art/icon_map");
         if (mapIcon != null)
         {   // icon + name along the bottom, the same layout as the booster tiles beside it
@@ -3760,6 +3771,7 @@ public class GameController : MonoBehaviour
             UIKit.Place((RectTransform)b.transform, 0, 0.5f, 350 + i * 190, 4, 164, 128);
             var bimg = b.GetComponent<Image>();
             if (UIKit.Skin("booster") != null) { bimg.sprite = UIKit.Skin("booster"); bimg.type = Image.Type.Sliced; bimg.color = Color.white; bimg.pixelsPerUnitMultiplier = 1.8f; }
+            RimLight(bimg);
             var lbl = UIKit.BtnText(b); lbl.fontSize = 28; lbl.rectTransform.offsetMin = new Vector2(0, 10); lbl.rectTransform.offsetMax = new Vector2(0, -88);   // name along the bottom
             lbl.alignment = TextAnchor.LowerCenter;
             var bIcon = UIKit.Rect("Icon", b.transform).gameObject.AddComponent<RawImage>(); bIcon.raycastTarget = false;
@@ -3856,6 +3868,7 @@ public class GameController : MonoBehaviour
         curtain.color = new Color(0.9f, 0.93f, 0.97f, 0); curtain.raycastTarget = false; curtain.canvasRenderer.cullTransparentMesh = true;
         curtain.transform.SetAsLastSibling();
         popupRoot.gameObject.SetActive(false);
+        SafeArea.Wrap(hud);   // top bar, tray and boosters clear the notch / Dynamic Island and the home bar
     }
 
     static Texture2D VignetteTex()

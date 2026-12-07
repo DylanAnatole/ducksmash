@@ -19,11 +19,12 @@ public class MapScreen : MonoBehaviour
     {
         root = UIKit.Stretch(UIKit.Rect("MapScreen", canvas));
         var bg = root.gameObject.AddComponent<RawImage>();
-        bg.texture = Art.TileTex(new Color(0.94f, 0.97f, 1f), new Color(0.86f, 0.92f, 0.98f)); bg.uvRect = new Rect(0, 0, 2, 3.6f);   // calm pale-blue bathroom tiles
+        bg.texture = Art.TileTex(new Color(0.13f, 0.16f, 0.3f), new Color(0.08f, 0.1f, 0.2f)); bg.uvRect = new Rect(0, 0, 2, 3.6f);   // night navy tiles (same as the game floor)
         var bgArt = Resources.Load<Texture2D>("Art/map_bg");
         if (bgArt != null)
         {   // drawn bathroom backdrop (Gemini), cropped to fill any screen shape
             var ba = UIKit.Rect("BgArt", root).gameObject.AddComponent<RawImage>(); ba.texture = bgArt; ba.raycastTarget = false;
+            ba.color = new Color(0.24f, 0.29f, 0.5f);   // dimmed to a night bathroom: the level nodes and the path pop on it
             ba.rectTransform.anchorMin = ba.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
             var fit = ba.gameObject.AddComponent<AspectRatioFitter>(); fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent; fit.aspectRatio = (float)bgArt.width / bgArt.height;
         }
@@ -197,6 +198,7 @@ public class MapScreen : MonoBehaviour
         var test = UIKit.Btn(dock, "SÂN\nCHƠI", Red, Color.white, 34, () => { Sfx.Play("click"); App.StartLevel(LevelLibrary.TestLevel); }, "TestLevel");
         UIKit.Place((RectTransform)test.transform, 0.5f, 0.5f, 390, 4, 170, 130);
         foreach (var b in new[] { album, smash, test }) { var bt = UIKit.BtnText(b); bt.lineSpacing = 0.85f; bt.fontSize = 32; }   // two short lines: never spills past the button
+        SafeArea.Wrap(root, "Scroll");   // header, dock and the path clear the notch and the home bar; the backdrop stays full-bleed
 
         BuildAlbum();
     }

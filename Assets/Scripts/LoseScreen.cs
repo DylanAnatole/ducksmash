@@ -65,6 +65,7 @@ public class LoseScreen
         UIKit.Place((RectTransform)retry.transform, 0.5f, 0, -185, 90, 340, 124);
         map = UIKit.Btn(btnRow, "Bản đồ", new Color(0.3f, 0.6f, 1f), Color.white, 42, () => onMap?.Invoke(), "Map");
         UIKit.Place((RectTransform)map.transform, 0.5f, 0, 185, 90, 340, 124);
+        SafeArea.Wrap(root);   // title + buttons clear the notch and the home bar
         root.gameObject.SetActive(false);
     }
 

@@ -29,7 +29,7 @@ public static class App
 
         var cam = Camera.main;
         if (cam == null) { cam = new GameObject("Main Camera").AddComponent<Camera>(); cam.tag = "MainCamera"; }
-        cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(0.97f, 0.85f, 0.9f);
+        cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(0.07f, 0.09f, 0.18f);   // night navy: the white tub and bright toys pop
         cam.nearClipPlane = 0.3f; cam.farClipPlane = 200;
 
         var sun = Object.FindObjectOfType<Light>();
