@@ -179,6 +179,7 @@ public class GameController : MonoBehaviour
     bool aimVisible = true; RectTransform dynLayer, objFill; int goalTotal, shownLeft = -1; float objTarget; float goalPulse; int shownMoves = -1, shownScore = -1, shownStreak = -1;
     float swoop, flashA, hudTick; Image flashImg; int comboShown = -1; Block bossBlock;
     int dominoFalls, shotClears; string levelArt; bool newArt; int prevBest;   // stars this level had before this win (0 = first clear)
+    const int CHEST_DUCKS = 2;
     bool HasNext => level < LevelLibrary.Count || (level >= LevelLibrary.SmashLevel && level < LevelLibrary.SmashLevel + LevelLibrary.SmashCount - 1);
     class Line { public List<Block> m; public bool hz, done; public float c, a, b; }
     readonly List<Line> lines = new List<Line>();
@@ -395,7 +396,7 @@ public class GameController : MonoBehaviour
         // build-in animation: blocks drop onto the water row by row
         foreach (var b in blocks) { b.appear = 0; b.delay = 0.15f + (b.p.y - TY) / TH * 0.7f + UnityEngine.Random.value * 0.08f; }
         foreach (var b in blocks) MakeView(b);
-        foreach (var cb in blocks) if (cb.type == "chest" && cb.view != null) cb.tag = MakeTag("2 vịt", new Color(1f, 0.7f, 0.2f), true);
+        foreach (var cb in blocks) if (cb.type == "chest" && cb.view != null) cb.tag = MakeTag("+" + CHEST_DUCKS + " VỊT", new Color(1f, 0.7f, 0.2f), true);
         if (level <= 19) foreach (var cb in blocks) if (cb.type == "ring" && cb.view != null) cb.tag = MakeTag("ĐẨY TRƯỢT", new Color(0.92f, 0.66f, 0.1f), false);
         if (level <= 16) foreach (var cb in blocks) if (cb.type == "gold" && cb.mvAmp > 0 && cb.view != null) cb.tag = MakeTag("+XU", new Color(0.95f, 0.65f, 0.1f), false);   // coins only (no more free moves)
         // water colour by chapter, always in the blue family so every block colour stands out on it (no pink / lavender water
@@ -1362,6 +1363,12 @@ public class GameController : MonoBehaviour
             Sfx.Play("star", 0.8f, 1.5f);
         }
         if (b.tag) { tags.Remove(b.tag); Destroy(b.tag.gameObject); b.tag = null; }
+        if (b.type == "chest" && state == "play")
+        {   // duck chest: the one refund left in the game - a reward target tucked inside forts / behind stones
+            moves += CHEST_DUCKS; movesPulse = 0.35f; trayDirty = true; trayPulse = 1f;
+            PopText("+" + CHEST_DUCKS + " VỊT!", b.p, new Color(1f, 0.85f, 0.3f), 64); Sfx.Play("star", 1f, 1.2f); Sfx.Play("coin", 0.8f, 1.1f);
+            FxKit.StarBurst(W(b.p), 16); FxKit.Shockwave(W(b.p), 1.6f, new Color(1f, 0.9f, 0.5f, 0.7f), 0.3f); slowTimer = Mathf.Max(slowTimer, 0.25f);
+        }
         if (state == "play")
             foreach (var tr in TIERS)
                 if (shotSmash == tr.need && LevelLibrary.Unlocked(tr.kind, level))

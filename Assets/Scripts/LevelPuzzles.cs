@@ -31,6 +31,8 @@ public static partial class LevelLibrary
                 else d.blocks.Add(B(r == 0 && c == 0 ? "bathbomb" : ((r + c) % 2 == 0 ? shell : "glass"), x, y));
             }
     }
+    // duck chest (+2 ducks when smashed) in place of whatever sits at (x, y)
+    static void Treasure(LevelDef d, float x, float y) { d.blocks.RemoveAll(b => Mathf.Abs(b.x - x) < 1 && Mathf.Abs(b.y - y) < 1); d.blocks.Add(B("chest", x, y)); }
     static void StoneRow(LevelDef d, float x0, float x1, float y) { for (float x = x0; x <= x1 + 1; x += 40) d.blocks.Add(B("stone", x, y)); }
     static void StoneCol(LevelDef d, float x, float y0, float y1) { for (float y = y0; y <= y1 + 1; y += 40) d.blocks.Add(B("stone", x, y)); }
     static void Fill(LevelDef d, string t, float x0, float x1, float y0, float y1, float s = 40)
@@ -119,11 +121,11 @@ public static partial class LevelLibrary
                 return Ducks(d, "normal", "normal", "normal");
             case 10:   // HARD milestone: shelf + laser row behind stone posts + domino + plates
                 d.hint = "Chọn thứ tự cho khéo";
-                d.blocks.AddRange(Shelf(270, 265, 440, "glass", "vase", "glass", "vase", "glass", "vase", "glass", "vase"));
+                d.blocks.AddRange(Shelf(270, 265, 360, "glass", "vase", "glass", "vase", "glass", "vase", "glass"));   // narrower: the right screw sat against the wall, out of reach
                 for (int i = 0; i < 11; i++) d.blocks.Add(i == 0 ? LZ(70, 350, "h") : i == 3 || i == 7 ? B("stone", 70 + i * 40, 350) : B("soap", 70 + i * 40, 350));
                 Snake(d, 3, new Vector2(60, 430), new Vector2(460, 430));
                 d.blocks.Add(B("bathbomb", 488, 430));
-                for (int i = 0; i < 9; i++) d.blocks.Add(B(i % 4 == 0 ? "plates" : i % 2 == 0 ? "vase" : "glass", 110 + i * 40, 510));
+                for (int i = 0; i < 7; i++) d.blocks.Add(B(i % 2 == 0 ? "vase" : "glass", 150 + i * 40, 510));   // thinned for the 10-duck cap (was 9 with plates)
                 return Ducks(d, "normal", "heavy", "normal");
 
             // ---------------- 11-15 ----------------
@@ -203,11 +205,12 @@ public static partial class LevelLibrary
                 d.hint = "Thả vào dòng nước vòng";
                 Flow(d, 270, 360, 300, 56, "right"); Flow(d, 420, 505, 56, 234, "down");
                 Flow(d, 270, 650, 300, 56, "left"); Flow(d, 120, 505, 56, 234, "up");
-                Mix(d, 70, 470, 220, 260, "vase", "plates", "soap", "vase");
-                Mix(d, 70, 470, 740, 780, "plates", "soap", "vase", "glass");
-                Mix(d, 70, 70, 320, 680, "vase", "plates", "soap"); Mix(d, 470, 470, 320, 680, "soap", "vase", "plates");
+                Mix(d, 70, 470, 250, 250, "vase", "plates", "soap", "vase");   // thinned for the 10-duck cap: one row top and bottom, shorter sides
+                Mix(d, 70, 470, 760, 760, "plates", "soap", "vase", "glass");
+                Mix(d, 70, 70, 400, 600, "vase", "soap", "glass"); Mix(d, 470, 470, 400, 600, "soap", "vase", "glass");
                 d.blocks.Add(B("stone", 170, 300)); d.blocks.Add(B("stone", 370, 700));
                 d.blocks.Add(B("bathbomb", 370, 300)); d.blocks.Add(B("bathbomb", 170, 700));
+                Treasure(d, 170, 300);   // the top-left stone is now a duck chest: worth a bank shot
                 Duck(d, 230, 490, "heavy"); Duck(d, 310, 490); Duck(d, 270, 570, "bomb");
                 return d;
 
@@ -222,10 +225,10 @@ public static partial class LevelLibrary
                 return Ducks(d, "normal", "normal", "normal");
             case 22:   // HARD: ice lanes (2 hits) guard the middle; float rings above, a pipe straight up through
                 d.hint = "Phá băng, đẩy phao lên";
-                Mix(d, 110, 430, 220, 260, "glass", "vase", "soap", "glass");
+                Mix(d, 110, 430, 250, 250, "glass", "vase", "soap", "glass");   // thinned for the 10-duck cap
                 Ring(d, 190, 330); Ring(d, 350, 330);
                 Fill(d, "ice", 150, 390, 410, 410);
-                Mix(d, 150, 390, 470, 570, "glass", "vase", "soap", "plates");
+                Mix(d, 150, 390, 480, 520, "glass", "vase", "soap", "glass");
                 Pipe(d, 270, 700, 270, 330);
                 Duck(d, 70, 520); Duck(d, 470, 520); Duck(d, 270, 790, "heavy");
                 return d;
@@ -248,8 +251,8 @@ public static partial class LevelLibrary
                 return d;
             case 25:   // EXTREME milestone: the fort's door faces a whirlpool; ducks come from the side walls and from below
                 d.hint = "Xoáy cuốn vào cửa";
-                Fort(d, 270, 420, "down", "plates");
-                Mix(d, 70, 150, 300, 540, "vase", "glass"); Mix(d, 390, 470, 300, 540, "glass", "vase");
+                Fort(d, 270, 420, "down", "vase"); Treasure(d, 270, 420);   // treasure in the fort; vase shell (was 3-hit plates) for the 10-duck cap
+                Mix(d, 70, 150, 380, 500, "vase", "glass"); Mix(d, 390, 470, 380, 500, "glass", "vase");   // shorter side piles for the 10-duck cap
                 Whirl(d, 270, 610, 62);
                 Ring(d, 130, 720); Ring(d, 410, 720);
                 Duck(d, 62, 630, "heavy"); Duck(d, 478, 630); Duck(d, 270, 800, "bomb");
@@ -305,7 +308,7 @@ public static partial class LevelLibrary
                 StoneRow(d, 150, 390, 690); StoneCol(d, 150, 730, 850); StoneCol(d, 390, 730, 850);
                 Pipe(d, 195, 735, 70, 215); Pipe(d, 345, 735, 470, 215);
                 Duck(d, 235, 800, "heavy"); Duck(d, 305, 800, "bomb"); Duck(d, 270, 845);
-                Fort(d, 270, 460, "up", "vase");
+                Fort(d, 270, 460, "up", "vase"); Treasure(d, 270, 460);
                 Mix(d, 150, 390, 240, 240, "glass", "soap", "vase", "plates");
                 Mix(d, 70, 70, 340, 580, "plates", "vase", "glass");
                 Mix(d, 470, 470, 340, 580, "vase", "plates", "glass");
