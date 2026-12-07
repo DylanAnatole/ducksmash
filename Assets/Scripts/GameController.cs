@@ -232,7 +232,7 @@ public class GameController : MonoBehaviour
         shotClears++;
         var mid = ln.hz ? new Vector2((ln.a + ln.b) / 2, ln.c) : new Vector2(ln.c, (ln.a + ln.b) / 2);
         var gold = new Color(1f, 0.85f, 0.35f);
-        PopText(shotClears >= 2 ? "CLEAR x" + shotClears + "!" : "CLEAR!", mid + new Vector2(0, -30), gold, 64 + Mathf.Min(shotClears, 5) * 8);
+        ClearPop(mid + new Vector2(0, -30), gold, 64 + Mathf.Min(shotClears, 5) * 8);
         int bonus = 150 * shotClears; score += bonus; comboPulse = 0.3f;
         Sfx.Play("laser", 0.7f, 1.3f + shotClears * 0.05f); Sfx.Play("combo", 0.6f, 1f + shotClears * 0.1f);
         Flash(0.15f + Mathf.Min(shotClears, 4) * 0.05f); Shake(0.25f); HitStop(0.04f);
@@ -1607,7 +1607,7 @@ public class GameController : MonoBehaviour
             }
         if (pl.shelf) { BigText("ĐỔ KỆ!", new Color(1f, 0.75f, 0.4f)); Sfx.Play("crash", 1f, 0.8f); }
         PushDucks(pl.p, pl.w * 0.6f, 600);
-        BigText("CRASH!", new Color(1f, 0.7f, 0.3f)); Sfx.Play("crash"); Sfx.Vibrate();
+        BigText("RẦM!", new Color(1f, 0.7f, 0.3f)); Sfx.Play("crash"); Sfx.Vibrate();
         FxKit.Smoke(W(pl.p), pl.w * K * 0.45f, 16); FxKit.Splash(W(pl.p), 20, 1.6f);
     }
 
@@ -2079,9 +2079,9 @@ public class GameController : MonoBehaviour
             PopText((pushes >= 5 ? "BI-A THẦN SẦU! x" : "BI-A ĐẸP! x") + pushes, new Vector2(270, 470), new Color(0.45f, 0.9f, 1f), 66 + Mathf.Min(pushes, 8) * 3);
             Sfx.Play("combo", 0.9f, 1.15f); FxKit.StarBurst(W(270, 470, 0.5f), 10 + pushes * 2);
         }
-        if (n >= 25) BigText("DUCKTASTROPHE!", new Color(1f, 0.35f, 0.2f));
-        else if (n >= 15) BigText("MEGA SMASH!", new Color(1f, 0.88f, 0.3f));
-        else if (n >= 8) BigText("SMASH!", Color.white);
+        if (n >= 25) BigText("THẢM HOẠ VỊT!", new Color(1f, 0.35f, 0.2f));
+        else if (n >= 15) BigText("SIÊU PHÁ!", new Color(1f, 0.88f, 0.3f));
+        else if (n >= 8) BigText("PHÁ TAN!", Color.white);
         // combo reward: hatch a special duck
         if (state == "play" && GoalsLeft() > 0)
         {
@@ -2809,7 +2809,10 @@ public class GameController : MonoBehaviour
         // help arrives early: before the first shot and right after a weak one (so a stuck player always learns where to aim)
         // hint timing follows the tier: easy levels help sooner, hard ones leave more time to think first
         int ht = level >= 1 && level <= LevelLibrary.Count ? LevelLibrary.Tier(level) : 1;
-        float hintAt = shotsTaken == 0 || lastShotWeak ? (ht >= 2 ? 3.5f : 2.5f) : ht == 0 ? 4f : ht == 1 ? 6f : 8f;
+        // Dễ/Vừa: a quick nudge. Khó/Cực khó: the puzzle IS the level, so let the player think before giving it away
+        float hintAt = ht >= 2
+            ? (shotsTaken == 0 ? (ht >= 3 ? 15f : 12f) : lastShotWeak ? 8f : ht >= 3 ? 12f : 10f)
+            : shotsTaken == 0 || lastShotWeak ? (ht == 1 ? 3.5f : 2.5f) : ht == 0 ? 4f : 6f;
         if (idleT > hintAt && hintSearch < 0 && !hintReady && loaded != null && loaded.spawnT <= 0) { hintSearch = 0; hintBestScore = 0; hintBestDuck = -1; hintBestDock = dock; }
         if (hintSearch >= 0 && loaded != null)
         {   // a few candidates per frame so the search never causes a hitch; tries every dock
@@ -3601,12 +3604,26 @@ public class GameController : MonoBehaviour
         pops.Add(new Pop { t = tx, world = W(simPos, 0.6f), life = 0.9f, max = 0.9f });
         if (pops.Count > 30) { RecyclePop(pops[0].t); pops.RemoveAt(0); }
     }
+    // several line clears in one shot: ONE label that counts up (SẠCH! → SẠCH x2! → x3…) instead of a stack of popups
+    void ClearPop(Vector2 simPos, Color c, int size)
+    {
+        string s = shotClears >= 2 ? "SẠCH x" + shotClears + "!" : "SẠCH!";
+        foreach (var o in pops)
+            if (o.t && o.t.text.StartsWith("SẠCH") && o.life > 0.15f)
+            {
+                o.t.text = s; o.t.fontSize = Mathf.RoundToInt(size * 0.82f); o.t.color = c; o.t.rectTransform.SetAsLastSibling();
+                o.life = o.max; o.rise = 0; o.t.rectTransform.localScale = Vector3.zero;   // re-pop so the new count reads as a beat
+                o.world = Vector3.Lerp(o.world, W(simPos, 0.6f), 0.35f);
+                return;
+            }
+        PopText(s, simPos, c, size);
+    }
     readonly Stack<Text> popPool = new Stack<Text>();
     readonly Stack<RectTransform> coinPool = new Stack<RectTransform>();
     void RecycleCoin(RectTransform rt) { if (rt == null) return; rt.gameObject.SetActive(false); if (coinPool.Count < 30) coinPool.Push(rt); else Destroy(rt.gameObject); }
     void RecyclePop(Text t) { if (t == null) return; t.gameObject.SetActive(false); if (popPool.Count < 24) popPool.Push(t); else Destroy(t.gameObject); }
 
-    static readonly HashSet<string> BigNoise = new HashSet<string> { "SMASH!", "MEGA SMASH!", "DUCKTASTROPHE!", "CRASH!", "PHÓNG!", "ĐỔ KỆ!", "CẦU VỒNG!" };
+    static readonly HashSet<string> BigNoise = new HashSet<string> { "PHÁ TAN!", "SIÊU PHÁ!", "THẢM HOẠ VỊT!", "RẦM!", "PHÓNG!", "ĐỔ KỆ!", "CẦU VỒNG!" };
     void BigText(string s, Color c)
     {
         if (BigNoise.Contains(s) || s.StartsWith("NỔ ") || s.StartsWith("SIÊU NỔ")) return;   // calm: big banners only for things that change the plan

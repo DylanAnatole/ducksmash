@@ -193,13 +193,20 @@ public class MapScreen : MonoBehaviour
             var po = pill.gameObject.AddComponent<Outline>(); po.effectColor = Color.white; po.effectDistance = new Vector2(3, -3);
             albumCount = UIKit.Label(pill.transform, "", 28, Color.white); albumCount.raycastTarget = false; UIKit.Stretch(albumCount.rectTransform);
         }
+        // the sandbox is a dev tool: only in the editor and development builds; release players get a 3-button dock
+        bool sandbox = Application.isEditor || Debug.isDebugBuild;
         playBtn = UIKit.Btn(dock, "", new Color(0.3f, 0.75f, 0.4f), Color.white, 46, () => { Sfx.Play("click"); App.StartLevel(PlayTarget()); }, "Play");
-        UIKit.Place((RectTransform)playBtn.transform, 0.5f, 0.5f, -95, 4, 380, 140);
+        UIKit.Place((RectTransform)playBtn.transform, 0.5f, 0.5f, sandbox ? -95 : 0, 4, sandbox ? 380 : 460, 140);
         var smash = UIKit.Btn(dock, "PHÁ\nĐỒ", new Color(0.55f, 0.4f, 0.95f), Color.white, 34, () => { Sfx.Play("click"); App.StartLevel(LevelLibrary.SmashLevel); }, "SmashLevels");
-        UIKit.Place((RectTransform)smash.transform, 0.5f, 0.5f, 200, 4, 170, 130);
-        var test = UIKit.Btn(dock, "SÂN\nCHƠI", Red, Color.white, 34, () => { Sfx.Play("click"); App.StartLevel(LevelLibrary.TestLevel); }, "TestLevel");
-        UIKit.Place((RectTransform)test.transform, 0.5f, 0.5f, 390, 4, 170, 130);
-        foreach (var b in new[] { album, smash, test }) { var bt = UIKit.BtnText(b); bt.lineSpacing = 0.85f; bt.fontSize = 32; }   // two short lines: never spills past the button
+        UIKit.Place((RectTransform)smash.transform, 0.5f, 0.5f, sandbox ? 200 : 390, 4, 170, 130);
+        var dockBtns = new System.Collections.Generic.List<Button> { album, smash };
+        if (sandbox)
+        {
+            var test = UIKit.Btn(dock, "SÂN\nCHƠI", Red, Color.white, 34, () => { Sfx.Play("click"); App.StartLevel(LevelLibrary.TestLevel); }, "TestLevel");
+            UIKit.Place((RectTransform)test.transform, 0.5f, 0.5f, 390, 4, 170, 130);
+            dockBtns.Add(test);
+        }
+        foreach (var b in dockBtns) { var bt = UIKit.BtnText(b); bt.lineSpacing = 0.85f; bt.fontSize = 32; }   // two short lines: never spills past the button
         SafeArea.Wrap(root, "Scroll");   // header, dock and the path clear the notch and the home bar; the backdrop stays full-bleed
 
         BuildAlbum();
