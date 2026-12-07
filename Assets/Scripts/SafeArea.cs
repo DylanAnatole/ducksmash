@@ -26,13 +26,18 @@ public class SafeArea : MonoBehaviour
 
     // Moves every direct child of `root` that is pinned to the top or bottom edge (plus `extra` names) into a
     // safe-area container placed where the first of them was. Draw order among the moved children is kept.
-    public static RectTransform Wrap(RectTransform root, params string[] extra)
+    public static RectTransform Wrap(RectTransform root, params string[] extra) => Wrap(root, true, extra);
+
+    // only the named children (screens whose top content is laid out around the centre, e.g. win/lose)
+    public static RectTransform WrapOnly(RectTransform root, params string[] names) => Wrap(root, false, names);
+
+    static RectTransform Wrap(RectTransform root, bool edges, string[] extra)
     {
         var moved = new System.Collections.Generic.List<Transform>();
         foreach (Transform c in root)
         {
             var r = c as RectTransform; if (r == null) continue;
-            bool edge = Mathf.Approximately(r.anchorMin.y, r.anchorMax.y) && (r.anchorMin.y < 0.01f || r.anchorMin.y > 0.99f);
+            bool edge = edges && Mathf.Approximately(r.anchorMin.y, r.anchorMax.y) && (r.anchorMin.y < 0.01f || r.anchorMin.y > 0.99f);
             if (edge || System.Array.IndexOf(extra, c.name) >= 0) moved.Add(c);
         }
         var safe = UIKit.Stretch(UIKit.Rect("Safe", root));

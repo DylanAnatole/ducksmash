@@ -3695,7 +3695,7 @@ public class GameController : MonoBehaviour
         levelPlate = UIKit.SkinPanel(topIn, "bar_blue", "LevelPlate", 0.8f); UIKit.Place(levelPlate.rectTransform, 0, 0.5f, 283, 38, 216, 66);
         levelTxt = UIKit.Outlined(UIKit.Label(levelPlate.transform, "", 30, Color.white), new Color(0.08f, 0.1f, 0.3f, 0.85f), 3); levelTxt.rectTransform.offsetMin = new Vector2(0, 4);
         // goal bar: kit track + green fill, the count sits on the bar
-        var ob = UIKit.SkinPanel(topIn, "bar_track", "ObjBar", 0.9f).rectTransform; UIKit.Place(ob, 0, 0.5f, 530, -46, 740, 62);   // long progress bar: how much of the tub is cleared
+        var ob = UIKit.SkinPanel(topIn, "bar_track", "ObjBar", 0.9f).rectTransform; UIKit.Place(ob, 0, 0.5f, 530, -46, 740, 62); RimLight(ob.GetComponent<Image>());   // long progress bar: how much of the tub is cleared
         var obIn = UIKit.TrackInner(ob, 0.9f);
         var ofi = UIKit.Panel(obIn, Color.white, "Fill"); UIKit.SetCapsule(ofi, "green", 62f - 26f / 0.9f, 0.9f); objFill = ofi.rectTransform;
         objFill.anchorMin = Vector2.zero; objFill.anchorMax = new Vector2(0, 1); objFill.offsetMin = objFill.offsetMax = Vector2.zero; objFill.pivot = new Vector2(0, 0.5f);
@@ -3717,7 +3717,7 @@ public class GameController : MonoBehaviour
         // fever bar
         // FRENZY meter: how much is banked, what a full bar gives, and what this shot will add
         // FRENZY meter: labelled, with an icon and the count; tap = how it works
-        var fbg = UIKit.SkinPanel(hud, "bar_track", "FrenzyRow", 1.3f); feverBar = fbg.rectTransform; fbg.raycastTarget = false;
+        var fbg = UIKit.SkinPanel(hud, "bar_track", "FrenzyRow", 1.3f); feverBar = fbg.rectTransform; fbg.raycastTarget = false; RimLight(fbg);
         UIKit.Place(feverBar, 0.5f, 1, 0, -222, 740, 50);   // same width and centre as the progress bar above it
         var ftrack = UIKit.TrackInner(feverBar, 1.3f); ftrack.name = "Track";
         feverGhost = UIKit.Panel(ftrack, new Color(1f, 1f, 1f, 0.35f), "Ghost").rectTransform;
@@ -4256,9 +4256,9 @@ public class GameController : MonoBehaviour
             }
             popProgTxt.text = "Đã phá " + pct + "% · còn " + lft + " món";
             popBody.text = "<size=34>" + (bossBlock != null && bossBlock.alive ? "Vua Bánh Quy còn " + bossBlock.hp + " máu: canh lúc vua trôi tới rồi bắn!" : pct >= 80 ? "Sắp xong rồi! Thêm lượt để phá nốt" : levelTip.Length > 0 ? "Mẹo: " + levelTip.Replace("MÀN KHÓ! ", "").Replace("SIÊU KHÓ! ", "") : "Thử góc khác hoặc dùng trợ giúp nhé") + "</size>"
-                + (level > LevelLibrary.Onboarding && level <= LevelLibrary.Count && fails.TryGetValue(level, out var fl) && fl <= 2 ? "\n<size=30><color=#2e9e52><b>Chơi lại: tặng thêm " + Mathf.Min(fl, 2) + " vịt!</b></color></size>" : "");
+                + (level > LevelLibrary.Onboarding && level <= LevelLibrary.Count && fails.TryGetValue(level, out var fl) && fl <= 2 ? "\n<size=34><color=#7cf29a><b>Chơi lại: tặng thêm " + Mathf.Min(fl, 2) + " vịt!</b></color></size>" : "");
             if (level <= LevelLibrary.Onboarding && !LevelLibrary.IsSandbox(level)) popBody.text = "<size=34>Mỗi dải sáng là một phát: kéo ngược dải rồi thả!</size>";   // tutorial: repeat the one rule, no stats
-            else if (lostStreak >= 2) popBody.text += "\n<size=28><color=#d9480f>Tiếp tục để giữ chuỗi thắng " + lostStreak + " màn</color></size>";
+            else if (lostStreak >= 2) popBody.text += "\n<size=32><color=#ffb35c><b>Tiếp tục để giữ chuỗi thắng " + lostStreak + " màn</b></color></size>";   // bright tints: the lose screen is dark navy
             popReward.text = "";
             bool canBuy = SaveData.Coins >= CONTINUE_PRICE || FreeContinue;
             UIKit.BtnText(popA).text = FreeContinue ? "+3 vịt · Miễn phí!" : "+5 lượt · " + CONTINUE_PRICE + " xu";

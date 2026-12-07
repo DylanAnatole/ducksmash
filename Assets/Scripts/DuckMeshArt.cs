@@ -162,7 +162,7 @@ public static class DuckMeshArt
             bool rug = mr.name == "Rug";
             if (mf != null) mf.sharedMesh = WithOutlineNormals(mf.sharedMesh, "board_" + mr.name);
             if (rug && mf != null) TintRug(mf.sharedMesh);
-            mr.sharedMaterial = VcMat(rug ? 0.2f : 0.85f, outline, Color.white, false);
+            mr.sharedMaterial = VcMat(rug ? 0.2f : 0.85f, outline, rug ? new Color(0.72f, 0.8f, 0.98f) : Color.white, false);   // rug dimmed to a soft sky blue: pure white glared on the night floor
             if (rug) { mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
             if (App.Mobile) { mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; mr.receiveShadows = false; }
         }
