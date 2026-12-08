@@ -4380,7 +4380,12 @@ public class GameController : MonoBehaviour
             rescueK = RescueBooster();
             if (rescueK != null && FreeContinue && LevelLibrary.Tier(level) < 2) rescueK = null;   // easy/medium keep the free +3; hard levels lead with the booster
             if (rescueK != null && SaveData.GetBoost(rescueK) <= 0 && SaveData.Coins < PRICE[rescueK]) rescueK = null;   // can't own or buy it: no dead "missing coins" button - the usual continue (free or 60 xu) instead
-            if (rescueK != null)
+            if (rescueK == null && !FreeContinue && SaveData.GetBoost("moves") > 0 && lft <= 15 && level > LevelLibrary.Onboarding && !LevelLibrary.IsSandbox(level))
+            {   // the player already owns +3 Lượt: use the stock rather than spend 60 xu (never SELL it here - 120 xu for +3 would be a worse deal than the 60 xu continue)
+                rescueK = "moves"; canBuy = true;
+                UIKit.BtnText(popA).text = "Dùng +3 Lượt <size=40>(còn " + SaveData.GetBoost("moves") + ")</size>";
+            }
+            else if (rescueK != null)
             {
                 int own = SaveData.GetBoost(rescueK);
                 canBuy = own > 0 || SaveData.Coins >= PRICE[rescueK];
@@ -4416,6 +4421,14 @@ public class GameController : MonoBehaviour
                 SaveData.Coins -= PRICE[k]; SaveData.SetBoost(k, 1);
             }
             if (lostStreak > 0) { WinStreak = lostStreak; lostStreak = 0; }   // like a continue: the win streak lives on
+            if (k == "moves")
+            {
+                SaveData.SetBoost(k, SaveData.GetBoost(k) - 1); rescueK = null; state = "play"; moves += 3; trayDirty = true; trayPulse = 1f;
+                LoadDuck(false); foreach (var b in blocks) b.blinkT = 0.05f;
+                popupRoot.gameObject.SetActive(false); loseScr?.Hide(); Sfx.Play("coin");
+                PopText("+3 VỊT!", new Vector2(120, 200), new Color(0.4f, 0.9f, 0.4f), 56);
+                return;
+            }
             rescueK = null; state = "play"; target = k; foreach (var b in blocks) b.blinkT = 0.05f;
             popupRoot.gameObject.SetActive(false); loseScr?.Hide(); Sfx.Play("coin");
             PopText(k == "hammer" ? "Chạm món cuối để đập!" : "Chạm giữa các món để thả bom!", new Vector2(270, 700), new Color(1f, 0.88f, 0.3f), 44);
