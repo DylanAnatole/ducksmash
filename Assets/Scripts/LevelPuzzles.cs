@@ -284,9 +284,11 @@ public static partial class LevelLibrary
             case 25:   // EXTREME milestone: the fort's door faces a whirlpool; ducks come from the side walls and from below
                 d.hint = "Xoáy cuốn vào cửa · dòng nước trên đỉnh";
                 Fort(d, 270, 420, "down", "vase"); Treasure(d, 270, 420);   // treasure in the fort; vase shell (was 3-hit plates) for the 10-duck cap
+                Swap(d, 270, 380, "bathbomb");   // 2026-12-08 whirl pass: one duck through the door pops the whole inside (the whirl makes getting in the hard part)
                 Mix(d, 70, 150, 380, 500, "vase", "plates"); Mix(d, 390, 470, 380, 500, "plates", "vase");
-                d.blocks.Add(B("stone", 110, 545)); d.blocks.Add(B("stone", 430, 545));   // playtest "not hard enough": tougher side piles, a stone guards each   // shorter side piles for the 10-duck cap
-                Whirl(d, 270, 620, 95);   // right under the fort door: everything from the docks passes through it
+                // 2026-12-08 whirl pass: with the stronger whirlpool the stones made it 0/3 at 9 ducks -> a bath bomb opens each pile instead
+                Swap(d, 110, 500, "bathbomb"); Swap(d, 430, 500, "bathbomb");   // playtest "not hard enough": tougher side piles, a stone guards each   // shorter side piles for the 10-duck cap
+                Whirl(d, 200, 620, 85);   // 2026-12-08 whirl pass: off-centre below the door (centred it blocked the door: bot 0/6) - it bends side shots up into the door
                 Ring(d, 130, 720); Ring(d, 410, 720);
                 // 2026-12-08 variety pass: the corner vault became a river along the top: a duck that reaches it is swept
                 // right into a bath-bomb pile in the far corner (the fort and the whirlpool decide whether it gets there)
