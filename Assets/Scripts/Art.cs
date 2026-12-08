@@ -558,6 +558,56 @@ public static class Art
     }
 
     // ---------------- blocks ----------------
+    // 2026-12-08 feedback "too much detail, make the toys bigger, plain shaded 3D, one style for all":
+    // every breakable is the same chunky jelly button - a short puck with a domed top, ONE solid colour per kind,
+    // drawn a bit bigger than its hit circle so the board reads as big toys. Kinds differ by colour (and by
+    // a white mark on the two special kinds), so they tell apart at a glance.
+    public static readonly Dictionary<string, Color> ToyCol = new Dictionary<string, Color>
+    {
+        { "glass", Hex("2ec4a0") }, { "vase", Hex("ff8a2a") }, { "soap", Hex("ff5c9a") }, { "cookie", Hex("e0a458") },
+        { "plates", Hex("f4f6ff") }, { "bathbomb", Hex("8a5cf0") }, { "ring", Hex("f2484a") }, { "gold", Hex("ffc93a") },
+        { "tnt", Hex("e8333a") }, { "stone", Hex("8d96aa") }, { "crate", Hex("b9773d") },
+    };
+    public static bool IsToy(string type) => ToyCol.ContainsKey(type);
+    public static Transform Toy(Transform parent, string type, float d, float w, float h)
+    {
+        var root = Root("Toy_" + type, parent);
+        var c = ToyCol[type]; var top = Color.Lerp(c, Color.white, 0.22f);
+        var side = Mat(c, 0.75f, 0, 0, 0.003f); var dome = Mat(top, 0.9f, 0, 0, 0f);
+        bool box = type == "stone" || type == "crate";
+        if (box)
+        {   // walls / crates: the same look as a rounded block
+            float bw = w * 1.04f, bh = h * 1.04f;
+            Prim(PrimitiveType.Cube, root, new Vector3(0, 0.26f, 0), new Vector3(bw, 0.52f, bh), side);
+            Prim(PrimitiveType.Cube, root, new Vector3(0, 0.53f, 0), new Vector3(bw * 0.82f, 0.05f, bh * 0.82f), dome);
+            return root;
+        }
+        float D = d * 1.16f;   // bigger than the hit circle: chunky toys
+        if (type == "plates")
+        {   // 3 hits = 3 stacked buttons (children Plate1..Plate3 come off one per hit)
+            var rim = Mat(Hex("4f8ff7"), 0.8f, 0, 0, 0.003f);
+            for (int i = 1; i <= 3; i++)
+            {
+                var p = Root("Plate" + i, root); p.localPosition = new Vector3(0, 0.02f + i * 0.13f, 0);
+                Prim(PrimitiveType.Cylinder, p, Vector3.zero, new Vector3(D * (1.04f - i * 0.06f), 0.06f, D * (1.04f - i * 0.06f)), i == 3 ? side : rim);
+            }
+            Prim(PrimitiveType.Sphere, root.Find("Plate3"), new Vector3(0, 0.05f, 0), new Vector3(D * 0.8f, 0.1f, D * 0.8f), dome);
+            return root;
+        }
+        Prim(PrimitiveType.Cylinder, root, new Vector3(0, 0.2f, 0), new Vector3(D, 0.2f, D), side);
+        Prim(PrimitiveType.Sphere, root, new Vector3(0, 0.4f, 0), new Vector3(D * 0.96f, 0.26f, D * 0.96f), dome);
+        if (type == "ring") Prim(PrimitiveType.Cylinder, root, new Vector3(0, 0.5f, 0), new Vector3(D * 0.36f, 0.02f, D * 0.36f), Mat(Color.white, 0.6f));   // the hole
+        if (type == "bathbomb" || type == "tnt")
+        {   // explosive kinds: a white star mark + the glowing fuse spark
+            var wm = Mat(Color.white, 0.7f, 0, 0.3f);
+            Prim(PrimitiveType.Cube, root, new Vector3(0, 0.53f, 0), new Vector3(D * 0.5f, 0.02f, D * 0.12f), wm);
+            Prim(PrimitiveType.Cube, root, new Vector3(0, 0.53f, 0), new Vector3(D * 0.12f, 0.02f, D * 0.5f), wm);
+            Prim(PrimitiveType.Sphere, root, new Vector3(0, 0.62f, 0), Vector3.one * D * 0.16f, Mat(Color.white, 1f, 0, 2f, 0f)).name = "Spark";
+        }
+        if (type == "gold") Prim(PrimitiveType.Sphere, root, new Vector3(0.22f * D, 0.55f, 0.2f * D), Vector3.one * 0.1f * D, Mat(Color.white, 1f, 0, 2.5f, 0f)).name = "Spark";
+        return root;
+    }
+
     public static Transform Cookie(Transform parent, float d)
     {
         var root = Root("Cookie", parent);

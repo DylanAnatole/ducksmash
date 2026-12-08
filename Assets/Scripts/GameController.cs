@@ -390,7 +390,7 @@ public class GameController : MonoBehaviour
         if (docks.Count == 0) docks.Add(new Vector2(270, 810));
         { float by = -1; for (int i = 0; i < docks.Count; i++) if (docks[i].y > by) { by = docks[i].y; dock = i; } }   // start at the dock nearest the player
         moves = startMoves = Mathf.Max(moves, traySpecials.Count + 1);
-        loadKind = "normal"; BuildDocks(); LoadDuck(true);
+        BuildSeq(); BuildDocks(); LoadDuck(true);
         foreach (var d in L.blocks)
         {
             var b = new Block
@@ -724,7 +724,7 @@ public class GameController : MonoBehaviour
     // stable per position: the same level always shows the same mix of sponges / bottles / cups
     static int LookVariant(Block b)
     {
-        int n = DuckMeshArt.VariantCount(b.type); if (n == 0) return 0;
+        int n = Art.IsToy(b.type) ? 0 : DuckMeshArt.VariantCount(b.type); if (n == 0) return 0;
         unchecked
         {   // integer hash of the grid position, mixed so neighbours on a regular grid still spread over all shapes
             uint h = (uint)Mathf.RoundToInt(b.p.x) * 374761393u + (uint)Mathf.RoundToInt(b.p.y) * 668265263u;
@@ -746,6 +746,7 @@ public class GameController : MonoBehaviour
     Transform BuildBlockArt(Block b, Transform parent)
     {
         float d = b.r * 2 * K; Transform v = null;
+        if (Art.IsToy(b.type)) return Art.Toy(parent, b.type, d, b.w * K, b.h * K);   // 2026-12-08: one plain shaded toy style for every breakable
         if (DuckMeshArt.TryBlock(b.type, d, b.w * K, b.h * K, b.dir, b.type == "pixel" ? PixelTint(b) : b.color, parent, out v, LookVariant(b))) return v;   // FBX prop
         switch (b.type)
         {
@@ -1006,7 +1007,7 @@ public class GameController : MonoBehaviour
     // ---------- debug hooks (used for automated testing via MCP) ----------
     public void DebugShoot(int duckIndex, float vx, float vy) { mechCard?.Hide(); introTimer = 0; introRoot.gameObject.SetActive(false); if (state == "play" && !moving && loaded != null) Launch(loaded, new Vector2(vx, vy)); }
     public int DebugDockCount => docks.Count;
-    public int DebugKindCount => TrayKinds().Count;
+    public int DebugKindCount => 1;   // fixed duck line: nothing to choose
     public void DebugChoose(int dockIdx, int kindIdx)
     {
         if (state != "play" || moving) return;
@@ -1737,8 +1738,7 @@ public class GameController : MonoBehaviour
     {
         // a special never adds a shot: it upgrades ONE plain duck waiting in the tray (no plain duck left -> no reward)
         if (TrayNormals() <= 0) return;
-        traySpecials.Add(kind); trayDirty = true; trayPulse = 1f;
-        if (loaded == null || loaded.kind == "normal") { loadKind = kind; LoadDuck(false); }   // put it straight on the dock: the reward is ready to fire
+        SeqAddSpecial(kind, loaded == null || loaded.kind == "normal"); trayPulse = 1f;   // straight onto the dock: the reward is ready to fire
         var d = loaded; if (d == null) return;
         d.spawnT = 0.45f;
         var star = UIKit.Dot(dynLayer, new Color(1f, 0.85f, 0.25f), "HatchStar"); star.raycastTarget = false;
@@ -1776,6 +1776,37 @@ public class GameController : MonoBehaviour
     static Material dockMat, dockRimMat;
 
     int TrayNormals() => Mathf.Max(0, moves - traySpecials.Count);
+    // 2026-12-08 feedback "no picking ducks: a fixed line, one after another, so the player knows what comes next":
+    // seq is the whole line in firing order, seq[0] = the duck on the dock. Its length always equals `moves`
+    // (extra ducks join at the back as plain ones); traySpecials is rebuilt from it.
+    readonly List<string> seq = new List<string>();
+    void SyncSeq()
+    {
+        if (seq.Count == moves && traySpecials.Count == SeqSpecials()) return;
+        while (seq.Count < moves) seq.Add("normal");
+        while (seq.Count > Mathf.Max(0, moves)) { int i = seq.LastIndexOf("normal"); seq.RemoveAt(i > 0 ? i : seq.Count - 1); }
+        traySpecials.Clear(); foreach (var k in seq) if (k != "normal") traySpecials.Add(k);
+        trayDirty = true;
+    }
+    int SeqSpecials() { int n = 0; for (int i = 0; i < seq.Count; i++) if (seq[i] != "normal") n++; return n; }
+    // a special joins the line: it upgrades the duck on the dock when that one is plain, else the next plain one
+    void SeqAddSpecial(string kind, bool onDock)
+    {
+        SyncSeq();
+        int at = onDock && seq.Count > 0 && seq[0] == "normal" ? 0 : seq.FindIndex(1, x => x == "normal");
+        if (at < 0) { seq.Insert(Mathf.Min(1, seq.Count), kind); moves = seq.Count; } else seq[at] = kind;
+        traySpecials.Clear(); foreach (var k in seq) if (k != "normal") traySpecials.Add(k);
+        if (at == 0) { loadKind = kind; LoadDuck(false); }
+        trayDirty = true;
+    }
+    // level start: the level's own specials sit in fixed slots (2nd, 4th, 6th ...) - the first shot is always a plain duck
+    void BuildSeq()
+    {
+        var sp = new List<string>(traySpecials); seq.Clear();
+        for (int i = 0; i < moves; i++) seq.Add("normal");
+        for (int j = 0; j < sp.Count; j++) { int at = Mathf.Min(seq.Count - 1, 1 + j * 2); while (at < seq.Count - 1 && seq[at] != "normal") at++; seq[at] = sp[j]; }
+        traySpecials.Clear(); foreach (var k in seq) if (k != "normal") traySpecials.Add(k);
+    }
     List<string> TrayKinds()
     {
         var ks = new List<string>(); if (TrayNormals() > 0) ks.Add("normal");
@@ -1795,7 +1826,7 @@ public class GameController : MonoBehaviour
     void LoadDuck(bool intro)
     {
         if (moves <= 0 || (state != "play" && !intro)) return;
-        if (TrayCount(loadKind) <= 0) loadKind = TrayNormals() > 0 ? "normal" : traySpecials.Count > 0 ? traySpecials[0] : "normal";
+        SyncSeq(); loadKind = seq.Count > 0 ? seq[0] : "normal";   // the line decides which duck comes next
         var at = docks[Mathf.Clamp(dock, 0, docks.Count - 1)];
         if (loaded == null)
         {
@@ -1808,6 +1839,8 @@ public class GameController : MonoBehaviour
     }
     void ChooseKind(string k)
     {
+        return;   // 2026-12-08: no picking - ducks come in their fixed line
+#pragma warning disable CS0162
         if (moving || state != "play" || TrayCount(k) <= 0) return;
         bool changed = loaded == null || loaded.kind != k;
         loadKind = k; LoadDuck(false);
@@ -1818,6 +1851,7 @@ public class GameController : MonoBehaviour
             FxKit.StarBurst(W(loaded.p, 0.4f), App.Mobile ? 6 : 10);
         } if (k == "heavy") { if (level == 4 && !tutKind) hint = ""; tutKind = true; }
         if (loaded != null) { PopText(k == "normal" ? "Vịt thường" : Cap(KindTag(k) ?? k), loaded.p + new Vector2(0, -60), KindColor(k), 40); Sfx.Play("quack", 0.5f, k == "heavy" ? 0.8f : 1.2f); }
+#pragma warning restore CS0162
     }
     void MoveToDock(int i)
     {
@@ -1874,12 +1908,13 @@ public class GameController : MonoBehaviour
     void UpdateRug(float dt)
     {
         bool show = state == "play" && !float.IsNaN(rugZ);
-        var ks = show ? TrayKinds() : new List<string>();
+        var ks = new List<string>();
+        if (show) for (int i = 1; i < seq.Count && ks.Count < 5; i++) ks.Add(seq[i]);   // the next ducks in firing order (seq[0] is on the dock)
         string sig = string.Join(",", ks);
         if (sig != rugSig)
         {
             ClearRug(); rugSig = sig;
-            float gap = Mathf.Min(1.5f, 6.0f / Mathf.Max(1, ks.Count)), x0 = -(ks.Count - 1) * gap / 2f;
+            float gap = 1.25f, x0 = -2f * gap;   // fixed slots from the left: the next duck is always first
             for (int i = 0; i < ks.Count; i++)
             {
                 var tmp = new Duck { kind = ks[i] }; BuildDuckView(tmp);
@@ -1888,17 +1923,17 @@ public class GameController : MonoBehaviour
                 v.rotation = Quaternion.Euler(0, 180f + (i - (ks.Count - 1) / 2f) * -12f, 0);   // facing the player, fanned a little
                 var ring = v.Find("Ring"); if (ring) ring.gameObject.SetActive(false);
                 if (tmp.trail) tmp.trail.emitting = false;
-                var tag = MakeTag("x" + TrayCount(ks[i]), ks[i] == "normal" ? new Color(0.95f, 0.65f, 0.1f) : KindColor(ks[i]), false);
+                RectTransform tag = null;   // no counters: the line itself is the info
                 rugDucks.Add((ks[i], v, tag));
             }
         }
         for (int i = 0; i < rugDucks.Count; i++)
         {
             var r = rugDucks[i]; if (!r.view) continue;
-            bool sel = loaded != null ? loaded.kind == r.kind : loadKind == r.kind;
-            float hop = sel ? Mathf.Abs(Mathf.Sin(Time.unscaledTime * 4f)) * 0.18f : Mathf.Sin(Time.unscaledTime * 2f + i) * 0.02f;
+            bool sel = i == 0;   // the next one in line bobs; the rest wait smaller
+            float hop = sel ? Mathf.Abs(Mathf.Sin(Time.unscaledTime * 3f)) * 0.12f : Mathf.Sin(Time.unscaledTime * 2f + i) * 0.02f;
             var basePos = new Vector3(r.view.position.x, -0.22f + hop, rugZ + 0.05f); r.view.position = basePos;
-            float s = 17 * 2 * K * DUCK_VIS * (sel ? 1.18f : 1.0f);
+            float s = 17 * 2 * K * DUCK_VIS * (sel ? 1.15f : 0.95f - i * 0.05f);
             r.view.localScale = Vector3.Lerp(r.view.localScale, Vector3.one * s, 1 - Mathf.Exp(-12f * dt));
             if (r.tag)
             {
@@ -1918,8 +1953,7 @@ public class GameController : MonoBehaviour
             if (!r.view) continue; var sp = cam.WorldToScreenPoint(r.view.position + Vector3.up * 0.35f);
             float dd = Vector2.Distance(sp, screen); if (dd < best) { best = dd; kind = r.kind; }
         }
-        if (kind == null) return false;
-        ChooseKind(kind); return true;
+        return false;   // the line is fixed: rug ducks are not buttons
     }
 
     static string StarLeft(int stars, int left) => left > 0 ? stars + " sao: còn " + left + " vịt" : stars + " sao: phát này!";   // the duck in flight is the last one for these stars
@@ -1944,6 +1978,7 @@ public class GameController : MonoBehaviour
     {
         if (trayRoot == null) return;
         if (trayRoot.gameObject.activeSelf) trayRoot.gameObject.SetActive(false);   // the tray lives on the rug now (3D ducks)
+        if (state == "play") SyncSeq();
         UpdateRug(dt);
         bool show = state == "play";
         if (!show) return;
@@ -2055,9 +2090,9 @@ public class GameController : MonoBehaviour
     void Launch(Duck d, Vector2 v)
     {
         foreach (var g in laneGuides) if (g) g.gameObject.SetActive(false);   // the guides have done their job once the shot is on its way
-        if (level >= 1 && level <= LevelLibrary.Onboarding) v = TutorialAssist(d.p, v);
-        if (d == loaded) { if (d.kind != "normal") traySpecials.Remove(d.kind); loaded = null; d.passive = true; trayDirty = true; }
-        d.v = v; d.hot = true; moves--; moving = true; shotClock = 0; shotsTaken++; if (Lives.Costs(level)) lifeAtStake = true; if (shotsTaken == 1) foreach (var k in keyTags) if (k) { tags.Remove(k); Destroy(k.gameObject); } shotSmash = 0; hint = level > LevelLibrary.Onboarding && !keySolved && keyName != "" ? levelTip : ""; pushes = 0; frenzyShot = false; shotBanks = 0; shotClears = 0; dominoFalls = 0;
+        // 2026-12-08 feedback "onboarding forces the shot": no more snapping the aim onto a lane - the player's own shot flies (the lanes stay as soft suggestions)
+        if (d == loaded) { if (seq.Count > 0) seq.RemoveAt(0); if (d.kind != "normal") traySpecials.Remove(d.kind); loaded = null; d.passive = true; trayDirty = true; }
+        d.v = v; d.hot = true; moves--; SyncSeq(); moving = true; shotClock = 0; shotsTaken++; if (Lives.Costs(level)) lifeAtStake = true; if (shotsTaken == 1) foreach (var k in keyTags) if (k) { tags.Remove(k); Destroy(k.gameObject); } shotSmash = 0; hint = level > LevelLibrary.Onboarding && !keySolved && keyName != "" ? levelTip : ""; pushes = 0; frenzyShot = false; shotBanks = 0; shotClears = 0; dominoFalls = 0;
         foreach (var k in ducks) k.charged = true;
         d.stretch = 0.22f; d.pullVis = 0;
         Sfx.Play("shoot"); Sfx.Play("squeak", 0.5f, 1.3f); Sfx.Buzz(18);
@@ -2134,7 +2169,7 @@ public class GameController : MonoBehaviour
         if (n >= 10 && state == "play") foreach (var dk in ducks) { dk.cheer = 0.9f + UnityEngine.Random.value * 0.2f; }   // the whole gang celebrates
         if (n >= 6) { streak++; Sfx.Play("combo", 0.8f, 1f + streak * 0.06f); if (streak >= 1 && level > LevelLibrary.Onboarding) PopText("Chuỗi " + (streak + 1) + " phát!", new Vector2(270, 620), new Color(1f, 0.7f, 0.28f), 64); }   // no score is shown anywhere: no "x points"
         else if (streak > 0) { if (level > LevelLibrary.Onboarding) PopText("Mất chuỗi…", new Vector2(270, 620), new Color(0.8f, 0.84f, 0.9f), 44); streak = 0; }
-        if (!frenzyShot && !frenzyReady && (level > LevelLibrary.Onboarding || LevelLibrary.IsSandbox(level)))   // no hidden FRENZY in the tutorial
+        if (FRENZY_ON && !frenzyShot && !frenzyReady && (level > LevelLibrary.Onboarding || LevelLibrary.IsSandbox(level)))   // no hidden FRENZY in the tutorial
         {
             float before = fever; fever = Mathf.Min(FEVER_MAX, fever + n);
             int gain = Mathf.RoundToInt(fever - before);
@@ -2249,15 +2284,15 @@ public class GameController : MonoBehaviour
         var nw = LevelLibrary.NewSpecialAt(level);
         if (nw != null)
         {
-            traySpecials.Add(nw.kind); if (moves < traySpecials.Count + 1) moves = startMoves = traySpecials.Count + 1;
-            loadKind = nw.kind; LoadDuck(false); trayDirty = true;
+            if (moves < traySpecials.Count + 2) moves = startMoves = traySpecials.Count + 2;
+            SeqAddSpecial(nw.kind, true); startMoves = moves;
             hint = "Thử " + Cap(nw.name) + "!";
         }
         var gift = nw == null && level > LevelLibrary.Onboarding && level <= LevelLibrary.Count && !LevelLibrary.IsSandbox(level) ? StreakGift(level, WinStreak) : null;
         if (gift != null)
         {   // streak reward: one waiting plain duck becomes a special (no extra shot, so par and stars stay fair)
-            traySpecials.Add(gift); if (moves < traySpecials.Count + 1) moves = startMoves = traySpecials.Count + 1;
-            loadKind = gift; LoadDuck(false); trayDirty = true;
+            if (moves < traySpecials.Count + 2) moves = startMoves = traySpecials.Count + 2;
+            SeqAddSpecial(gift, true); startMoves = moves;
             extra = "<color=#d9480f>Thưởng chuỗi thắng: " + (gift == "rocket" ? "Vịt Tên lửa" : "Vịt Bom") + "!</color>";
         }
         introBody.text = "<b>" + main + "</b>" + (sub != "" ? "\n<size=34>" + sub + "</size>" : "") + (extra != "" ? "\n<size=30><b>" + extra + "</b></size>" : "");
@@ -2411,7 +2446,7 @@ public class GameController : MonoBehaviour
         Vector2? tapAt = null;
         if (state == "play" && !moving && drag == null && introTimer <= 0)
         {
-            if (level == 4 && !tutKind) { foreach (var r in rugDucks) if (r.kind == "heavy" && r.view) tapAt = WorldToHud(r.view.position + Vector3.up * 0.3f); if (tapAt.HasValue) hint = "Chạm VỊT SẮT trên thảm: phá đĩa 1 phát!"; }
+            if (false && level == 4 && !tutKind) { foreach (var r in rugDucks) if (r.kind == "heavy" && r.view) tapAt = WorldToHud(r.view.position + Vector3.up * 0.3f); if (tapAt.HasValue) hint = "Chạm VỊT SẮT trên thảm: phá đĩa 1 phát!"; }
             else if (level == 5 && !tutDock && docks.Count > 1) { tapAt = WorldToHud(W(docks[(dock + 1) % docks.Count], 0.2f)); hint = "Chạm vòng lá khác để đổi chỗ bắn!"; }
         }
         if (tapAt.HasValue) { showHand = false; if (hintShown) HideHint(); }
@@ -3235,7 +3270,7 @@ public class GameController : MonoBehaviour
         aimPath.Clear(); aimPath.Add(drag.p);
         float aimSpeed = MAX_SPEED;
         Vector2 gp = drag.p, gv = dir; float len = (260 + MAX_PULL * 4.5f) * (level <= 5 ? 1.45f : 1f), stepL = 5; int ghostIdx = -1; Vector2? stopPt = null; Duck hitDuck = null; Vector2? firstContact = null; Block hitRing = null;
-        if (level >= 1 && level <= LevelLibrary.Onboarding && drag.kind != "rocket") gv = TutorialAssist(drag.p, dir * 100f).normalized;   // tutorial: show the bent shot (straight down the lane), not the raw pull
+        // (2026-12-08: the tutorial no longer bends the aim preview onto a lane)   // tutorial: show the bent shot (straight down the lane), not the raw pull
         aimHits.Clear(); int dmg = drag.kind == "rocket" ? 3 : drag.Dmg; bool pierce = frenzyReady; int jumpIdx = -1;
         bool rocketAim = drag.kind == "rocket" && !drag.spent;
         if (rocketAim) { len = ROCKET_SPEED * ROCKET_TIME * 0.85f; pc = new Color(1f, 0.55f, 0.2f); }   // rocket flies full thrust whatever the pull
@@ -3909,7 +3944,7 @@ public class GameController : MonoBehaviour
         cam.fieldOfView = 34;
         // tall phones are width-limited: tip the camera more top-down so the tub stands taller and fills the screen
         float tallT = Mathf.Clamp01((1080f * Screen.height / Mathf.Max(1, Screen.width) - 1920f) / 420f);
-        var rot = Quaternion.Euler(Mathf.Lerp(55f, 66f, tallT), 0, 0); cam.transform.rotation = rot;   // 9:16 keeps the 3/4 toy view
+        var rot = Quaternion.Euler(Mathf.Lerp(74f, 80f, tallT), 0, 0); cam.transform.rotation = rot;   // 2026-12-08 feedback "tilt too skewed": near top-down like the reference (was 55-66)
         var focus = new Vector3(0, 0, -0.25f);
         float refH = 1080f * Screen.height / Mathf.Max(1, Screen.width);   // canvas height in reference units (fit-width scaler)
         float botFrac = 224f / refH, topFrac = 1f - 256f / refH;          // fallback before the HUD exists
@@ -3918,7 +3953,7 @@ public class GameController : MonoBehaviour
             Canvas.ForceUpdateCanvases();
             var cr = new Vector3[4]; float bot = 0, topY = Screen.height;
             foreach (var r in new[] { boosterBarRt, hintPanel }) if (r) { r.GetWorldCorners(cr); bot = Mathf.Max(bot, cr[1].y); }
-            foreach (var r in new[] { topBarRt, feverBar }) if (r) { r.GetWorldCorners(cr); topY = Mathf.Min(topY, cr[0].y); }
+            foreach (var r in new[] { topBarRt, feverBar }) if (r && r.gameObject.activeSelf) { r.GetWorldCorners(cr); topY = Mathf.Min(topY, cr[0].y); }
             float pad = Screen.height * 0.008f;
             if (topY - bot > Screen.height * 0.3f) { botFrac = (bot + pad) / Screen.height; topFrac = (topY - pad) / Screen.height; }
         }
@@ -3964,6 +3999,8 @@ public class GameController : MonoBehaviour
         var o2 = g.gameObject.AddComponent<Outline>(); o2.effectColor = new Color(0.62f, 0.8f, 1f, 0.95f); o2.effectDistance = new Vector2(-4, 4);
     }
 
+    // 2026-12-08 feedback "too much UI/UX - keep the core": FRENZY meter off, progress is just a % pill
+    static readonly bool FRENZY_ON = false;
     void BuildHud(Transform canvas)
     {
         hud = UIKit.Stretch(UIKit.Rect("GameHUD", canvas));
@@ -3987,17 +4024,17 @@ public class GameController : MonoBehaviour
         levelTxt = UIKit.Outlined(UIKit.Label(levelPlate.transform, "", 30, Color.white), new Color(0.08f, 0.1f, 0.3f, 0.85f), 3); levelTxt.rectTransform.offsetMin = new Vector2(0, 4);
         CheatMenu.HookTaps(levelPlate);   // 5 taps: demo menu
         // goal bar: kit track + green fill, the count sits on the bar
-        var ob = UIKit.SkinPanel(topIn, "bar_track", "ObjBar", 0.9f).rectTransform; UIKit.Place(ob, 0, 0.5f, 557, -46, 676, 62); RimLight(ob.GetComponent<Image>());   // long progress bar: how much of the tub is cleared
+        var ob = UIKit.SkinPanel(topIn, "bar_track", "ObjBar", 0.9f).rectTransform; UIKit.Place(ob, 0, 0.5f, 283, -42, 216, 62); RimLight(ob.GetComponent<Image>());   // long progress bar: how much of the tub is cleared
         var obIn = UIKit.TrackInner(ob, 0.9f);
         var ofi = UIKit.Panel(obIn, Color.white, "Fill"); UIKit.SetCapsule(ofi, "green", 62f - 26f / 0.9f, 0.9f); objFill = ofi.rectTransform;
         objFill.anchorMin = Vector2.zero; objFill.anchorMax = new Vector2(0, 1); objFill.offsetMin = objFill.offsetMax = Vector2.zero; objFill.pivot = new Vector2(0, 0.5f);
         goalsTxt = UIKit.Outlined(UIKit.Label(ob, "", 36, Color.white), new Color(0.1f, 0.12f, 0.3f, 0.9f), 2);
         goalsTxt.horizontalOverflow = HorizontalWrapMode.Overflow; goalsTxt.verticalOverflow = VerticalWrapMode.Overflow; goalsTxt.rectTransform.offsetMin = new Vector2(0, 5); goalsTxt.rectTransform.offsetMax = new Vector2(0, 5);   // glyphs sat low on the bar
         // stars matter: big, with a caption saying how many shots are left for them
-        var sp = UIKit.Rect("StarPreview", topIn); UIKit.Place(sp, 0, 0.5f, 530, 36, 290, 90); starPreviewRoot = sp;   // stars front and centre
+        var sp = UIKit.Rect("StarPreview", topIn); UIKit.Place(sp, 0, 0.5f, 560, 34, 290, 90); starPreviewRoot = sp;   // stars front and centre
         starPreview = UIKit.StarRow(sp, 3, 86, 6);
-        starCapBg = UIKit.SkinPanel(topIn, "pill_cream", "StarCapBg", 1.6f); starCapBg.raycastTarget = false; UIKit.Place(starCapBg.rectTransform, 0, 0.5f, 792, 38, 236, 50);   // same cream pill as the hint
-        starCap = UIKit.Label(topIn, "", 28, Ink); starCap.fontStyle = FontStyle.Bold; starCap.horizontalOverflow = HorizontalWrapMode.Overflow; UIKit.Place(starCap.rectTransform, 0, 0.5f, 792, 39, 236, 44);
+        starCapBg = UIKit.SkinPanel(topIn, "pill_cream", "StarCapBg", 1.6f); starCapBg.raycastTarget = false; UIKit.Place(starCapBg.rectTransform, 0, 0.5f, 828, 38, 236, 50);   // same cream pill as the hint
+        starCap = UIKit.Label(topIn, "", 28, Ink); starCap.fontStyle = FontStyle.Bold; starCap.horizontalOverflow = HorizontalWrapMode.Overflow; UIKit.Place(starCap.rectTransform, 0, 0.5f, 828, 39, 236, 44);
         aimCount = UIKit.Outlined(UIKit.Label(hud, "", 64, Color.white), Ink, 4); aimCount.verticalOverflow = VerticalWrapMode.Overflow; aimCount.horizontalOverflow = HorizontalWrapMode.Overflow; aimCount.lineSpacing = 0.85f;
         aimCount.rectTransform.anchorMin = aimCount.rectTransform.anchorMax = new Vector2(0.5f, 0.5f); aimCount.rectTransform.sizeDelta = new Vector2(300, 100);
         aimCount.gameObject.SetActive(false);
@@ -4039,7 +4076,7 @@ public class GameController : MonoBehaviour
         bigTxt = UIKit.Outlined(UIKit.Label(hud, "", 84, Color.white), Ink, 5); UIKit.Place(bigTxt.rectTransform, 0.5f, 0.5f, 0, 120, 1000, 200);
         bigTxt.color = new Color(1, 1, 1, 0);
         // hint
-        hintPanel = UIKit.SkinPanel(hud, "pill_cream", "Hint", 1.6f).rectTransform; UIKit.Place(hintPanel, 0.5f, 0, 0, 184, 940, 62);
+        hintPanel = UIKit.SkinPanel(hud, "pill_cream", "Hint", 1.6f).rectTransform; UIKit.Place(hintPanel, 0.5f, 0, 0, 212, 940, 62);
         { var hi = hintPanel.GetComponent<Image>(); hi.color = new Color(0.2f, 0.27f, 0.5f); RimLight(hi); }   // navy pill on the night floor (the cream one glared)
         hintTxt = UIKit.Label(hintPanel, "", 32, new Color(1f, 0.93f, 0.62f)); hintTxt.fontStyle = FontStyle.Bold; hintTxt.horizontalOverflow = HorizontalWrapMode.Wrap;
         BuildTray();
@@ -4263,7 +4300,7 @@ public class GameController : MonoBehaviour
         // first lessons: no combo help, no FRENZY bar (one idea at a time)
         bool help = false;   // calm HUD: the combo guide lives in the level intro, not a floating button
         if (comboHelp != null && comboHelp.activeSelf != help) comboHelp.SetActive(help);
-        bool fev = level > LevelLibrary.Onboarding || LevelLibrary.IsSandbox(level);   // tutorial levels: one idea at a time, no FRENZY yet
+        bool fev = FRENZY_ON && (level > LevelLibrary.Onboarding || LevelLibrary.IsSandbox(level));   // 2026-12-08 "too much UI": the FRENZY meter is gone
         if (feverBar.gameObject.activeSelf != fev) feverBar.gameObject.SetActive(fev);
         if (!show) return;
         int now = moving ? shotSmash : 0, ghost = !moving && drag != null && aimVisible ? aimHits.Count : 0;
@@ -4399,7 +4436,7 @@ public class GameController : MonoBehaviour
         {   // progress bar glides to its new value (snaps back down on a new level)
             float cur = objFill.anchorMax.x;
             float nx = objTarget < cur - 0.001f ? objTarget : Mathf.Lerp(cur, objTarget, 1f - Mathf.Exp(-9f * Time.unscaledDeltaTime));
-            if (!Mathf.Approximately(nx, cur)) { objFill.anchorMax = new Vector2(nx, 1); objFill.gameObject.SetActive(nx > 0.005f); }   // a sliver thinner than the caps looks broken
+            if (!Mathf.Approximately(nx, cur)) { objFill.anchorMax = new Vector2(nx, 1); objFill.gameObject.SetActive(false); }   // % only: no fill   // a sliver thinner than the caps looks broken
         }
         hudTick -= Time.unscaledDeltaTime;
         bool slow = hudTick <= 0; if (slow) hudTick = 0.12f;
@@ -4418,7 +4455,7 @@ public class GameController : MonoBehaviour
         {
             shownLeft = left;
             int done = goalTotal - left, pctDone = goalTotal > 0 ? Mathf.RoundToInt(100f * done / goalTotal) : 100;
-            goalsTxt.text = left == 0 ? "XONG! 100%" : pctDone + "%  ·  còn " + left + " món";
+            goalsTxt.text = left == 0 ? "100%" : pctDone + "%";
             objTarget = goalTotal > 0 ? 1f - left / (float)goalTotal : 1f;
             goalPulse = 0.25f;
             if (!halfShown && goalTotal >= 10 && left > 0 && left <= goalTotal / 2 && level > LevelLibrary.Onboarding)   // tutorial boards go in one shot: no "50%" on top of "SẠCH BÓNG!"
