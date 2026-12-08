@@ -258,16 +258,17 @@ public static partial class LevelLibrary
         // 2026-12-08 hook pass (7, 8, 12, 13, 21, 23 rebuilt round a chain payoff; 27 lightened; 15/26 kept, budget tightened): bot medians 4, 3, 2, 2, 3, 3, 4 / 5, 4
         // 2026-12-08 full sweep: 18 (d27) lost 2/3 with 3 left at 6 -> 7; 29 (d22, Easy) lost 1/3 with 1 left at 9 -> 10
         // 2026-12-08 pass 2: 30 got a left-pipe bomb fuse into the fort laser (bot 8/8 in 2-7, median 4-5, was 1/3) -> 6 ducks so the finale stays tight; 9 (d24) lost 1/4 at 9 -> 10
+        // 2026-12-08 pass 3: 28's fuse fixed (a bomb sat off-grid); a flat side shot now clears 70-76% (the bot's angled search misses it and still needs 3) -> 6 ducks; 26 (d18) lighter front: 84% first shot, 3-4 -> par (3,4), 7 ducks
         { 6, 5 }, { 7, 10 }, { 8, 6 }, { 9, 5 }, { 10, 10 }, { 11, 8 }, { 12, 6 }, { 13, 6 }, { 14, 6 }, { 15, 6 },
-        { 16, 5 }, { 17, 7 }, { 18, 6 }, { 19, 8 }, { 20, 9 }, { 21, 7 }, { 22, 10 }, { 23, 6 }, { 24, 10 }, { 25, 10 },
-        { 26, 5 }, { 27, 7 }, { 28, 8 }, { 29, 8 }, { 30, 6 },
+        { 16, 5 }, { 17, 7 }, { 18, 7 }, { 19, 8 }, { 20, 9 }, { 21, 7 }, { 22, 10 }, { 23, 6 }, { 24, 10 }, { 25, 10 },
+        { 26, 5 }, { 27, 7 }, { 28, 6 }, { 29, 8 }, { 30, 6 },
     };
     // (3-star par, 2-star par) in shots: ~best bot run / median bot run (clamped to the budget)
     static readonly Dictionary<int, (int, int)> ParTable = new Dictionary<int, (int, int)>
     {
         { 1, (1, 2) }, { 2, (1, 2) }, { 3, (2, 3) }, { 4, (3, 4) }, { 5, (3, 4) },
         { 6, (2, 3) }, { 7, (4, 5) }, { 8, (2, 3) }, { 9, (2, 3) }, { 10, (5, 7) }, { 11, (3, 4) }, { 12, (2, 3) }, { 13, (2, 3) },
-        { 14, (2, 3) }, { 15, (5, 5) }, { 16, (3, 4) }, { 17, (4, 5) }, { 18, (4, 5) }, { 19, (3, 4) }, { 20, (5, 6) }, { 21, (3, 4) },
+        { 14, (2, 3) }, { 15, (5, 5) }, { 16, (3, 4) }, { 17, (4, 5) }, { 18, (3, 4) }, { 19, (3, 4) }, { 20, (5, 6) }, { 21, (3, 4) },
         { 22, (4, 6) }, { 23, (3, 3) }, { 24, (5, 7) }, { 25, (10, 10) }, { 26, (4, 4) }, { 27, (4, 5) }, { 28, (3, 4) }, { 29, (6, 7) }, { 30, (3, 5) },
     };
 

@@ -49,7 +49,11 @@ public static partial class LevelLibrary
         }
     }
     // swap whatever piece sits at (x, y) for another type (e.g. hide a bath bomb inside a pile)
-    static void Swap(LevelDef d, float x, float y, string t) { d.blocks.RemoveAll(b => Mathf.Abs(b.x - x) < 1 && Mathf.Abs(b.y - y) < 1); d.blocks.Add(B(t, x, y)); }
+    static void Swap(LevelDef d, float x, float y, string t)
+    {
+        if (d.blocks.RemoveAll(b => Mathf.Abs(b.x - x) < 1 && Mathf.Abs(b.y - y) < 1) == 0) Debug.LogWarning($"LevelPuzzles.Swap: nothing at ({x}, {y}) - off the grid? the {t} lands on top of whatever is near");
+        d.blocks.Add(B(t, x, y));
+    }
     static void Duck(LevelDef d, float x, float y, string k = "normal") => d.ducks.Add(new DuckDef(x, y, k));
     // rubber pad (bouncy bumper) given by its centre and size
     static void Pad(LevelDef d, float cx, float cy, float w, float h) => d.bumpers.Add(new BumperDef { x = cx - w / 2, y = cy - h / 2, w = w, h = h });
@@ -190,13 +194,14 @@ public static partial class LevelLibrary
                 Fill(d, "soap", 150, 350, 640, 640);
                 return Ducks(d, "normal", "normal", "normal");
             case 18:   // HARD: VỊT CẦU VỒNG unlock - a full bath-bomb fuse: light it right and 25+ go at once
-                d.hint = "Châm cả dây bom";
+                d.hint = "Châm cả dây bom"; d.key = "bathbomb";
                 Pic(d, "apple", 14, 205);
                 for (int i = 0; i < 6; i++) d.blocks.Add(B("bathbomb", 70 + i * 80, 420));
                 Fill(d, "soap", 70, 470, 380, 380); Mix(d, 110, 430, 460, 460, "glass", "soap");
-                for (int i = 0; i < 7; i++) d.blocks.Add(B("plates", 90 + i * 60, 540));
+                // 2026-12-08 pass 3: an Easy unlock took 4-6 shots (3-hit plates + two front rows soaked up the first shots) -> glass row, one front row
+                for (int i = 0; i < 7; i++) d.blocks.Add(B(i % 2 == 0 ? "glass" : "plates", 90 + i * 60, 540));
                 d.blocks.Add(B("stone", 230, 600)); d.blocks.Add(B("stone", 310, 600));
-                Mix(d, 110, 430, 660, 700, "glass", "vase", "soap");
+                Mix(d, 110, 430, 700, 700, "glass", "vase", "soap");
                 Mix(d, 70, 70, 500, 640, "vase", "plates"); Mix(d, 470, 470, 500, 640, "plates", "vase");
                 return Ducks(d, "normal", "heavy", "normal");
             case 19:   // MEDIUM: pipes - the ducks stand behind a wall; the pipe under them comes out above the pile
@@ -254,12 +259,13 @@ public static partial class LevelLibrary
                 return d;
             case 24:   // MEDIUM: three narrow shelves; ducks on both side walls level with the legs
                 // (2026-12-08: shelves 80 apart with bombs on the middle one were tried - the bot lost 3/4 with 6 pieces stuck -> original layout kept)
-                d.hint = "Bắn ngang gãy chân kệ"; d.key = "screw";
+                d.hint = "Bắn chéo gãy 2 chân kệ"; d.key = "screw";   // was "Bắn ngang…": flat shots from these pads miss every shelf
                 Mix(d, 150, 390, 250, 290, "vase", "glass", "soap");
                 d.blocks.AddRange(Shelf(270, 400, 300, "vase", "glass", "vase", "glass", "vase"));
                 d.blocks.AddRange(Shelf(270, 510, 300, "glass", "plates", "glass", "plates", "glass"));
                 d.blocks.AddRange(Shelf(270, 620, 300, "soap", "vase", "soap", "vase", "soap"));
                 Fill(d, "soap", 150, 390, 760, 760);
+                // pads sit between the shelves on purpose: the leg shots are angled (pads level with the screws were tried - a flat shot snaps one leg only, bot 6-10)
                 Duck(d, 62, 455, "heavy"); Duck(d, 478, 455); Duck(d, 62, 570); Duck(d, 478, 570);
                 return d;
             case 25:   // EXTREME milestone: the fort's door faces a whirlpool; ducks come from the side walls and from below
@@ -305,7 +311,7 @@ public static partial class LevelLibrary
                 // 2026-12-08 hook pass 2: first shot 19-55% -> a bomb fuse through the pile's middle that the side bombs feed into
                 foreach (var y in new[] { 460f, 540f, 620f }) Swap(d, 230, y, "bathbomb");
                 Swap(d, 310, 540, "bathbomb");
-                Swap(d, 190, 440, "bathbomb"); Swap(d, 310, 620, "bathbomb"); Swap(d, 350, 660, "bathbomb");   // fuse ends sit on the side ducks' straight lines (y 440 left, 660 right)
+                Swap(d, 190, 420, "bathbomb"); Swap(d, 310, 620, "bathbomb"); Swap(d, 350, 660, "bathbomb");   // fuse ends sit on the side ducks' lines (left pad y 440 -> the 420 cell, right pad y 660); the grid runs 260 + 40k, so 440 was off-grid and only stacked a bomb on top of a piece
                 MovingPad(d, 270, 820, 150, 14, 110, 1.4f);
                 Duck(d, 70, 440); Duck(d, 70, 660, "heavy"); Duck(d, 470, 440, "heavy"); Duck(d, 470, 660);
                 return d;
