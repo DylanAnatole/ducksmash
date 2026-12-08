@@ -165,7 +165,8 @@ public static partial class LevelLibrary
     static IEnumerable<BlockDef> Lane(string t, float deg, float d0, int n, float along = 40, float across = 31)
     {
         float a = deg * Mathf.Deg2Rad; var dir = new Vector2(Mathf.Sin(a), -Mathf.Cos(a)); var side = new Vector2(-dir.y, dir.x);
-        for (int i = 0; i < n; i++) for (int k = -1; k <= 1; k++) { var p = new Vector2(270, 810) + dir * (d0 + i * along) + side * (across * k); yield return B(t, p.x, p.y); }   // 40 x 31: props no longer pile into each other
+        var ts = t.Split('|');   // "soap|glass" = candy stripes, one colour per row (feedback: a one-colour tutorial column looked dull)
+        for (int i = 0; i < n; i++) for (int k = -1; k <= 1; k++) { var p = new Vector2(270, 810) + dir * (d0 + i * along) + side * (across * k); yield return B(ts[(i / 2) % ts.Length], p.x, p.y); }   // 40 x 31: props no longer pile into each other
     }
     static IEnumerable<BlockDef> Pile(int cols, int rows, float y0) { for (int c = 0; c < cols; c++) for (int r = 0; r < rows; r++) yield return B((c + r) % 2 == 0 ? "soap" : "glass", 270 + (c - (cols - 1) / 2f) * 36, y0 + r * 36); }
     static IEnumerable<BlockDef> Cluster(string t, float cx, float cy, int rows, int cols, float s)
@@ -309,27 +310,27 @@ public static partial class LevelLibrary
             // (the assist bends the shot down the lane nearest to the aim). 1 lane -> slanted lane -> 2 -> 3 lanes -> bath-bomb piles.
             case 1:   // 1 shot: straight up
                 d = L(3, "Kéo ra sau, thả để bắn", (270, 810, null));
-                d.blocks.AddRange(Lane("soap", 0, 200, 10));
+                d.blocks.AddRange(Lane("soap|glass", 0, 200, 10));
                 break;
             case 2:   // 1 shot: the lane leans, so the aim has to turn
                 d = L(3, "Ngắm theo dải sáng nghiêng", (270, 810, null));
-                d.blocks.AddRange(Lane("glass", -14, 190, 11));
+                d.blocks.AddRange(Lane("glass|soap", -14, 190, 11));
                 break;
             case 3:   // 2 shots: two lanes, two colours
                 d = L(4, "Hai dải sáng: mỗi phát ăn một dải", (270, 810, null));
-                d.blocks.AddRange(Lane("soap", -22, 200, 8));
-                d.blocks.AddRange(Lane("glass", 22, 200, 8));
+                d.blocks.AddRange(Lane("soap|glass", -22, 200, 8));
+                d.blocks.AddRange(Lane("glass|soap", 22, 200, 8));
                 break;
             case 4:   // 3 shots: a fan of three lanes
                 d = L(5, "Ba dải, ba phát: dọn từng dải", (270, 810, null));
-                d.blocks.AddRange(Lane("glass", -30, 210, 6));
-                d.blocks.AddRange(Lane("soap", 0, 210, 7));
-                d.blocks.AddRange(Lane("glass", 30, 210, 6));
+                d.blocks.AddRange(Lane("glass|soap", -30, 210, 6));
+                d.blocks.AddRange(Lane("soap|glass", 0, 210, 7));
+                d.blocks.AddRange(Lane("glass|soap", 30, 210, 6));
                 break;
             case 5:   // 3 shots: the first special piece - a bath bomb blows up its whole pile
                 d = L(5, "Bom tắm nổ tung cả cụm!", (270, 810, null));
                 d.blocks.AddRange(Pile(105f, 480f)); d.blocks.AddRange(Pile(435f, 480f));
-                d.blocks.AddRange(Lane("soap", 0, 230, 6));
+                d.blocks.AddRange(Lane("soap|glass", 0, 230, 6));
                 break;
             default:
                 if (n > Onboarding && n <= Count) { d = Puzzle(dn); break; }   // hand-designed campaign levels (LevelPuzzles.cs)
