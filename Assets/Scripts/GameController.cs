@@ -399,6 +399,7 @@ public class GameController : MonoBehaviour
         foreach (var b in blocks) MakeView(b);
         foreach (var cb in blocks) if (cb.type == "chest" && cb.view != null) cb.tag = MakeTag("+" + CHEST_DUCKS + " VỊT", new Color(1f, 0.7f, 0.2f), true);
         if (level <= 19) foreach (var cb in blocks) if (cb.type == "ring" && cb.view != null) cb.tag = MakeTag("ĐẨY TRƯỢT", new Color(0.92f, 0.66f, 0.1f), false);
+        foreach (var cb in blocks) if (cb.view != null && cb.tag == null && IsVault(cb)) cb.tag = MakeTag("KÉT ĐÁ", new Color(0.44f, 0.28f, 0.91f), false);   // the "1 left" spot reads as a target from the first frame
         if (level <= 16) foreach (var cb in blocks) if (cb.type == "gold" && cb.mvAmp > 0 && cb.view != null) cb.tag = MakeTag("+XU", new Color(0.95f, 0.65f, 0.1f), false);   // coins only (no more free moves)
         // water colour by chapter, always in the blue family so every block colour stands out on it (no pink / lavender water
         // that swallowed pink soap and purple bath bombs): blue -> teal -> deep blue -> turquoise; hard = deeper
@@ -2525,18 +2526,15 @@ public class GameController : MonoBehaviour
     // Búa for a single piece, Bom nước when every piece left sits inside one blast. Hard levels lead with it.
     string rescueK;
     // a stone vault (LevelPuzzles.Vault): a goal piece with stone left, right and below it
-    bool HasVault()
+    bool IsVault(Block b)
     {
-        foreach (var b in blocks)
-        {
-            if (!b.alive || !b.Goal) continue;
-            int n = 0;
-            foreach (var o in blocks)
-                if (o.alive && o.type == "stone" && ((o.p - (b.p + new Vector2(-40, 0))).sqrMagnitude < 4 || (o.p - (b.p + new Vector2(40, 0))).sqrMagnitude < 4 || (o.p - (b.p + new Vector2(0, 40))).sqrMagnitude < 4)) n++;
-            if (n == 3) return true;
-        }
-        return false;
+        if (!b.alive || !b.Goal) return false;
+        int n = 0;
+        foreach (var o in blocks)
+            if (o.alive && o.type == "stone" && ((o.p - (b.p + new Vector2(-40, 0))).sqrMagnitude < 4 || (o.p - (b.p + new Vector2(40, 0))).sqrMagnitude < 4 || (o.p - (b.p + new Vector2(0, 40))).sqrMagnitude < 4)) n++;
+        return n == 3;
     }
+    bool HasVault() { foreach (var b in blocks) if (IsVault(b)) return true; return false; }
     string RescueBooster()
     {
         if (level <= LevelLibrary.Onboarding || LevelLibrary.IsSandbox(level) || bossBlock != null && bossBlock.alive) return null;
@@ -4381,6 +4379,7 @@ public class GameController : MonoBehaviour
             UIKit.BtnText(popA).text = FreeContinue ? "+3 vịt · Miễn phí!" : "+5 lượt · " + CONTINUE_PRICE + " xu";
             rescueK = RescueBooster();
             if (rescueK != null && FreeContinue && LevelLibrary.Tier(level) < 2) rescueK = null;   // easy/medium keep the free +3; hard levels lead with the booster
+            if (rescueK != null && SaveData.GetBoost(rescueK) <= 0 && SaveData.Coins < PRICE[rescueK]) rescueK = null;   // can't own or buy it: no dead "missing coins" button - the usual continue (free or 60 xu) instead
             if (rescueK != null)
             {
                 int own = SaveData.GetBoost(rescueK);
