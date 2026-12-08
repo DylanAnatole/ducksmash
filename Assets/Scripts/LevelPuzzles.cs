@@ -401,11 +401,12 @@ public static partial class LevelLibrary
                 return Ducks(d, "normal", "normal", "normal");
             case 34:   // HARD: four cups - two open to the top wall, two low ones open to the side walls; plates up the walls for the heavy duck
                 d.hint = "4 cốc: dội tường trên và 2 tường bên";
-                Cup(d, 70, 300, "up"); Cup(d, 430, 300, "up", "glass", "soap");   // flush on the walls: the bank lanes run well inside them
+                Cup(d, 70, 340, "up"); Cup(d, 430, 340, "up", "glass", "soap");   // flush on the walls; at y 300 the top-left cup was a <1.6 deg window (noisy bot lost 14 ducks with it left)
                 Cup(d, 150, 640, "left", "glass", "soap"); Cup(d, 390, 640, "right");
-                Mix(d, 70, 70, 420, 460, "plates", "glass"); Mix(d, 470, 470, 420, 460, "glass", "plates");   // one plate stack per wall: the heavy duck's job
-                Mix(d, 250, 290, 440, 440, "glass", "soap");
-                return Ducks(d, "normal", "normal", "heavy");
+                // plates moved off the walls into the middle pile: with the top cups at y 340 the wall stacks sat behind the low cups' rims (bot lost 14 with them left)
+                Mix(d, 230, 310, 440, 480, "plates", "glass", "soap");
+                Duck(d, 90, 805); Duck(d, 270, 805); Duck(d, 450, 805, "heavy");   // wide docks: cross-court banks into the top cups
+                return d;
             case 35:   // HARD puzzle: KEY LASERS. Two stone vaults on the side walls are sealed on every side - no shot can touch them.
                        // The keys: an upright laser in each top cup, straight above its vault. The cups open to the top wall,
                        // so each key is a top-wall bank shot - easiest from the dock on the far side (cross-court bank).
