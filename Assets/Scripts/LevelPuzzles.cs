@@ -183,6 +183,7 @@ public static partial class LevelLibrary
                 d.blocks.Add(B("bathbomb", 270, 300)); d.blocks.Add(B("soap", 230, 290)); d.blocks.Add(B("glass", 310, 290));   // top: a bath-bomb cluster right over the corridor (a full row up there was out of reach behind the forts)
                 // 2026-12-08 curve pass: an extra top row (any width) pushed the bot to 7-10 shots and lost 2/4 -> layout kept; the budget makes it Khó (MovesTable 15)
                 Mix(d, 110, 430, 680, 680, "soap", "vase", "glass");
+                Swap(d, 270, 680, "bathbomb");   // the front row went last and stalled the bot (lost with 9 left at 7) -> one straight shot clears it
                 // 2026-12-08 variety pass: the corner vault (same on every Khó level) became a hanging shelf over the corridor:
                 // its legs sit at the top corners, reachable only by banking out of the corridor -> snap both and it lands on the bombs
                 d.blocks.AddRange(Shelf(270, 235, 300, "vase", "bathbomb", "glass", "bathbomb", "vase"));   // legs at x 136 / 404: an angled shot out of the corridor (380 wide = legs in the corners, bot 9-25 shots)

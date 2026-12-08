@@ -141,7 +141,7 @@ public class GameController : MonoBehaviour
     bool moving, frenzyShot, bossKilled, rewarded, hardLevel;
     string state = "play", target, hint;
     float freeze, shake, comboPulse, t, lastW, lastH;
-    Duck drag; Vector2 dragPt, dragSm, dragGrab; int powerStep, shotBanks; bool lastWarned;
+    Duck drag; bool dragAny; Vector2 dragPt, dragSm, dragGrab; int powerStep, shotBanks; bool lastWarned;
     Image curtain; float curtainA;
     WinScreen winScr; LoseScreen loseScr;
     Transform popCard; float loseAnim; int leftAtWin; int projShown = -1, starLostIdx = -1, shownMovesMax; float starLossT; RawImage sunburst;
@@ -2871,6 +2871,10 @@ public class GameController : MonoBehaviour
                 for (int i = 0; i < docks.Count; i++) { float dd = Vector2.Distance(docks[i], p); if (dd < dbest) { dbest = dd; di = i; } }
                 if (di >= 0 && di != dock) { MoveToDock(di); if (level == 5 && !tutDock) hint = ""; tutDock = true; return; }
             }
+            // drag anywhere: a press away from the duck (and from the other docks) still grabs the duck on the launcher -
+            // the pull is measured from the press point, so a duck parked at the screen edge is aimed from open water
+            dragAny = best == null && loaded != null && loaded.spawnT <= 0;
+            if (dragAny) best = loaded;
             drag = best; dragPt = dragSm = dragGrab = p;
             if (best != null) { best.squash = 0.12f; Sfx.Play("squeak", 0.35f, 1.5f); }
         }
@@ -2881,8 +2885,8 @@ public class GameController : MonoBehaviour
             if (pv.z >= CANCEL_PULL) Launch(d, AimAssist(d, new Vector2(pv.x, pv.y), MAX_PULL) * MAX_SPEED);   // same full power every shot: only the direction is yours
             else
             {   // released inside the cancel ring: no shot (no accidental fire)
-                d.squash = 0.2f; Sfx.Play("quack", 0.5f, UnityEngine.Random.Range(1.1f, 1.3f));
-                PopText(pv.z > 8 ? "Đã huỷ" : "Quạc!", d.p + new Vector2(0, -46), Color.white, 34);
+                if (pv.z > 8 || !dragAny) { d.squash = 0.2f; Sfx.Play("quack", 0.5f, UnityEngine.Random.Range(1.1f, 1.3f)); }
+                if (pv.z > 8 || !dragAny) PopText(pv.z > 8 ? "Đã huỷ" : "Quạc!", d.p + new Vector2(0, -46), Color.white, 34);   // a stray tap on open water stays quiet
             }
         }
     }
