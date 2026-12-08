@@ -55,7 +55,7 @@ public static class SaveData
     public static int StarChests { get => PlayerPrefs.GetInt(P + "starchest", 0); set { PlayerPrefs.SetInt(P + "starchest", value); PlayerPrefs.Save(); } }
 
     // "new thing!" spotlights already shown (one key per duck / obstacle)
-    public static readonly string[] TutKeys = { "plank", "domino", "laser", "ring", "pad", "slide", "flow", "pipe", "whirl", "ice", "chest", "tnt", "boss", "duck_bomb", "duck_zap", "duck_rocket", "duck_rainbow" };
+    public static readonly string[] TutKeys = { "plank", "domino", "laser", "ring", "pad", "slide", "flow", "pipe", "whirl", "ice", "chest", "tnt", "boss", "duck_bomb", "duck_zap", "duck_rocket", "duck_rainbow", "boost_intro" };
     public static bool TutSeen(string k) => PlayerPrefs.GetInt(P + "tut_" + k, 0) == 1;
     public static void MarkTut(string k) { PlayerPrefs.SetInt(P + "tut_" + k, 1); PlayerPrefs.Save(); }
 

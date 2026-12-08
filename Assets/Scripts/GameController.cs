@@ -2583,6 +2583,7 @@ public class GameController : MonoBehaviour
     {
         if (moving || state != "play") return;
         if (target == k) { target = null; Sfx.Play("squeak", 0.4f, 0.8f); return; }
+        if (!SaveData.TutSeen("boost_intro") && level > LevelLibrary.Onboarding) SaveData.MarkTut("boost_intro");   // tried a booster: the intro bubble is done
         if (SaveData.GetBoost(k) <= 0)
         {   // out of stock: the shop card explains it and sells a single or a cheaper 3-pack (no silent coin spend)
             if (shopRoot != null) { OpenShop(k); return; }
@@ -2591,6 +2592,10 @@ public class GameController : MonoBehaviour
         }
         ArmBooster(k);
     }
+
+    // the hammer intro shows on the first campaign level, from the first shot until any booster is tried
+    bool BoostIntro => state == "play" && !moving && target == null && level == LevelLibrary.Onboarding + 1 && shotsTaken >= 1
+        && SaveData.GetBoost("hammer") > 0 && !SaveData.TutSeen("boost_intro");
 
     void ArmBooster(string k)
     {
@@ -4401,8 +4406,15 @@ public class GameController : MonoBehaviour
         if (state != "play" && ShopOpen) shopRoot.gameObject.SetActive(false);   // a result popup wins over the shop
         if (boostTip != null)
         {
-            boostTip.gameObject.SetActive(target != null && state == "play");
-            if (target != null)
+            // first campaign level: after the first shot the bubble introduces the hammer (once, until it is tried)
+            bool intro = BoostIntro;
+            boostTip.gameObject.SetActive((target != null || intro) && state == "play");
+            if (intro && target == null)
+            {
+                boostTipTxt.text = "MỚI! Búa đập tan 1 món bất kỳ · thử ngay!";
+                boostTipArrow.anchoredPosition = new Vector2(boostImg["hammer"].rectTransform.anchoredPosition.x - boostTip.anchoredPosition.x, -12);
+            }
+            else if (target != null)
             {
                 boostTipTxt.text = target == "hammer" ? "Chạm 1 món để đập tan!  ·  chạm Búa để huỷ" : "Chạm vào cụm món để nổ!  ·  chạm Bom để huỷ";
                 boostTipArrow.anchoredPosition = new Vector2(boostImg[target].rectTransform.anchoredPosition.x - boostTip.anchoredPosition.x, -12);
@@ -4411,7 +4423,7 @@ public class GameController : MonoBehaviour
         }
         Sfx.MusicMood(state != "play" ? 1f : frenzyReady || frenzyShot ? 1.07f : moves <= 1 && shownLeft > 0 ? 1.05f : 1f);
         // last move and still a lot left: the useful booster nods at the player (they often forget they own some)
-        string nudge = state == "play" && !moving && target == null && moves <= 1 && shownLeft > 3 && level > LevelLibrary.Onboarding
+        string nudge = BoostIntro ? "hammer" : state == "play" && !moving && target == null && moves <= 1 && shownLeft > 3 && level > LevelLibrary.Onboarding
             ? (SaveData.GetBoost("moves") > 0 || shownLeft > 12 ? "moves" : "bomb")
             : state == "play" && !moving && target == null && moves <= 1 && shownLeft > 0 && shownLeft <= 3 && level > LevelLibrary.Onboarding ? (shownLeft == 1 ? "hammer" : "bomb") : null;   // nearly there: the finisher nods
         foreach (var kv in boostImg)
@@ -4481,7 +4493,7 @@ public class GameController : MonoBehaviour
             bossBar.anchoredPosition = WorldToHud(W(boss.p, 0.2f)) + new Vector2(0, -95);   // just under the boss
         }
         if (boss != null) { bossFill.anchorMax = new Vector2(Mathf.Clamp01((float)boss.hp / boss.max), 1); bossTxt.text = boss.alive ? "VUA BÁNH QUY " + Mathf.Max(0, boss.hp) + "/" + boss.max : "HẠ GỤC!"; if (!boss.alive && bossBar.gameObject.activeSelf) bossBar.gameObject.SetActive(false); }
-        string ht = target != null && boostTip != null ? "" : target == "hammer" ? "Chạm vào một khối để đập vỡ (chạm Búa để huỷ)" : target == "bomb" ? "Chạm chỗ muốn thả bom nước" : moving ? "" : hint;   // armed: the booster bubble takes the hint's place
+        string ht = (target != null || BoostIntro) && boostTip != null ? "" : target == "hammer" ? "Chạm vào một khối để đập vỡ (chạm Búa để huỷ)" : target == "bomb" ? "Chạm chỗ muốn thả bom nước" : moving ? "" : hint;   // armed: the booster bubble takes the hint's place
         hintPanel.gameObject.SetActive(!string.IsNullOrEmpty(ht) && state == "play" && !introRoot.gameObject.activeSelf); hintTxt.text = ht;   // the intro card already says it
         bool showCombo = moving && shotSmash >= 4;
         comboTxt.gameObject.SetActive(showCombo);
