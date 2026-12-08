@@ -256,9 +256,10 @@ public static partial class LevelLibrary
         // 2026-12-04 re-run: 12, 23, 28 (Medium) were as tight as Hard levels -> median bot run + 2;
         // 22, 29 (Hard) left no spare shot at all -> +1; 20, 25 (Extreme) the bot lost 3/3 -> +1, and on 2026-12-06 still 0/3 with 6-12 items left -> +2 more (a wall here loses players); 24 (Hard) 1/3 with 6 left -> +1; 15 redesigned (doors face the launcher, bot 4/4 in 8-9 shots) -> 10; unlimited-duck runs: 20 needs 13-16, 30 needs 9-14 -> 12 / 11; same runs: 22 needs 11-13 -> 12, 25 needs 11 -> 11, and the 3-star pars of 22/24/25/29 sat below the best bot run (3 stars impossible) -> best run / median; full sweep later lost 24 with 6 left at 8 shots, unlimited runs 4-15 -> 9; 8 cleared in 4 shots 5/5 -> 7 ducks, pars (4,5); 13 always 3 shots, 19 2-3, 21 always 2 -> 3-star pars were free: 13 (3,4) 7 ducks, 19 (3,4), 21 (2,3) 5 ducks; second pass: 16 always 3 and 18 always 4-5 (3-star par below best run) -> (3,4) / (4,5) + 6 ducks for 18; 11 mostly 2 -> (3,4)
         // 2026-12-08 hook pass (7, 8, 12, 13, 21, 23 rebuilt round a chain payoff; 27 lightened; 15/26 kept, budget tightened): bot medians 4, 3, 2, 2, 3, 3, 4 / 5, 4
+        // 2026-12-08 full sweep: 18 (d27) lost 2/3 with 3 left at 6 -> 7; 29 (d22, Easy) lost 1/3 with 1 left at 9 -> 10
         { 6, 5 }, { 7, 10 }, { 8, 6 }, { 9, 5 }, { 10, 10 }, { 11, 8 }, { 12, 6 }, { 13, 6 }, { 14, 6 }, { 15, 6 },
-        { 16, 5 }, { 17, 7 }, { 18, 6 }, { 19, 8 }, { 20, 9 }, { 21, 7 }, { 22, 8 }, { 23, 6 }, { 24, 9 }, { 25, 10 },
-        { 26, 5 }, { 27, 6 }, { 28, 8 }, { 29, 8 }, { 30, 10 },
+        { 16, 5 }, { 17, 7 }, { 18, 6 }, { 19, 8 }, { 20, 9 }, { 21, 7 }, { 22, 10 }, { 23, 6 }, { 24, 9 }, { 25, 10 },
+        { 26, 5 }, { 27, 7 }, { 28, 8 }, { 29, 8 }, { 30, 10 },
     };
     // (3-star par, 2-star par) in shots: ~best bot run / median bot run (clamped to the budget)
     static readonly Dictionary<int, (int, int)> ParTable = new Dictionary<int, (int, int)>
@@ -266,7 +267,7 @@ public static partial class LevelLibrary
         { 1, (1, 2) }, { 2, (1, 2) }, { 3, (2, 3) }, { 4, (3, 4) }, { 5, (3, 4) },
         { 6, (2, 3) }, { 7, (4, 5) }, { 8, (2, 3) }, { 9, (2, 3) }, { 10, (5, 7) }, { 11, (3, 4) }, { 12, (2, 3) }, { 13, (2, 3) },
         { 14, (2, 3) }, { 15, (5, 5) }, { 16, (3, 4) }, { 17, (4, 5) }, { 18, (4, 5) }, { 19, (3, 4) }, { 20, (5, 6) }, { 21, (3, 4) },
-        { 22, (4, 6) }, { 23, (3, 3) }, { 24, (5, 7) }, { 25, (10, 10) }, { 26, (4, 4) }, { 27, (3, 4) }, { 28, (3, 4) }, { 29, (6, 7) }, { 30, (6, 9) },
+        { 22, (4, 6) }, { 23, (3, 3) }, { 24, (5, 7) }, { 25, (10, 10) }, { 26, (4, 4) }, { 27, (4, 5) }, { 28, (3, 4) }, { 29, (6, 7) }, { 30, (6, 9) },
     };
 
     static LevelDef L(int moves, string hint, params (float x, float y, string k)[] ducks)

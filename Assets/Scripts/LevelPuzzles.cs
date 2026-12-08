@@ -252,12 +252,13 @@ public static partial class LevelLibrary
                 Fill(d, "soap", 190, 350, 790, 790);
                 Duck(d, 150, 260); Duck(d, 270, 240, "heavy"); Duck(d, 390, 260);
                 return d;
-            case 24:   // HARD: three narrow shelves; ducks on both side walls level with the legs
+            case 24:   // MEDIUM: three stacked shelves; the middle one carries bath bombs, so dropping it shakes the shelves above and below
+                // 2026-12-08 hook pass 2: the first shot cleared 26% (each shelf fell alone, 110 apart) -> shelves 80 apart, bombs in the middle one
                 d.hint = "Bắn ngang gãy chân kệ"; d.key = "screw";
                 Mix(d, 150, 390, 250, 290, "vase", "glass", "soap");
-                d.blocks.AddRange(Shelf(270, 400, 300, "vase", "glass", "vase", "glass", "vase"));
-                d.blocks.AddRange(Shelf(270, 510, 300, "glass", "plates", "glass", "plates", "glass"));
-                d.blocks.AddRange(Shelf(270, 620, 300, "soap", "vase", "soap", "vase", "soap"));
+                d.blocks.AddRange(Shelf(270, 430, 300, "vase", "glass", "vase", "glass", "vase"));
+                d.blocks.AddRange(Shelf(270, 510, 300, "glass", "bathbomb", "plates", "bathbomb", "glass"));
+                d.blocks.AddRange(Shelf(270, 590, 300, "soap", "vase", "soap", "vase", "soap"));
                 Fill(d, "soap", 150, 390, 760, 760);
                 Duck(d, 62, 455, "heavy"); Duck(d, 478, 455); Duck(d, 62, 570); Duck(d, 478, 570);
                 return d;
@@ -297,10 +298,13 @@ public static partial class LevelLibrary
                 Duck(d, 270, 500, "heavy"); Duck(d, 60, 500); Duck(d, 480, 500);
                 return d;
             case 28:   // MEDIUM breather: ducks on both side walls, a tall pile in the middle, a sliding pad for bank shots
-                d.hint = "Nảy đệm trượt";
+                d.hint = "Nảy đệm trượt"; d.key = "bumper";
                 Mix(d, 190, 350, 260, 740, "vase", "glass", "soap", "glass", "plates");
                 d.blocks.Add(B("stone", 270, 420)); d.blocks.Add(B("stone", 270, 620));
                 d.blocks.Add(B("bathbomb", 190, 520)); d.blocks.Add(B("bathbomb", 350, 520));
+                // 2026-12-08 hook pass 2: first shot 19-55% -> a bomb fuse through the pile's middle that the side bombs feed into
+                foreach (var y in new[] { 460f, 540f, 620f }) Swap(d, 230, y, "bathbomb");
+                Swap(d, 310, 540, "bathbomb");
                 MovingPad(d, 270, 820, 150, 14, 110, 1.4f);
                 Duck(d, 70, 440); Duck(d, 70, 660, "heavy"); Duck(d, 470, 440, "heavy"); Duck(d, 470, 660);
                 return d;
