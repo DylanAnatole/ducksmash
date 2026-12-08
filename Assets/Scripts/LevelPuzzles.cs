@@ -389,11 +389,12 @@ public static partial class LevelLibrary
             case 32:   // HARD: two cups open to the top wall behind a field of stone pegs - find the lane between the pegs,
                        // bank off the top wall, drop in; plates in the middle wait for the heavy duck (2nd in line)
                 d.hint = "Dội tường trên vào 2 cốc · vịt sắt phá đĩa";
-                Cup(d, 110, 300, "up", "soap", "glass"); Cup(d, 390, 300, "up", "glass", "soap");
-                Mix(d, 250, 290, 300, 300, "plates", "glass");   // between the cups (two plate stacks + noisy aim: lost at 13 with 2 left): 3 hits each, or one from the heavy duck
+                Cup(d, 110, 340, "up", "soap", "glass"); Cup(d, 390, 340, "up", "glass", "soap");   // y 340 + wide docks: the lanes the lesson (9) teaches
+                Mix(d, 250, 290, 560, 560, "plates", "glass");   // low middle, between the two cross-court lanes (was between the cups (two plate stacks + noisy aim: lost at 13 with 2 left): 3 hits each, or one from the heavy duck
                 Mix(d, 70, 70, 520, 600, "glass", "soap"); Mix(d, 470, 470, 520, 600, "soap", "glass");   // wall columns: off the bank lanes (2 columns of vases ate the budget: bot lost at 13 with 4 left)
                 // (stone pegs in the middle were tried: they sat on every bank lane - no cup could be reached)
-                return Ducks(d, "normal", "heavy", "normal");
+                Duck(d, 90, 805); Duck(d, 270, 805, "heavy"); Duck(d, 450, 805);
+                return d;
             case 33:   // MEDIUM lesson: SIDE-WALL BANK. Two standing cups low on the board, open towards the side walls:
                        // bounce off the wall into the mouth (a cup high up is out of reach - the bounce is too steep)
                 d.hint = "Cốc mở bên hông: dội tường bên cho lọt vào";
