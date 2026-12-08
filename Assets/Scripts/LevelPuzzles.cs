@@ -93,7 +93,7 @@ public static partial class LevelLibrary
     // so the way in is a bank shot - one precise shot per cup.
     static void Cup(LevelDef d, float x, float y, string open, string a = "soap", string b = "glass", int n = 2)   // 1-hit pieces only: a vase (2 hits) at the back of a cup can never be reached twice
     {
-        bool flat = open == "up" || open == "down";
+        bool flat = open == "up" || open == "down" || open == "none";   // "none" / "vnone" = sealed vault, flat / standing
         var ins = new List<Vector2>(); for (int k = 0; k < n; k++) ins.Add(flat ? new Vector2(x + 40 * k, y) : new Vector2(x, y + 40 * k));
         float x0 = x - 40, x1 = flat ? x + 40 * n : x + 40, y0 = y - 40, y1 = flat ? y + 40 : y + 40 * n;
         for (float yy = y0; yy <= y1 + 1; yy += 40)
@@ -406,6 +406,19 @@ public static partial class LevelLibrary
                 Mix(d, 70, 70, 420, 460, "plates", "glass"); Mix(d, 470, 470, 420, 460, "glass", "plates");   // one plate stack per wall: the heavy duck's job
                 Mix(d, 250, 290, 440, 440, "glass", "soap");
                 return Ducks(d, "normal", "normal", "heavy");
+            case 35:   // HARD puzzle: KEY LASERS. Two stone vaults on the side walls are sealed on every side - no shot can touch them.
+                       // The keys: an upright laser in each top cup, straight above its vault. The cups open to the top wall,
+                       // so each key is a top-wall bank shot - easiest from the dock on the far side (cross-court bank).
+                       // (tries: a flat laser on the vault's row put the vault on both bank lanes; cups at y 300 with docks
+                       // at 150-390 left a <1.6 deg window; 3-wide cups pushed the stone rim into the lane)
+                d.hint = "Hầm đá kín: dội tường bắn laser chìa khoá";
+                Cup(d, 70, 340, "up", "soap", "glass"); d.blocks.RemoveAll(b => b.x == 70 && b.y == 340); d.blocks.Add(LZ(70, 340, "v"));
+                Cup(d, 430, 340, "up", "glass", "soap"); d.blocks.RemoveAll(b => b.x == 470 && b.y == 340); d.blocks.Add(LZ(470, 340, "v"));
+                Cup(d, 70, 480, "vnone", "vase", "glass"); Cup(d, 470, 480, "vnone", "glass", "vase");   // sealed vaults under the keys
+                Cup(d, 150, 660, "left", "glass", "soap"); Cup(d, 390, 660, "right", "soap", "glass");
+                Mix(d, 230, 310, 480, 480, "glass", "soap", "vase");
+                Duck(d, 90, 805); Duck(d, 270, 805); Duck(d, 450, 805);
+                return d;
             default:   // 30 - EXTREME finale: the ducks are locked in a stone cage; the only ways out are the two pipes
                 d.hint = "Chui cống để thoát";
                 StoneRow(d, 150, 390, 690); StoneCol(d, 150, 730, 850); StoneCol(d, 390, 730, 850);
