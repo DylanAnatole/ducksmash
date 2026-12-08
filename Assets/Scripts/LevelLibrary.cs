@@ -41,13 +41,24 @@ public static partial class LevelLibrary
     // Difficulty tiers: 0 = Dễ, 1 = Vừa (trung bình), 2 = Khó, 3 = Cực khó.
     // A saw-tooth that climbs: each block of five ends on a spike, with an easy breather right after it.
     // The tier is enforced by the move budget (see MovesTable): easy = generous, extreme = almost no spare shot.
+    // 2026-12-08: a level that brings a new mechanic is always Dễ, so the hand-built designs were re-ordered
+    // (Order below) to put a non-intro Vừa/Khó level after every one to three intro levels - never a long flat run.
     static readonly int[] TierOf = { 0,
         0, 0, 0, 0, 0,      //  1- 5 onboarding
-        0, 0, 1, 0, 2,      //  6-10  new pieces alone, milestone at 10
-        0, 1, 1, 0, 2,      // 11-15
-        1, 0, 2, 1, 3,      // 16-20  first EXTREME at 20
-        1, 2, 1, 2, 3,      // 21-25
-        1, 2, 1, 2, 3 };    // 26-30
+        0, 0, 0, 1, 2,      //  6-10  frenzy · KỆ · domino · Vừa · Khó
+        0, 0, 1, 0, 2,      // 11-15  laser · Vịt Bom · Vừa · phao · Khó
+        0, 0, 1, 0, 0,      // 16-20  đệm · cống · Vừa · Vịt Sét · xoáy
+        2, 0, 0, 0, 3,      // 21-25  Khó · Vịt Tên lửa · dòng nước · rương · CỰC KHÓ
+        0, 0, 1, 0, 3 };    // 26-30  Vịt Cầu vồng · đệm trượt · Vừa · băng · CỰC KHÓ
+    // map slot -> hand-built design id (the case number in LevelPuzzles.Puzzle; also keys MovesTable / ParTable,
+    // which were measured per design). Dependencies kept: every design only uses pieces/ducks introduced earlier.
+    static readonly int[] Order = { 0, 1, 2, 3, 4, 5,
+        6, 7, 8, 24, 15,
+        9, 12, 10, 11, 26,
+        13, 19, 27, 14, 21,
+        29, 16, 17, 20, 25,
+        18, 23, 28, 22, 30 };
+    public static int Design(int n) => n >= 1 && n <= Count ? Order[n] : n;
     // Rule: a level that brings in a new mechanic (first block/obstacle of a kind, or a new special duck) is
     // always Dễ, so the player learns the new thing without also fighting a tight move budget.
     public static int Tier(int n) => n >= 1 && n < TierOf.Length ? (IntroducesMechanic(n) ? 0 : TierOf[n]) : 1;
@@ -116,9 +127,9 @@ public static partial class LevelLibrary
     public static readonly SpecialInfo[] Specials =
     {
         new SpecialInfo { kind = "bomb",    level = 12, name = "VỊT BOM",      how = "Phá 10 món / 1 phát", use = "Nổ khi chạm" },
-        new SpecialInfo { kind = "zap",     level = 14, name = "VỊT SÉT",      how = "Húc 3 vịt / 1 phát", use = "Chạm là phóng sét" },
-        new SpecialInfo { kind = "rocket",  level = 16, name = "VỊT TÊN LỬA",  how = "Phá 16 món / 1 phát", use = "Bay thẳng, xuyên khối" },
-        new SpecialInfo { kind = "rainbow", level = 18, name = "VỊT CẦU VỒNG", how = "Phá 25 món / 1 phát", use = "Sét đánh 16 món" },
+        new SpecialInfo { kind = "zap",     level = 19, name = "VỊT SÉT",      how = "Húc 3 vịt / 1 phát", use = "Chạm là phóng sét" },
+        new SpecialInfo { kind = "rocket",  level = 22, name = "VỊT TÊN LỬA",  how = "Phá 16 món / 1 phát", use = "Bay thẳng, xuyên khối" },
+        new SpecialInfo { kind = "rainbow", level = 26, name = "VỊT CẦU VỒNG", how = "Phá 25 món / 1 phát", use = "Sét đánh 16 món" },
     };
     public static bool Unlocked(string kind, int n)
     {
@@ -129,7 +140,7 @@ public static partial class LevelLibrary
     public static SpecialInfo NewSpecialAt(int n) { foreach (var s in Specials) if (s.level == n) return s; return null; }
     // no bosses: milestones 10/15/20/25 are "hard levels" (denser layout, tight moves, bigger reward)
     public const int MaxMovesHard = 10, MaxMoves = 12;
-    public static bool IsHard(int n) => n == 10 || n == 15 || n == 20 || n == 25 || n == 30;
+    public static bool IsHard(int n) => n > Onboarding && n < TierOf.Length && TierOf[n] >= 2;   // milestones: the Khó / Cực khó slots
     public static bool IsSuperHard(int n) => n == 30;
     public static bool IsBoss(int n) => false;
 
@@ -268,7 +279,8 @@ public static partial class LevelLibrary
     public static LevelDef Get(int n)
     {
         if (mechIntro == null && !mechScanning) IntroducesMechanic(Onboarding + 1);   // scan first: it builds every level and would clobber rng mid-build
-        rng = new System.Random(n * 7919 + 3); pidCounter = 0;
+        int dn = Design(n);   // the layout to build; n stays the map slot (tier, unlocks, saves)
+        rng = new System.Random(dn * 7919 + 3); pidCounter = 0;
         if (n == TestLevel) return Test();
         if (n >= SmashLevel) return Smash(n - SmashLevel + 1);
         LevelDef d;
@@ -302,7 +314,7 @@ public static partial class LevelLibrary
                 d.blocks.AddRange(Lane("soap", 0, 230, 6));
                 break;
             default:
-                if (n > Onboarding && n <= Count) { d = Puzzle(n); break; }   // hand-designed campaign levels (LevelPuzzles.cs)
+                if (n > Onboarding && n <= Count) { d = Puzzle(dn); break; }   // hand-designed campaign levels (LevelPuzzles.cs)
                 d = IsHard(n) ? HardLevel(n) : Procedural(n);
                 break;
         }
@@ -314,15 +326,15 @@ public static partial class LevelLibrary
         if (n > Onboarding && !IsSandbox(n)) d.moves += 1;   // playtest feedback: too hard -> one more move everywhere after the tutorial
         // final move budgets, tuned with bot runs (random aim vs. hint-search aim): normal levels leave ~2 spare
         // moves over a random player, hard ones about none - you have to find the key shot
-        if (MovesTable.TryGetValue(n, out var mv)) d.moves = mv;
+        if (MovesTable.TryGetValue(dn, out var mv)) d.moves = mv;
         // campaign 6-30: the tier IS the spare-shot count over the median bot run, so every tier feels different:
         // Dễ +3 · Vừa +2 · Khó +1 · Cực khó +0 (every shot must count)
-        if (n > Onboarding && n <= Count && ParTable.TryGetValue(n, out var pt)) d.moves = Mathf.Max(d.moves, pt.Item2 + SpareFor(Tier(n)));   // never tighter than the measured budget
+        if (n > Onboarding && n <= Count && ParTable.TryGetValue(dn, out var pt)) d.moves = Mathf.Max(d.moves, pt.Item2 + SpareFor(Tier(n)));   // never tighter than the measured budget
         d.moves = Mathf.Max(3, d.moves);
         // hard cap (design rule, 2026-12-07): Khó / Cực khó never more than 10 ducks, every other level at most 12;
         // the layouts were thinned so the measured bot runs fit inside it
         if (n > Onboarding && n <= Count) d.moves = Mathf.Min(d.moves, Tier(n) >= 2 ? MaxMovesHard : MaxMoves);
-        if (ParTable.TryGetValue(n, out var par)) { d.par3 = par.Item1; d.par2 = par.Item2; }
+        if (ParTable.TryGetValue(dn, out var par)) { d.par3 = par.Item1; d.par2 = par.Item2; }
         else { d.par3 = Mathf.CeilToInt(d.moves * 0.65f); d.par2 = Mathf.CeilToInt(d.moves * 0.85f); }   // hard levels + sandboxes
         if (n > Onboarding && n <= Count && Tier(n) == 0) { d.par3++; d.par2++; }   // easy levels hand out stars a bit more freely
         d.par3 = Mathf.Min(d.par3, d.moves); d.par2 = Mathf.Clamp(d.par2, d.par3, d.moves);

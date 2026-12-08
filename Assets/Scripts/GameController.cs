@@ -2199,7 +2199,7 @@ public class GameController : MonoBehaviour
         {   // one short line about what's special here (shelves, rings, hard level...), then the goal
             // two short lines: the idea of the level, then key / rule / goal
             introBody.text = "<b>" + L.hint + "</b>\n<size=34><color=#c98a00>3 sao: " + par3 + " vịt</color></size>";
-            introMax = introTimer = level <= LevelLibrary.Onboarding || level == 19 || level == 23 ? 5f : 4.5f;
+            introMax = introTimer = level <= LevelLibrary.Onboarding || LevelLibrary.Design(level) == 19 || LevelLibrary.Design(level) == 23 ? 5f : 4.5f;
             if (level <= LevelLibrary.Onboarding && par3 <= 1)   // one-lane tutorial boards: say plainly it is a one-shot win
                 introBody.text = "<b>" + L.hint + "</b>\n<size=34><color=#2e9e52>Bắn dọc theo dải sáng · 1 phát là thắng!</color></size>";
         }
