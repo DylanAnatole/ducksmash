@@ -332,7 +332,7 @@ public class GameController : MonoBehaviour
         whirls.Clear(); portals.Clear(); portalTaught = false;
         foreach (var fl in flows) { if (fl.m) Destroy(fl.m); if (fl.mesh) Destroy(fl.mesh); }
         flows.Clear();
-        padClock = 0; shotsTaken = 0; freeContUsed = false; rescueK = null;
+        padClock = 0; shotsTaken = 0; freeContUsed = false; rescueK = null; if (shopRoot != null) shopRoot.gameObject.SetActive(false);
         ducks.Clear(); blocks.Clear(); bumpers.Clear(); timers.Clear(); bits.Clear(); bitPool.Clear(); rings.Clear(); zaps.Clear(); dying.Clear();
         foreach (var c in coins) RecycleCoin(c.rt);
         coins.Clear(); slowTimer = camZoom = rushTimer = 0; rushLeft = rushCoins = 0; movesAtClear = -1; displayScore = 0;
@@ -2565,12 +2565,120 @@ public class GameController : MonoBehaviour
         if (moving || state != "play") return;
         if (target == k) { target = null; Sfx.Play("squeak", 0.4f, 0.8f); return; }
         if (SaveData.GetBoost(k) <= 0)
-        {
+        {   // out of stock: the shop card explains it and sells a single or a cheaper 3-pack (no silent coin spend)
+            if (shopRoot != null) { OpenShop(k); return; }
             if (SaveData.Coins >= PRICE[k]) { SaveData.Coins -= PRICE[k]; SaveData.SetBoost(k, 1); PopText("Mua " + BNAME[k] + "!", new Vector2(270, 840), new Color(1f, 0.88f, 0.3f), 44); Sfx.Play("coin"); }
             else { PopText("Không đủ xu!", new Vector2(270, 840), new Color(1f, 0.35f, 0.2f), 44); Sfx.Play("squeak", 0.5f, 0.7f); Sfx.Buzz(20); return; }
         }
+        ArmBooster(k);
+    }
+
+    void ArmBooster(string k)
+    {
         if (k == "moves") { SaveData.SetBoost(k, SaveData.GetBoost(k) - 1); moves += 3; trayDirty = true; trayPulse = 1f; PopText("+3 VỊT!", new Vector2(120, 200), new Color(0.4f, 0.9f, 0.4f), 56); if (loaded == null) LoadDuck(false); return; }
         target = k; hudTick = 0; Sfx.Play("star", 0.5f, 1.5f); Sfx.Buzz(12);   // arm: chime + the bar refreshes this frame
+    }
+
+    // ---------- booster shop card ----------
+    // Catdom-style buy flow, our own art: big dish with the icon bobbing in a halo, one line on what it does,
+    // a single and a 3-pack (the pack is the better deal, tagged), your coin balance underneath.
+    // Buying arms the booster straight away, so it is one tap from "out" to "in use".
+    static readonly Dictionary<string, string> BDESC = new Dictionary<string, string> {
+        { "hammer", "Đập tan 1 món bất kỳ, kể cả món trong két đá!" },
+        { "bomb", "Thả bom nước: nổ tung cả cụm món quanh chỗ chạm." },
+        { "moves", "Thêm 3 vịt để bắn tiếp, khi màn còn dang dở." } };
+    static int PackPrice(string k) => Mathf.RoundToInt(PRICE[k] * 2.5f / 10f) * 10;   // 3 for the price of 2.5
+    RectTransform shopRoot, shopDish; Image shopGlow; RawImage shopIcon; Text shopTitle, shopDesc, shopCoins, shop1Price, shop3Price, shop3Save;
+    Button shop1, shop3; string shopK;
+
+    void BuildBoosterShop()
+    {
+        shopRoot = UIKit.Stretch(UIKit.Rect("BoosterShop", hud));
+        var dim = shopRoot.gameObject.AddComponent<Image>(); dim.color = UIKit.DimColor;
+        var dimBtn = shopRoot.gameObject.AddComponent<Button>(); dimBtn.transition = Selectable.Transition.None; dimBtn.onClick.AddListener(CloseShop);   // tap outside closes
+        var card = UIKit.SkinPanel(shopRoot, "panel", "Card").rectTransform; UIKit.Place(card, 0.5f, 0.5f, 0, -20, 860, 1000); card.gameObject.AddComponent<PopIn>();
+        card.gameObject.AddComponent<Button>().transition = Selectable.Transition.None;   // swallow taps on the card itself
+        var csh = card.gameObject.AddComponent<Shadow>(); csh.effectColor = new Color(0.05f, 0.1f, 0.2f, 0.35f); csh.effectDistance = new Vector2(0, -16);
+        var head = UIKit.SkinPanel(card, "ribbon_purple", "Header"); UIKit.Place(head.rectTransform, 0.5f, 1, 0, -30, 1000, 240);
+        shopTitle = UIKit.Outlined(UIKit.Label(head.transform, "", 60, Color.white), new Color(0.15f, 0.05f, 0.3f, 0.5f), 3); shopTitle.rectTransform.offsetMin = new Vector2(0, 40);
+        var close = UIKit.Btn(card, "", Color.white, Ink, 40, CloseShop, "CloseX"); UIKit.Place((RectTransform)close.transform, 1, 1, -40, -40, 110, 110);
+        if (UIKit.Skin("close") != null) { var ci = close.GetComponent<Image>(); ci.sprite = UIKit.Skin("close"); ci.type = Image.Type.Simple; ci.color = Color.white; ci.pixelsPerUnitMultiplier = 1; }
+        // hero: halo + dish + big icon
+        shopGlow = UIKit.Rect("Glow", card).gameObject.AddComponent<Image>(); shopGlow.sprite = UIKit.Skin("glow_soft"); shopGlow.raycastTarget = false;
+        shopGlow.color = new Color(1f, 0.72f, 0.25f, 1f); UIKit.Place(shopGlow.rectTransform, 0.5f, 1, 0, -335, 600, 600);
+        shopDish = UIKit.Rect("Dish", card); UIKit.Place(shopDish, 0.5f, 1, 0, -335, 270, 270);
+        var dish = shopDish.gameObject.AddComponent<Image>(); dish.sprite = UIKit.Skin("boost_disc"); dish.raycastTarget = false;
+        shopIcon = UIKit.Rect("Icon", shopDish).gameObject.AddComponent<RawImage>(); shopIcon.raycastTarget = false; UIKit.Place(shopIcon.rectTransform, 0.5f, 0.5f, 0, 18, 240, 240);
+        var ish2 = shopIcon.gameObject.AddComponent<Shadow>(); ish2.effectColor = new Color(0.2f, 0.08f, 0.15f, 0.35f); ish2.effectDistance = new Vector2(0, -8);
+        shopDesc = UIKit.Label(card, "", 36, Ink); UIKit.Place(shopDesc.rectTransform, 0.5f, 1, 0, -540, 720, 100); shopDesc.horizontalOverflow = HorizontalWrapMode.Wrap;
+        // two packs
+        shop1 = ShopPack(card, -190, 1, out shop1Price); shop3 = ShopPack(card, 190, 3, out shop3Price);
+        var tag = UIKit.SkinPanel(shop3.transform, "pill_red", "Save"); UIKit.Place(tag.rectTransform, 1, 1, -36, 4, 150, 56); tag.raycastTarget = false;
+        if (tag.sprite == null) tag.color = new Color(0.92f, 0.3f, 0.3f);
+        tag.rectTransform.localEulerAngles = new Vector3(0, 0, -8);
+        shop3Save = UIKit.Outlined(UIKit.Label(tag.transform, "", 28, Color.white), new Color(0.45f, 0.05f, 0.1f), 2);
+        shopCoins = UIKit.Label(card, "", 32, Ink); UIKit.Place(shopCoins.rectTransform, 0.5f, 0, 0, 160, 760, 50);
+        shopRoot.gameObject.SetActive(false);
+    }
+
+    Button ShopPack(RectTransform card, float x, int n, out Text priceTxt)
+    {
+        var b = UIKit.Btn(card, "", new Color(0.3f, 0.75f, 0.4f), Color.white, 40, () => BuyPack(n), "Pack" + n);
+        UIKit.Place((RectTransform)b.transform, 0.5f, 0, x, 290, 340, 190);
+        var mini = UIKit.Rect("Mini", b.transform).gameObject.AddComponent<RawImage>(); mini.raycastTarget = false; UIKit.Place(mini.rectTransform, 0.5f, 1, -40, -60, 86, 86);
+        var cnt = UIKit.Outlined(UIKit.Label(b.transform, "x" + n, 52, Color.white), new Color(0.05f, 0.3f, 0.1f), 3); UIKit.Place(cnt.rectTransform, 0.5f, 1, 52, -60, 110, 70);
+        var row = UIKit.SkinPanel(b.transform, "pill_cream", "PriceRow"); UIKit.Place(row.rectTransform, 0.5f, 0, 0, 52, 250, 64); row.raycastTarget = false;
+        if (row.sprite == null) row.color = new Color(1f, 0.97f, 0.9f);
+        var coin = UIKit.Rect("Coin", row.transform).gameObject.AddComponent<Image>(); coin.sprite = UIKit.Skin("coin"); coin.preserveAspect = true; coin.raycastTarget = false;
+        UIKit.Place(coin.rectTransform, 0, 0.5f, 42, 0, 48, 48);
+        priceTxt = UIKit.Label(row.transform, "", 38, Ink); UIKit.Place(priceTxt.rectTransform, 0.5f, 0.5f, 20, 0, 150, 56);
+        b.name = "Pack" + n; mini.name = "Mini";
+        return b;
+    }
+
+    void OpenShop(string k)
+    {
+        shopK = k; Sfx.Play("pop", 0.6f, 1.1f);
+        shopTitle.text = BNAME[k].ToUpper(); shopDesc.text = BDESC[k]; shopIcon.texture = BoosterIcon(k);
+        foreach (var pb in new[] { shop1, shop3 }) { var m = pb.transform.Find("Mini"); if (m) m.GetComponent<RawImage>().texture = BoosterIcon(k); }
+        int p1 = PRICE[k], p3 = PackPrice(k);
+        shop1Price.text = p1.ToString(); shop3Price.text = p3.ToString();
+        shop3Save.text = "-" + Mathf.RoundToInt(100f * (1f - p3 / (3f * p1))) + "%";
+        int c = SaveData.Coins;
+        // a pack you cannot afford greys out instead of vanishing, so the player still sees what coins buy
+        UIKit.SkinButton(shop1.GetComponent<Image>(), c >= p1 ? new Color(0.3f, 0.75f, 0.4f) : new Color(0.75f, 0.76f, 0.82f));
+        UIKit.SkinButton(shop3.GetComponent<Image>(), c >= p3 ? new Color(0.3f, 0.75f, 0.4f) : new Color(0.75f, 0.76f, 0.82f));
+        shopCoins.color = Ink; shopCoins.text = c >= p1 ? "Bạn có " + c + " xu" : "Bạn có " + c + " xu · qua màn để kiếm thêm xu nhé!";
+        shopRoot.SetAsLastSibling(); shopRoot.gameObject.SetActive(true);
+    }
+
+    void CloseShop() { if (shopRoot != null && shopRoot.gameObject.activeSelf) { shopRoot.gameObject.SetActive(false); Sfx.Play("click"); } }
+    public bool ShopOpen => shopRoot != null && shopRoot.gameObject.activeSelf;
+
+    void BuyPack(int n)
+    {
+        string k = shopK; if (k == null) return;
+        int cost = n == 3 ? PackPrice(k) : PRICE[k];
+        if (SaveData.Coins < cost)
+        {
+            Sfx.Play("squeak", 0.5f, 0.7f); Sfx.Buzz(20);
+            var btn = (n == 3 ? shop3 : shop1).transform; StartCoroutine(ShakeUI(btn));
+            shopCoins.text = "Chưa đủ xu! Cần " + cost + ", bạn có " + SaveData.Coins + "."; shopCoins.color = new Color(0.85f, 0.25f, 0.25f);
+            return;
+        }
+        SaveData.Coins -= cost; SaveData.SetBoost(k, SaveData.GetBoost(k) + n);
+        Sfx.Play("coin"); Sfx.Play("star", 0.6f, 1.3f);
+        shopRoot.gameObject.SetActive(false);
+        PopText("+" + n + " " + BNAME[k] + "!", new Vector2(270, 840), new Color(1f, 0.88f, 0.3f), 50);
+        hudTick = 0;
+        if (state == "play" && !moving) ArmBooster(k);   // straight into use
+    }
+
+    System.Collections.IEnumerator ShakeUI(Transform t)
+    {
+        var rt = (RectTransform)t; var p0 = rt.anchoredPosition;
+        for (float e = 0; e < 0.3f; e += Time.unscaledDeltaTime) { rt.anchoredPosition = p0 + new Vector2(Mathf.Sin(e * 60f) * 12f * (1 - e / 0.3f), 0); yield return null; }
+        rt.anchoredPosition = p0;
     }
 
     // boosters land with an animation first: the hammer swings down, the water bomb drops from the sky
@@ -3920,6 +4028,7 @@ public class GameController : MonoBehaviour
         boostTipTxt = UIKit.Label(boostTip, "", 28, new Color(0.2f, 0.24f, 0.45f)); boostTipTxt.fontStyle = FontStyle.Bold;
         UIKit.Stretch(boostTipTxt.rectTransform);
         boostTip.gameObject.SetActive(false);
+        BuildBoosterShop();
         // result popup: coloured ribbon header, stars / sad duck, one stat row, a big primary button and
         // a row of two secondary buttons (retry + map) so the map is always one tap away
         popupRoot = UIKit.Stretch(UIKit.Rect("Popup", hud));
@@ -4269,6 +4378,7 @@ public class GameController : MonoBehaviour
             boostIcon[k].color = target != null && !armed ? new Color(1, 1, 1, 0.55f) : Color.white;
             boostGlow[k].enabled = armed;
         }
+        if (state != "play" && ShopOpen) shopRoot.gameObject.SetActive(false);   // a result popup wins over the shop
         if (boostTip != null)
         {
             boostTip.gameObject.SetActive(target != null && state == "play");
@@ -4293,6 +4403,13 @@ public class GameController : MonoBehaviour
             rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, Mathf.Lerp(rt.anchoredPosition.y, 10f + lift, 1f - Mathf.Exp(-18f * Time.unscaledDeltaTime)));
             if (boostGlow.TryGetValue(kv.Key, out var gl) && gl.enabled) { float p = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 5f); gl.color = new Color(0.75f, 1f, 0.45f, 0.55f + 0.35f * p); gl.rectTransform.localScale = Vector3.one * (0.92f + 0.1f * p); }
             if (boostIcon.TryGetValue(kv.Key, out var ic)) ic.rectTransform.localEulerAngles = new Vector3(0, 0, on ? Mathf.Sin(Time.unscaledTime * 9f) * 8f : 0f);
+        }
+        if (ShopOpen)
+        {   // shop hero: the dish floats, the halo breathes
+            float tt = Time.unscaledTime;
+            shopDish.anchoredPosition = new Vector2(0, -335 + Mathf.Sin(tt * 2.6f) * 8f);
+            shopIcon.rectTransform.localEulerAngles = new Vector3(0, 0, Mathf.Sin(tt * 1.9f) * 6f);
+            shopGlow.rectTransform.localScale = Vector3.one * (0.94f + 0.08f * Mathf.Sin(tt * 3.1f));
         }
         if (boostTip != null && boostTip.gameObject.activeSelf) boostTip.localScale = Vector3.one * (1f + Mathf.Sin(Time.unscaledTime * 4f) * 0.025f);
         int ds = Mathf.RoundToInt(displayScore); if (ds != shownScore) { shownScore = ds; scoreTxt.text = ds.ToString("N0"); }
