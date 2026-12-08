@@ -3000,6 +3000,7 @@ public class GameController : MonoBehaviour
     readonly List<Vector2> hintPath = new List<Vector2>();
     readonly HashSet<Block> simHits = new HashSet<Block>();
     float idleT; int hintSearch = -1, hintBestDuck = -1; float hintBestScore; Vector2 hintBestDir; bool hintReady, hintShown;
+    int hintN = 48;
     const int HINT_ANGLES = 240;   // 1.5 deg: bank shots into cups / onto key lasers have ~2 deg windows (24 = 15 deg steps never found them)
     int predJump = -1;
 
@@ -3041,7 +3042,7 @@ public class GameController : MonoBehaviour
 
     float PredictShot(Duck d, Vector2 dir, List<Vector2> path)
     {
-        Vector2 gp = d.p, gv = dir; float len = 260 + MAX_PULL * 4.5f + (path == null ? Mathf.Max(DebugSeeFar, 600f) : path == hintPath ? 600f : 0), score = 0;   // the hint search/path see long bank shots (cups, key lasers); the player's own aim line stays short simHits.Clear();
+        Vector2 gp = d.p, gv = dir; float len = 260 + MAX_PULL * 4.5f + (path == null ? Mathf.Max(DebugSeeFar, hintN > 48 ? 600f : 0f) : path == hintPath && hintN > 48 ? 600f : 0), score = 0;   // the hint search/path see long bank shots (cups, key lasers); the player's own aim line stays short simHits.Clear();
         path?.Clear(); path?.Add(gp);
         int dmg = d.kind == "rocket" ? 3 : d.Dmg; float r2 = 0; bool jumped = false; if (path != null) predJump = -1; predBounces = 0;
         for (float st = 0; st < len; st += 6)
@@ -3131,15 +3132,15 @@ public class GameController : MonoBehaviour
         float hintAt = ht >= 2
             ? (shotsTaken == 0 ? (ht >= 3 ? 15f : 12f) : lastShotWeak ? 8f : ht >= 3 ? 12f : 10f)
             : shotsTaken == 0 || lastShotWeak ? (ht == 1 ? 3.5f : 2.5f) : ht == 0 ? 4f : 6f;
-        if (idleT > hintAt && hintSearch < 0 && !hintReady && loaded != null && loaded.spawnT <= 0) { hintSearch = 0; hintBestScore = 0; hintBestDuck = -1; hintBestDock = dock; }
+        if (idleT > hintAt && hintSearch < 0 && !hintReady && loaded != null && loaded.spawnT <= 0) { hintSearch = 0; hintBestScore = 0; hintBestDuck = -1; hintBestDock = dock; hintN = blocks.Count(b => b.alive && !b.Hard) <= 30 ? HINT_ANGLES : 48; }   // fine sweep only in the end-game (few pieces = cheap sims; that is when bank shots matter)
         if (hintSearch >= 0 && loaded != null)
         {   // a few candidates per frame so the search never causes a hitch; tries every dock
-            int total = docks.Count * HINT_ANGLES; var home = loaded.p;
-            for (int k = 0; k < 4 && hintSearch < total; k++, hintSearch++)   // ~0.8 ms each in the editor with the long hint reach: 4 a frame stays smooth on phones
+            int total = docks.Count * hintN; var home = loaded.p; float t0 = Time.realtimeSinceStartup;
+            for (int k = 0; hintSearch < total && (k < 1 || Time.realtimeSinceStartup - t0 < 0.003f); k++, hintSearch++)   // time-boxed: ~3 ms a frame (a dense level cost 10-50 ms a frame at a fixed 6)
             {
-                int di = hintSearch / HINT_ANGLES;
-                float a = (level <= LevelLibrary.Onboarding ? Mathf.Lerp(-165f, -15f, (hintSearch % HINT_ANGLES) / (HINT_ANGLES - 1f))   // upward fan (sim y points down)
-                                                             : (hintSearch % HINT_ANGLES) * (360f / HINT_ANGLES) - 180f) * Mathf.Deg2Rad;        // ducks can sit anywhere now: all round
+                int di = hintSearch / hintN;
+                float a = (level <= LevelLibrary.Onboarding ? Mathf.Lerp(-165f, -15f, (hintSearch % hintN) / (hintN - 1f))   // upward fan (sim y points down)
+                                                             : (hintSearch % hintN) * (360f / hintN) - 180f) * Mathf.Deg2Rad;        // ducks can sit anywhere now: all round
                 var dir = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
                 loaded.p = docks[di];
                 float sc = PredictShot(loaded, dir, null) + (di == dock ? 0.5f : 0f);   // a tie stays on the current dock
