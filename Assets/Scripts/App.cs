@@ -10,6 +10,7 @@ public static class App
     public static MapScreen Map;
     public static GameController Game;
     public static SettingsPopup Settings;
+    public static LivesPopup LivesPop;
 #if UNITY_WEBGL && !UNITY_EDITOR
     [System.Runtime.InteropServices.DllImport("__Internal")] static extern int DS_IsTouchDevice();
 #endif
@@ -68,11 +69,16 @@ public static class App
         Game = new GameObject("Game").AddComponent<GameController>(); Game.transform.SetParent(root.transform); Game.Init(cam, Canvas.transform);
         Map = new GameObject("Map").AddComponent<MapScreen>(); Map.transform.SetParent(root.transform); Map.Build(Canvas.transform);
         Settings = new GameObject("SettingsCtl").AddComponent<SettingsPopup>(); Settings.transform.SetParent(root.transform); Settings.Build(Canvas.transform);
+        LivesPop = LivesPopup.Build(Canvas.transform); LivesPop.transform.SetParent(root.transform);
         ShowMap();
         Game.StartCoroutine(Game.Prewarm());   // build block/duck templates in the background while the map is shown
     }
 
     public static void ShowMap() { ScreenFade.Kick(); Game.Close(); Map.Show(); }
-    public static void StartLevel(int n) { ScreenFade.Kick(); Map.Hide(); Game.StartLevel(n); }
+    public static void StartLevel(int n)
+    {
+        if (Lives.Costs(n) && Lives.Count <= 0) { LivesPop.Open(() => StartLevel(n)); return; }   // no heart: the hearts card instead (it starts the level once one is back)
+        ScreenFade.Kick(); Map.Hide(); Game.StartLevel(n);
+    }
     public static void OpenSettings(bool inGame) => Settings.Open(inGame);
 }

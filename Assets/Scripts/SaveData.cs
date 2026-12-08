@@ -68,6 +68,7 @@ public static class SaveData
         foreach (var k in new[] { "hammer", "bomb", "moves" }) PlayerPrefs.DeleteKey(P + "b_" + k);
         PlayerPrefs.DeleteKey(P + "piggy");
         PlayerPrefs.DeleteKey(P + "daily_done"); PlayerPrefs.DeleteKey(P + "daily_run"); PlayerPrefs.DeleteKey(P + "starchest"); PlayerPrefs.DeleteKey(P + "daily_intro"); PlayerPrefs.DeleteKey(P + "album_done");
+        Lives.Reset();
         foreach (var a in LevelLibrary.ArtIds) PlayerPrefs.DeleteKey(P + "art_" + a);
         foreach (var k in TutKeys) PlayerPrefs.DeleteKey(P + "tut_" + k);
         PlayerPrefs.Save();

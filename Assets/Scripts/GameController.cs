@@ -294,8 +294,15 @@ public class GameController : MonoBehaviour
         hud.gameObject.SetActive(false);
     }
 
+    // a heart is at stake from the first shot of a campaign level until it is won; leaving it any other
+    // way (retry, map, a new level) spends the heart. A continue keeps playing the same attempt.
+    bool lifeAtStake;
+    void SettleLife() { if (lifeAtStake) { lifeAtStake = false; Lives.Lose(); } }
+
     public void StartLevel(int n)
     {
+        SettleLife();
+        if (Lives.Costs(n) && Lives.Count <= 0 && App.LivesPop != null) { App.LivesPop.Open(() => App.StartLevel(n)); return; }
         Active = true; hud.gameObject.SetActive(true);
         Build(n);
     }
@@ -303,6 +310,7 @@ public class GameController : MonoBehaviour
     Transform tubRoot, bitRoot;
     public void Close()
     {
+        SettleLife();
         Active = false; winScr?.Hide(); loseScr?.Hide(); mechCard?.Hide();
         if (hud != null) hud.gameObject.SetActive(false);
         if (tubRoot != null) tubRoot.gameObject.SetActive(false);
@@ -2032,7 +2040,7 @@ public class GameController : MonoBehaviour
         foreach (var g in laneGuides) if (g) g.gameObject.SetActive(false);   // the guides have done their job once the shot is on its way
         if (level >= 1 && level <= LevelLibrary.Onboarding) v = TutorialAssist(d.p, v);
         if (d == loaded) { if (d.kind != "normal") traySpecials.Remove(d.kind); loaded = null; d.passive = true; trayDirty = true; }
-        d.v = v; d.hot = true; moves--; moving = true; shotClock = 0; shotsTaken++; if (shotsTaken == 1) foreach (var k in keyTags) if (k) { tags.Remove(k); Destroy(k.gameObject); } shotSmash = 0; hint = level > LevelLibrary.Onboarding && !keySolved && keyName != "" ? levelTip : ""; pushes = 0; frenzyShot = false; shotBanks = 0; shotClears = 0; dominoFalls = 0;
+        d.v = v; d.hot = true; moves--; moving = true; shotClock = 0; shotsTaken++; if (Lives.Costs(level)) lifeAtStake = true; if (shotsTaken == 1) foreach (var k in keyTags) if (k) { tags.Remove(k); Destroy(k.gameObject); } shotSmash = 0; hint = level > LevelLibrary.Onboarding && !keySolved && keyName != "" ? levelTip : ""; pushes = 0; frenzyShot = false; shotBanks = 0; shotClears = 0; dominoFalls = 0;
         foreach (var k in ducks) k.charged = true;
         d.stretch = 0.22f; d.pullVis = 0;
         Sfx.Play("shoot"); Sfx.Play("squeak", 0.5f, 1.3f); Sfx.Buzz(18);
@@ -2131,7 +2139,7 @@ public class GameController : MonoBehaviour
     // ---------- win / lose ----------
     void Win()
     {
-        state = "win"; fails.Remove(level);
+        state = "win"; fails.Remove(level); lifeAtStake = false;
         if (level > LevelLibrary.Onboarding && level <= LevelLibrary.Count && !LevelLibrary.IsSandbox(level)) WinStreak = WinStreak + 1;
         int left = movesAtClear >= 0 ? movesAtClear : moves; leftAtWin = left;
         stars = shotsTaken <= par3 ? 3 : shotsTaken <= par2 ? 2 : 1;
@@ -4566,7 +4574,7 @@ public class GameController : MonoBehaviour
             {   // the full-screen lose screen replaces the card
                 Color lc = level > LevelLibrary.Onboarding && level <= LevelLibrary.Count ? LevelLibrary.TierColor(LevelLibrary.Tier(level)) : new Color(0.3f, 0.75f, 0.4f);
                 popupRoot.gameObject.SetActive(false);
-                loseScr.Show(popTitle.text, popLevel.text, lc, pct / 100f, lft, popBody.text, UIKit.BtnText(popA).text, canBuy, true, DuckIcon("normal"));
+                loseScr.Show(popTitle.text, popLevel.text, lc, pct / 100f, lft, popBody.text + (lifeAtStake ? "\n<size=30><color=#ff9db0>Chơi lại hoặc về bản đồ sẽ mất 1 mạng · còn " + Mathf.Max(0, Lives.Count - 1) + "/" + Lives.Max + "</color></size>" : ""), UIKit.BtnText(popA).text, canBuy, true, DuckIcon("normal"));
             }
         }
     }

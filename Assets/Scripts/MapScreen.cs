@@ -150,6 +150,13 @@ public class MapScreen : MonoBehaviour
         }
         var sub = UIKit.Label(headIn, "", 1, Color.clear); sub.gameObject.SetActive(false);
         coinsTxt = Pill(headIn, -50, -86, Yellow, out var coinIcon); if (UIKit.Skin("coin") != null) { coinIcon.sprite = UIKit.Skin("coin"); coinIcon.color = Color.white; }
+        {   // hearts: count in a pill next to the logo, the countdown under it; tap for the hearts card
+            livesTxt = Pill(headIn, 350, 34, Yellow, out var heartIcon); heartIcon.sprite = UIKit.Skin("heart") ?? UIKit.Star; heartIcon.color = Color.white;
+            var lp = (RectTransform)livesTxt.transform.parent; var lb = lp.gameObject.AddComponent<Button>(); lp.gameObject.AddComponent<BtnPress>();
+            lb.onClick.AddListener(() => { Sfx.Play("click"); App.LivesPop?.Open(); });
+            livesClock = UIKit.Outlined(UIKit.Label(lp, "", 26, new Color(1f, 0.85f, 0.88f)), new Color(0.3f, 0.05f, 0.15f), 2); livesClock.raycastTarget = false;
+            UIKit.Place(livesClock.rectTransform, 0.5f, 0, 20, -14, 200, 34);
+        }
         starsTxt = Pill(headIn, 200, -86, Yellow, out var starIcon); starIcon.sprite = UIKit.Star; starIcon.color = Color.white; starIcon.preserveAspect = true;
         {   // star chest meter: the next chest and how many stars it still needs
             var cp = UIKit.SkinPanel(headIn, UIKit.Skin("pill_purple") != null ? "pill_purple" : "currency", "StarChest", 1.2f).rectTransform;
@@ -412,8 +419,17 @@ public class MapScreen : MonoBehaviour
         }
         if (chestTxt) chestTxt.text = SaveData.StarChests >= CHESTS ? "Đủ rương" : totalStars + "/" + (SaveData.StarChests + 1) * CHEST_STARS + " sao";
     }
+    Text livesTxt, livesClock; float livesTick;
+    void UpdateLives()
+    {
+        if (livesTxt == null || (livesTick -= Time.unscaledDeltaTime) > 0) return;
+        livesTick = 0.5f; int n = Lives.Count;
+        livesTxt.text = n + "/" + Lives.Max;
+        livesClock.text = n >= Lives.Max ? "ĐẦY" : Lives.Clock(Lives.SecondsToNext);
+    }
     public void Refresh()
     {
+        livesTick = 0; UpdateLives();
         if (endBanner) endBanner.text = CampaignDone() ? "ĐÃ PHÁ ĐẢO " + LevelLibrary.Count + " MÀN!" : "ĐÍCH: MÀN " + LevelLibrary.Count + " · CỰC KHÓ";
         if (albumCount != null) { int got = 0; foreach (var id in LevelLibrary.ArtIds) if (SaveData.HasArt(id)) got++; albumCount.text = got + "/" + LevelLibrary.ArtIds.Length; albumUnseen = false; foreach (var id in LevelLibrary.ArtIds) if (SaveData.HasArt(id) && !SaveData.ArtSeen(id)) albumUnseen = true; }
         foreach (var kv in artBadges) kv.Value.img.texture = BadgeTex(kv.Value.id, !SaveData.HasArt(kv.Value.id));
@@ -540,6 +556,7 @@ public class MapScreen : MonoBehaviour
         UpdateLockedTap();
         UpdateJump();
         UpdateHalo();
+        UpdateLives();
         if (albumCount != null) albumCount.transform.parent.localScale = Vector3.one * (albumUnseen ? 1f + 0.12f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 4f)) : 1f);   // a new picture waits in the album
         // duck hops on the current node
         if (duckMark != null)
