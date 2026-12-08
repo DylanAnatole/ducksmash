@@ -272,7 +272,7 @@ public static partial class LevelLibrary
         // 2026-12-08 whirl pass: d25's centred whirl blocked the fort door (bot 0/6 at 9) -> whirl off-centre, bath bombs replace the side stones and sit inside the fort, 10 ducks
         { 6, 7 }, { 7, 10 }, { 8, 6 }, { 9, 5 }, { 10, 6 }, { 11, 8 }, { 12, 6 }, { 13, 6 }, { 14, 6 }, { 15, 8 },
         { 16, 5 }, { 17, 7 }, { 18, 7 }, { 19, 8 }, { 20, 9 }, { 21, 7 }, { 22, 10 }, { 23, 7 }, { 24, 10 }, { 25, 10 },
-        { 26, 6 }, { 27, 8 }, { 28, 5 }, { 29, 10 }, { 30, 6 },
+        { 26, 6 }, { 27, 8 }, { 28, 5 }, { 29, 11 }, { 30, 6 },   // 29 (slot 21): noisy bot 1/3 at 10 (lost with 5-7 in the fort) -> 11
         // 2026-12-08 skill pass (bot with +-1.5 deg aim noise, unlimited ducks): d31 4-5, d32 13-14 (perfect aim 12), d33 3, d34 14+ (perfect aim 5)
         { 31, 8 }, { 32, 9 }, { 33, 8 }, { 34, 14 }, { 35, 10 }, { 36, 7 },   // real budget, +-1 deg aim noise: 13 lost with 2 left, 11 lost with 4 left -> 14 each
     };
