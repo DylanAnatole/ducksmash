@@ -2227,7 +2227,7 @@ public class GameController : MonoBehaviour
         }
         if (introIcon != null) { introIcon.gameObject.SetActive(false); UIKit.Place(introBody.rectTransform, 0.5f, 0.5f, 0, -30, 920, 160); }
         introBody.verticalOverflow = VerticalWrapMode.Overflow; introBody.horizontalOverflow = HorizontalWrapMode.Wrap;
-        introRoot.gameObject.SetActive(true);
+        introRoot.gameObject.SetActive(true); introRoot.SetAsLastSibling();   // above the duck name tags / rug counts
         // first level with a new duck / obstacle: spotlight it first, then the goal card
         var tut = TutorialsFor(level, nw);
         if (tut.Count > 0)
@@ -2316,6 +2316,36 @@ public class GameController : MonoBehaviour
         return new string(c);
     }
 
+    // The goal card floats in the open water between the lowest block and the launch dock, never over the
+    // duck rug under the tub (it used to sit there: the rug's "x8" count tags poked through the card text).
+    // Returns the scale that makes it fit; if the gap is too tight it sits over the middle of the tub instead.
+    // Tries card positions down the tub and keeps the one that hides the fewest blocks (launch docks count
+    // heavily: the duck you are about to fire must stay visible), preferring full size and the lower half.
+    readonly List<Vector3> introPts = new List<Vector3>();   // x, y in hud units; z = weight
+    float PlaceIntro()
+    {
+        if (cam == null || hud == null) return 1f;
+        introPts.Clear();
+        foreach (var b in blocks) if (b.alive) { var h = WorldToHud(W(b.p, 0.5f)); introPts.Add(new Vector3(h.x, h.y, 1f)); }
+        foreach (var d in docks) { var h = WorldToHud(W(d, 0.5f)); introPts.Add(new Vector3(h.x, h.y, 6f)); }
+        float tTop = WorldToHud(W(270, TY, 0.5f)).y, tBot = WorldToHud(W(270, TY + TH, 0.5f)).y;
+        float bestY = (tTop + tBot) / 2, bestS = 1f, best = float.MaxValue;
+        foreach (float s in new[] { 1f, 0.85f })
+        {
+            float hw = 500f * s + 10f, hh = 136f * s + 34f;   // + roughly one block radius so edges are not clipped
+            for (float y = tBot + hh - 30f; y <= tTop - hh + 30f; y += 16f)
+            {
+                float cost = 0;
+                foreach (var p in introPts) if (Mathf.Abs(p.x) < hw && Mathf.Abs(p.y - y) < hh + (p.z > 1f ? 110f : 0f)) cost += p.z;   // docks: the duck + its name tag stand well above the pad
+                float score = cost * 100f + (s < 1f ? 60f : 0f) + (y - tBot) * 0.02f;
+                if (score < best) { best = score; bestY = y; bestS = s; }
+            }
+        }
+        introRoot.anchorMin = introRoot.anchorMax = introRoot.pivot = new Vector2(0.5f, 0.5f);
+        introRoot.anchoredPosition = new Vector2(0, bestY - (0.5f - hud.pivot.y) * hud.rect.height);
+        return bestS;
+    }
+
     void UpdateShow(float rdt)
     {
         // intro card: pops in, then fades out (tap to skip)
@@ -2323,7 +2353,8 @@ public class GameController : MonoBehaviour
         {
             introTimer -= rdt;
             float a = Mathf.Clamp01(introTimer / 0.3f), inS = Mathf.Clamp01((introMax - introTimer) / 0.25f);
-            introRoot.localScale = Vector3.one * Mathf.Lerp(0.6f, 1f, Mathf.Sin(inS * Mathf.PI * 0.5f));
+            float fit = PlaceIntro();
+            introRoot.localScale = Vector3.one * fit * Mathf.Lerp(0.6f, 1f, Mathf.Sin(inS * Mathf.PI * 0.5f));
             if (introGraphics == null) introGraphics = introRoot.GetComponentsInChildren<Graphic>(true);   // cached: no per-frame allocation
             foreach (var gr in introGraphics) { if (!gr) continue; var c = gr.color; c.a = a; gr.color = c; }   // fully opaque card: at 0.96 the dock tray ghosted through it
             if (introTimer <= 0) introRoot.gameObject.SetActive(false);
