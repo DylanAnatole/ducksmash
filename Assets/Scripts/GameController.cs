@@ -2243,6 +2243,8 @@ public class GameController : MonoBehaviour
 
     // ---------- "new thing!" spotlights: one per duck/obstacle, shown on the first level that has it, once ----------
     class Feature { public string key, title, line; public Func<LevelDef, bool> has; public Func<GameController, Vector3?> at; public float r = 120f; }
+    // the spotlight-worthy things a level contains (LevelLibrary uses it: a level that shows one for the first time is Dễ)
+    public static IEnumerable<string> FeatureKeysIn(LevelDef d) { foreach (var f in Features) if (f.has(d)) yield return f.key; }
     static readonly Feature[] Features =
     {
         new Feature { key = "plank",  title = "KỆ GỖ",       line = "Gãy 2 chân → cả kệ đổ!",       has = d => d.blocks.Exists(b => b.type == "plank"),    at = g => g.BlockAt("plank"), r = 250 },

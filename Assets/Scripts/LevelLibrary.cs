@@ -48,7 +48,32 @@ public static partial class LevelLibrary
         1, 0, 2, 1, 3,      // 16-20  first EXTREME at 20
         1, 2, 1, 2, 3,      // 21-25
         1, 2, 1, 2, 3 };    // 26-30
-    public static int Tier(int n) => n >= 1 && n < TierOf.Length ? TierOf[n] : 1;
+    // Rule: a level that brings in a new mechanic (first block/obstacle of a kind, or a new special duck) is
+    // always Dễ, so the player learns the new thing without also fighting a tight move budget.
+    public static int Tier(int n) => n >= 1 && n < TierOf.Length ? (IntroducesMechanic(n) ? 0 : TierOf[n]) : 1;
+    static bool[] mechIntro; static bool mechScanning;
+    public static bool IntroducesMechanic(int n)
+    {
+        if (n <= Onboarding || n > Count) return false;
+        if (mechIntro == null)
+        {
+            if (mechScanning) return false;   // Get() below asks Tier() for move budgets: answer with the raw tier meanwhile
+            mechScanning = true;
+            try
+            {
+                var r = new bool[Count + 1]; var seen = new HashSet<string>();
+                for (int k = 1; k <= Count; k++)
+                {
+                    bool fresh = NewSpecialAt(k) != null;
+                    foreach (var key in GameController.FeatureKeysIn(Get(k))) if (seen.Add(key)) fresh = true;
+                    r[k] = fresh && k > Onboarding;
+                }
+                mechIntro = r;
+            }
+            finally { mechScanning = false; }
+        }
+        return mechIntro[n];
+    }
     public static int SpareFor(int t) => t == 0 ? 3 : t == 1 ? 2 : t == 2 ? 1 : 0;
     public static string TierName(int t) => t == 0 ? "Dễ" : t == 1 ? "Vừa" : t == 2 ? "Khó" : "Cực khó";
     public static string TierHex(int t) => t == 0 ? "#2e9e52" : t == 1 ? "#2f6fd0" : t == 2 ? "#d63031" : "#8a3ad6";
@@ -242,6 +267,7 @@ public static partial class LevelLibrary
 
     public static LevelDef Get(int n)
     {
+        if (mechIntro == null && !mechScanning) IntroducesMechanic(Onboarding + 1);   // scan first: it builds every level and would clobber rng mid-build
         rng = new System.Random(n * 7919 + 3); pidCounter = 0;
         if (n == TestLevel) return Test();
         if (n >= SmashLevel) return Smash(n - SmashLevel + 1);
