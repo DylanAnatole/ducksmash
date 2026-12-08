@@ -1710,6 +1710,14 @@ public class GameController : MonoBehaviour
         tags.Add(rt); return rt;
     }
     void ClearTags() { foreach (var tg in tags) if (tg) Destroy(tg.gameObject); tags.Clear(); }
+    // 2026-12-08 feedback "improve the special ducks": when one reaches the dock the hint bar names it and its power
+    string SpecialLine()
+    {
+        if (loaded == null || loaded.kind == "normal" || KindTag(loaded.kind) == null) return null;
+        string use = loaded.kind == "bomb" ? "nổ tung cả vùng quanh chỗ va" : loaded.kind == "zap" ? "phóng sét sang các món gần đó"
+                   : loaded.kind == "rocket" ? "bay xuyên thẳng qua cả hàng" : loaded.kind == "rainbow" ? "sét đánh 16 món cùng lúc" : "nặng: phá chồng đĩa chỉ 1 phát";
+        return "<color=#" + ColorUtility.ToHtmlStringRGB(KindColor(loaded.kind)) + "><b>VỊT " + KindTag(loaded.kind) + "</b></color> trên ụ: " + use;
+    }
     static string KindTag(string kind) => kind == "bomb" ? "BOM" : kind == "zap" ? "SÉT" : kind == "rocket" ? "TÊN LỬA" : kind == "rainbow" ? "CẦU VỒNG" : kind == "heavy" ? "SẮT" : null;
     static Color KindColor(string kind) => kind == "bomb" ? new Color(1f, 0.38f, 0.32f) : kind == "zap" ? new Color(0.25f, 0.62f, 1f)
         : kind == "rocket" ? new Color(1f, 0.55f, 0.2f) : kind == "rainbow" ? new Color(0.85f, 0.4f, 0.9f) : new Color(0.45f, 0.5f, 0.62f);
@@ -4574,7 +4582,7 @@ public class GameController : MonoBehaviour
             bossBar.anchoredPosition = WorldToHud(W(boss.p, 0.2f)) + new Vector2(0, -95);   // just under the boss
         }
         if (boss != null) { bossFill.anchorMax = new Vector2(Mathf.Clamp01((float)boss.hp / boss.max), 1); bossTxt.text = boss.alive ? "VUA BÁNH QUY " + Mathf.Max(0, boss.hp) + "/" + boss.max : "HẠ GỤC!"; if (!boss.alive && bossBar.gameObject.activeSelf) bossBar.gameObject.SetActive(false); }
-        string ht = (target != null || BoostIntro) && boostTip != null ? "" : target == "hammer" ? "Chạm vào một khối để đập vỡ (chạm Búa để huỷ)" : target == "bomb" ? "Chạm chỗ muốn thả bom nước" : moving ? "" : hint;   // armed: the booster bubble takes the hint's place
+        string ht = (target != null || BoostIntro) && boostTip != null ? "" : target == "hammer" ? "Chạm vào một khối để đập vỡ (chạm Búa để huỷ)" : target == "bomb" ? "Chạm chỗ muốn thả bom nước" : moving ? "" : SpecialLine() ?? hint;   // armed: the booster bubble takes the hint's place; a special duck on the dock says what it does
         hintPanel.gameObject.SetActive(!string.IsNullOrEmpty(ht) && state == "play" && !introRoot.gameObject.activeSelf); hintTxt.text = ht;   // the intro card already says it
         bool showCombo = moving && shotSmash >= 4;
         comboTxt.gameObject.SetActive(showCombo);
