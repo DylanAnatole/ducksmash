@@ -88,6 +88,26 @@ public static partial class LevelLibrary
         return d;
     }
 
+    // 2026-12-08 skill pass: a stone CUP around two pieces, open on one side only ("up" / "down" / "left" / "right").
+    // Up/down cups lie flat (x, x+40); left/right cups stand (y, y+40). The open side faces a wall or open water,
+    // so the way in is a bank shot - one precise shot per cup.
+    static void Cup(LevelDef d, float x, float y, string open, string a = "soap", string b = "glass", int n = 2)   // 1-hit pieces only: a vase (2 hits) at the back of a cup can never be reached twice
+    {
+        bool flat = open == "up" || open == "down";
+        var ins = new List<Vector2>(); for (int k = 0; k < n; k++) ins.Add(flat ? new Vector2(x + 40 * k, y) : new Vector2(x, y + 40 * k));
+        float x0 = x - 40, x1 = flat ? x + 40 * n : x + 40, y0 = y - 40, y1 = flat ? y + 40 : y + 40 * n;
+        for (float yy = y0; yy <= y1 + 1; yy += 40)
+            for (float xx = x0; xx <= x1 + 1; xx += 40)
+            {
+                bool inner = false; foreach (var c in ins) if (Mathf.Abs(c.x - xx) < 1 && Mathf.Abs(c.y - yy) < 1) inner = true;
+                if (inner) continue;
+                bool gap = (open == "up" && yy < y0 + 1 && xx > x0 + 1 && xx < x1 - 1) || (open == "down" && yy > y1 - 1 && xx > x0 + 1 && xx < x1 - 1)
+                        || (open == "left" && xx < x0 + 1 && yy > y0 + 1 && yy < y1 - 1) || (open == "right" && xx > x1 - 1 && yy > y0 + 1 && yy < y1 - 1);
+                if (!gap) d.blocks.Add(B("stone", xx, yy));
+            }
+        for (int k = 0; k < ins.Count; k++) d.blocks.Add(B(k % 2 == 0 ? a : b, ins[k].x, ins[k].y));
+    }
+
     // ======== CAMPAIGN: levels 6-30 ========
     // Each block of five levels brings in one or two new pieces. A new piece first shows up ALONE on an easy level
     // (so the player reads it), then gets mixed with older pieces, and the block ends on a milestone that needs
@@ -358,6 +378,34 @@ public static partial class LevelLibrary
                 Bait(d, 110, 255, 150, 255, 130, 220, 170, 220);
                 Duck(d, 255, 430); Duck(d, 255, 530, "bomb"); Duck(d, 270, 800, "heavy");
                 return d;
+            // ---------------- 2026-12-08 skill pass: bank-shot lessons and the hard levels built on them ----------------
+            case 31:   // MEDIUM lesson: TOP-WALL BANK. Two cups open to the top wall: a straight shot hits stone,
+                       // aim at the wall above the cup and it drops in
+                d.hint = "Cốc mở phía trên: bắn dội tường trên cho rơi vào";
+                Cup(d, 110, 330, "up", "soap", "glass"); Cup(d, 390, 330, "up", "glass", "soap");
+                Mix(d, 190, 350, 560, 560, "soap", "glass", "vase");
+                return Ducks(d, "normal", "normal", "normal");
+            case 32:   // HARD: two cups open to the top wall behind a field of stone pegs - find the lane between the pegs,
+                       // bank off the top wall, drop in; plates in the middle wait for the heavy duck (2nd in line)
+                d.hint = "Dội tường trên vào 2 cốc · vịt sắt phá đĩa";
+                Cup(d, 110, 300, "up", "soap", "glass"); Cup(d, 390, 300, "up", "glass", "soap");
+                Mix(d, 250, 290, 300, 300, "plates", "plates");   // between the cups: 3 hits each, or one from the heavy duck
+                Mix(d, 70, 110, 520, 600, "vase", "glass"); Mix(d, 430, 470, 520, 600, "glass", "vase");   // wall columns: off the bank lanes
+                // (stone pegs in the middle were tried: they sat on every bank lane - no cup could be reached)
+                return Ducks(d, "normal", "heavy", "normal");
+            case 33:   // MEDIUM lesson: SIDE-WALL BANK. Two standing cups low on the board, open towards the side walls:
+                       // bounce off the wall into the mouth (a cup high up is out of reach - the bounce is too steep)
+                d.hint = "Cốc mở bên hông: dội tường bên cho lọt vào";
+                Cup(d, 150, 600, "left", "soap", "glass"); Cup(d, 390, 600, "right", "glass", "soap");
+                Mix(d, 150, 390, 300, 300, "soap", "glass", "vase");
+                return Ducks(d, "normal", "normal", "normal");
+            case 34:   // HARD: four cups - two open to the top wall, two low ones open to the side walls; plates up the walls for the heavy duck
+                d.hint = "4 cốc: dội tường trên và 2 tường bên";
+                Cup(d, 70, 300, "up"); Cup(d, 430, 300, "up", "glass", "soap");   // flush on the walls: the bank lanes run well inside them
+                Cup(d, 150, 640, "left", "glass", "soap"); Cup(d, 390, 640, "right");
+                Mix(d, 70, 70, 420, 460, "plates"); Mix(d, 470, 470, 420, 460, "plates");
+                Mix(d, 250, 290, 440, 440, "glass", "soap");
+                return Ducks(d, "normal", "normal", "heavy");
             default:   // 30 - EXTREME finale: the ducks are locked in a stone cage; the only ways out are the two pipes
                 d.hint = "Chui cống để thoát";
                 StoneRow(d, 150, 390, 690); StoneCol(d, 150, 730, 850); StoneCol(d, 390, 730, 850);

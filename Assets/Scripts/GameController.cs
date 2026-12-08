@@ -1022,6 +1022,7 @@ public class GameController : MonoBehaviour
     public bool DebugMoving => moving;
     public float DebugMaxSpeed => MAX_SPEED; public float DebugLastScore;
     // "smart" test bot: the same search the in-game hint uses, over a finer fan of angles
+    public static float DebugSeeFar;   // bot only: lets the shot search follow long bank shots (the player's aim line is unchanged)
     public Vector3 DebugBestShot(int angles = 48)
     {
         float best = -1; int bd = 0; Vector2 bdir = Vector2.up;
@@ -3001,7 +3002,7 @@ public class GameController : MonoBehaviour
 
     float PredictShot(Duck d, Vector2 dir, List<Vector2> path)
     {
-        Vector2 gp = d.p, gv = dir; float len = 260 + MAX_PULL * 4.5f, score = 0; simHits.Clear();
+        Vector2 gp = d.p, gv = dir; float len = 260 + MAX_PULL * 4.5f + (path == null ? DebugSeeFar : 0), score = 0; simHits.Clear();
         path?.Clear(); path?.Add(gp);
         int dmg = d.kind == "rocket" ? 3 : d.Dmg; float r2 = 0; bool jumped = false; if (path != null) predJump = -1; predBounces = 0;
         for (float st = 0; st < len; st += 6)

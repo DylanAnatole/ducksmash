@@ -54,8 +54,8 @@ public static partial class LevelLibrary
     // map slot -> hand-built design id (the case number in LevelPuzzles.Puzzle; also keys MovesTable / ParTable,
     // which were measured per design). Dependencies kept: every design only uses pieces/ducks introduced earlier.
     static readonly int[] Order = { 0, 1, 2, 3, 4, 5,
-        6, 7, 8, 24, 15,
-        9, 12, 10, 11, 26,
+        6, 7, 8, 31, 32,   // 2026-12-08 skill pass: 9 = top-wall bank lesson, 10 = four-cup bank level (were d24, d15)
+        9, 12, 33, 11, 34,   // 2026-12-08 skill pass: 13 = side-wall bank lesson, 15 = five-cup level (were d10, d26)
         13, 19, 27, 14, 21,
         29, 16, 17, 20, 25,
         18, 23, 28, 22, 30 };
@@ -140,7 +140,7 @@ public static partial class LevelLibrary
     }
     public static SpecialInfo NewSpecialAt(int n) { foreach (var s in Specials) if (s.level == n) return s; return null; }
     // no bosses: milestones 10/15/20/25 are "hard levels" (denser layout, tight moves, bigger reward)
-    public const int MaxMovesHard = 10, MaxMoves = 12;
+    public const int MaxMovesHard = 14, MaxMoves = 12;   // 2026-12-08 feedback "hard = many hard shots, not few shots": hard cap 10 -> 14
     public static bool IsHard(int n) => n > Onboarding && n < TierOf.Length && TierOf[n] >= 2;   // milestones: the Khó / Cực khó slots
     public static bool IsSuperHard(int n) => n == 30;
     public static bool IsBoss(int n) => false;
@@ -272,6 +272,8 @@ public static partial class LevelLibrary
         { 6, 5 }, { 7, 10 }, { 8, 6 }, { 9, 5 }, { 10, 6 }, { 11, 8 }, { 12, 6 }, { 13, 6 }, { 14, 6 }, { 15, 8 },
         { 16, 5 }, { 17, 7 }, { 18, 7 }, { 19, 8 }, { 20, 9 }, { 21, 7 }, { 22, 10 }, { 23, 7 }, { 24, 10 }, { 25, 10 },
         { 26, 6 }, { 27, 8 }, { 28, 5 }, { 29, 10 }, { 30, 6 },
+        // 2026-12-08 skill pass (bot with +-1.5 deg aim noise, unlimited ducks): d31 4-5, d32 13-14 (perfect aim 12), d33 3, d34 14+ (perfect aim 5)
+        { 31, 7 }, { 32, 13 }, { 33, 6 }, { 34, 11 },
     };
     // (3-star par, 2-star par) in shots: ~best bot run / median bot run (clamped to the budget)
     static readonly Dictionary<int, (int, int)> ParTable = new Dictionary<int, (int, int)>
@@ -280,6 +282,7 @@ public static partial class LevelLibrary
         { 6, (2, 3) }, { 7, (4, 5) }, { 8, (2, 3) }, { 9, (2, 3) }, { 10, (3, 4) }, { 11, (3, 4) }, { 12, (2, 3) }, { 13, (2, 3) },
         { 14, (2, 3) }, { 15, (6, 7) }, { 16, (3, 4) }, { 17, (4, 5) }, { 18, (3, 4) }, { 19, (3, 4) }, { 20, (5, 6) }, { 21, (3, 4) },
         { 22, (4, 6) }, { 23, (3, 3) }, { 24, (5, 7) }, { 25, (7, 9) }, { 26, (4, 5) }, { 27, (4, 5) }, { 28, (2, 3) }, { 29, (7, 9) }, { 30, (3, 5) },
+        { 31, (3, 5) }, { 32, (11, 12) }, { 33, (3, 4) }, { 34, (7, 10) },
     };
 
     static LevelDef L(int moves, string hint, params (float x, float y, string k)[] ducks)
