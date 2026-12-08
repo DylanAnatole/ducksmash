@@ -26,7 +26,9 @@ public static class Lives
         return n;
     }
 
-    public static int Count => Sync();
+    // demo cheat: hearts never run out and nothing is spent
+    public static bool Infinite { get => PlayerPrefs.GetInt("ds_lives_inf", 0) == 1; set { PlayerPrefs.SetInt("ds_lives_inf", value ? 1 : 0); PlayerPrefs.Save(); } }
+    public static int Count => Infinite ? Max : Sync();
     public static bool Full => Count >= Max;
     public static int SecondsToNext { get { if (Sync() >= Max) return 0; return Mathf.Max(0, (int)(RegenSec - (Now - Stamp))); } }
 
@@ -40,7 +42,7 @@ public static class Lives
     public static void Refill() { PlayerPrefs.SetInt(K, Max); PlayerPrefs.Save(); }
     public static void Reset() { PlayerPrefs.DeleteKey(K); PlayerPrefs.DeleteKey(KT); }
 
-    public static bool Costs(int lv) => lv > LevelLibrary.Onboarding && lv <= LevelLibrary.Count;
+    public static bool Costs(int lv) => !Infinite && lv > LevelLibrary.Onboarding && lv <= LevelLibrary.Count;
     public static string Clock(int s) => (s / 60).ToString("00") + ":" + (s % 60).ToString("00");
 }
 

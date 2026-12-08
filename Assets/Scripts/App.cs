@@ -11,6 +11,7 @@ public static class App
     public static GameController Game;
     public static SettingsPopup Settings;
     public static LivesPopup LivesPop;
+    public static CheatMenu Cheat;
 #if UNITY_WEBGL && !UNITY_EDITOR
     [System.Runtime.InteropServices.DllImport("__Internal")] static extern int DS_IsTouchDevice();
 #endif
@@ -70,6 +71,7 @@ public static class App
         Map = new GameObject("Map").AddComponent<MapScreen>(); Map.transform.SetParent(root.transform); Map.Build(Canvas.transform);
         Settings = new GameObject("SettingsCtl").AddComponent<SettingsPopup>(); Settings.transform.SetParent(root.transform); Settings.Build(Canvas.transform);
         LivesPop = LivesPopup.Build(Canvas.transform); LivesPop.transform.SetParent(root.transform);
+        Cheat = CheatMenu.Build(Canvas.transform); Cheat.transform.SetParent(root.transform);
         ShowMap();
         Game.StartCoroutine(Game.Prewarm());   // build block/duck templates in the background while the map is shown
     }

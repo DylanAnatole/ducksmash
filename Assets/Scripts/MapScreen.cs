@@ -142,6 +142,7 @@ public class MapScreen : MonoBehaviour
         {   // drawn logo (Gemini) instead of the text plate
             var logo = UIKit.Rect("Logo", headIn).gameObject.AddComponent<RawImage>(); logo.texture = logoTex; logo.raycastTarget = false;
             UIKit.Place(logo.rectTransform, 0, 0.5f, 225, 30, 370, 149);
+            CheatMenu.HookTaps(logo);   // 5 taps: demo menu
         }
         else
         {

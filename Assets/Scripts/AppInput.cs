@@ -7,6 +7,7 @@ public class AppInput : MonoBehaviour
     void Update()
     {
         if (!Input.GetKeyDown(KeyCode.Escape)) return;
+        if (App.Cheat != null && App.Cheat.IsOpen) { App.Cheat.Close(); return; }
         if (App.LivesPop != null && App.LivesPop.IsOpen) { App.LivesPop.Close(); return; }
         if (App.Settings != null && App.Settings.IsOpen) { Sfx.Play("click"); App.Settings.Close(); return; }
         if (App.Map != null && App.Map.AlbumOpen) { Sfx.Play("click"); App.Map.CloseAlbum(); return; }

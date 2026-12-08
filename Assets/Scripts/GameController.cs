@@ -121,6 +121,7 @@ public class GameController : MonoBehaviour
     readonly List<Zap> zaps = new List<Zap>();
     public bool Active { get; private set; }
     public bool InPlay => state == "play";
+    public RectTransform LevelPlateRt => levelPlate != null ? levelPlate.rectTransform : null;
     int level, moves, startMoves, shotSmash, streak, pushes, score, stars, reward;
     static float fever; static bool frenzyReady;
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -2165,6 +2166,16 @@ public class GameController : MonoBehaviour
         ShowPopup(true);
     }
 
+    // ---------- demo cheats (CheatMenu) ----------
+    public void CheatWin()
+    {   // smash every goal piece: the normal "tub cleared" path then runs (rush, stars, rewards)
+        if (state != "play") return;
+        target = null; foreach (var b in blocks.ToList()) if (b.alive && b.Goal) DestroyBlock(b);
+    }
+    public void CheatLose() { if (state != "play" || moving) return; target = null; moves = 0; Lose(); }
+    public int CurrentLevel => level;
+    public void CheatMoves(int n) { if (state != "play") return; moves += n; trayDirty = true; trayPulse = 1f; if (loaded == null && !moving) LoadDuck(false); PopText("+" + n + " VỊT!", new Vector2(120, 200), new Color(0.4f, 0.9f, 0.4f), 56); }
+
     // ---------- Duck Rush: leftover moves become free smashing shots ----------
     void StartRush()
     {
@@ -3926,6 +3937,7 @@ public class GameController : MonoBehaviour
         // level name on a plate whose art follows the tier (blue / red cat plate / purple cat plate)
         levelPlate = UIKit.SkinPanel(topIn, "bar_blue", "LevelPlate", 0.8f); UIKit.Place(levelPlate.rectTransform, 0, 0.5f, 283, 38, 216, 66);
         levelTxt = UIKit.Outlined(UIKit.Label(levelPlate.transform, "", 30, Color.white), new Color(0.08f, 0.1f, 0.3f, 0.85f), 3); levelTxt.rectTransform.offsetMin = new Vector2(0, 4);
+        CheatMenu.HookTaps(levelPlate);   // 5 taps: demo menu
         // goal bar: kit track + green fill, the count sits on the bar
         var ob = UIKit.SkinPanel(topIn, "bar_track", "ObjBar", 0.9f).rectTransform; UIKit.Place(ob, 0, 0.5f, 530, -46, 740, 62); RimLight(ob.GetComponent<Image>());   // long progress bar: how much of the tub is cleared
         var obIn = UIKit.TrackInner(ob, 0.9f);
@@ -4625,5 +4637,4 @@ public class GameController : MonoBehaviour
 
     void OnPopB() => Restart();   // B is always "play again"; the map has its own button (C)
 
-    public int Level => level;
 }
