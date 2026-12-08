@@ -100,7 +100,8 @@ public class GameController : MonoBehaviour
         return Vector2.zero;
     }
     bool portalTaught;
-    const float WHIRL_TURN = 11f;   // rad/s at the centre: a full-power pass bends ~25-30 deg, a soft one much more
+    const float WHIRL_TURN = 15f;   // rad/s at the centre (was 11: a pass bent only ~25-30 deg - players found the whirlpool did nothing)
+    const float WHIRL_PULL = 2600f;   // px/s^2 at the rim towards the centre: passing ducks are sucked in and slung round, a real curve shot
     // how fast (rad/s) the water turns a moving duck at this point; 0 outside every whirlpool
     float WhirlTurn(Vector2 p, out float depth)
     {
@@ -112,6 +113,18 @@ public class GameController : MonoBehaviour
             float k = 1 - dist / wh.r; w += WHIRL_TURN * k; depth = Mathf.Max(depth, k);
         }
         return w;
+    }
+    // pull towards each whirlpool's centre (strongest near the rim, fading to 0 in the eye so nobody sticks)
+    Vector2 WhirlPull(Vector2 p)
+    {
+        Vector2 a = Vector2.zero;
+        for (int i = 0; i < whirls.Count; i++)
+        {
+            var wh = whirls[i]; var to = wh.p - p; float dist = to.magnitude;
+            if (dist >= wh.r || dist < 1f) continue;
+            float k = dist / wh.r; a += to / dist * WHIRL_PULL * Mathf.Sin(k * Mathf.PI);
+        }
+        return a;
     }
     static Vector2 Rot(Vector2 v, float a) { float c = Mathf.Cos(a), s = Mathf.Sin(a); return new Vector2(v.x * c - v.y * s, v.x * s + v.y * c); }
     readonly List<Timer> timers = new List<Timer>();
@@ -1208,7 +1221,9 @@ public class GameController : MonoBehaviour
                 float om = WhirlTurn(d.p, out var dep);
                 if (om <= 0) { d.inWhirl = false; continue; }
                 if (!d.inWhirl) { d.inWhirl = true; Sfx.Play("splash", 0.6f, 0.7f); FxKit.Ripple(W(d.p), 0.9f); FxKit.Splash(W(d.p), 4, 0.7f); }
-                d.v = Rot(d.v, om * dt) * Mathf.Exp(-1.6f * dep * dt);   // turn + a little drag so nobody circles forever
+                float sp0 = d.v.magnitude;
+                d.v = Rot(d.v + WhirlPull(d.p) * dt, om * dt);
+                d.v = d.v.normalized * sp0 * Mathf.Exp(-0.5f * dep * dt);   // the pull bends, it doesn't speed up; light drag so nobody circles forever
             }
         if (flows.Count > 0 && (!moving || shotClock < 3.5f))   // after a few seconds the current lets go, so a turn never drags on
             for (int di = 0; di < ducks.Count; di++)
@@ -2957,7 +2972,7 @@ public class GameController : MonoBehaviour
         for (float st = 0; st < len; st += 6)
         {
             gp += gv * 6;
-            if (whirls.Count > 0 && d.kind != "rocket") { float om = WhirlTurn(gp, out _); if (om > 0) gv = Rot(gv, om * 6f / MAX_SPEED * 1.1f); }
+            if (whirls.Count > 0 && d.kind != "rocket") { float om = WhirlTurn(gp, out _); if (om > 0) gv = Rot((gv + WhirlPull(gp) * (6f / MAX_SPEED) / MAX_SPEED).normalized, om * 6f / MAX_SPEED * 1.1f); }
             if (flows.Count > 0 && d.kind != "rocket") { var fdir = FlowAt(gp); if (fdir != Vector2.zero) gv = (gv * MAX_SPEED + fdir * FLOW_ACC * 6f / MAX_SPEED).normalized; }
             if (TubWalls(ref gp, ref gv, d.r, 1f)) path?.Add(gp);
             foreach (var m in bumpers) if (CircleRect(gp, d.r, m, out var bh)) { gp += bh.n * bh.pen; Reflect(ref gv, bh.n, 1f); path?.Add(gp); }
@@ -3227,7 +3242,7 @@ public class GameController : MonoBehaviour
         for (float s = 0; s < len; s += stepL)
         {
             gp += gv * stepL;
-            if (whirls.Count > 0 && drag.kind != "rocket") { float om = WhirlTurn(gp, out _); if (om > 0) gv = Rot(gv, om * stepL / aimSpeed * 1.1f); }
+            if (whirls.Count > 0 && drag.kind != "rocket") { float om = WhirlTurn(gp, out _); if (om > 0) gv = Rot((gv + WhirlPull(gp) * (stepL / aimSpeed) / aimSpeed).normalized, om * stepL / aimSpeed * 1.1f); }
             if (flows.Count > 0 && drag.kind != "rocket") { var fdir = FlowAt(gp); if (fdir != Vector2.zero) gv = (gv * aimSpeed + fdir * FLOW_ACC * stepL / aimSpeed).normalized; }
             if (TubWalls(ref gp, ref gv, drag.r, 1f)) aimPath.Add(gp);
             foreach (var m in bumpers)

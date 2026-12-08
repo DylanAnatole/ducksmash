@@ -248,7 +248,7 @@ public static partial class LevelLibrary
                 foreach (var x in new[] { 150f, 230f, 310f, 390f }) d.blocks.Add(B("bathbomb", x, 495));
                 StoneRow(d, 190, 350, 545);
                 Mix(d, 70, 70, 390, 490, "soap", "glass"); Mix(d, 470, 470, 390, 490, "glass", "soap");
-                Whirl(d, 270, 650, 60);
+                Whirl(d, 270, 640, 95);   // 2026-12-08 whirl pass: bigger + a pull, so a shot past it really curls round the shield
                 return Ducks(d, "normal", "normal", "normal");
             case 22:   // HARD: ice lanes (2 hits) guard the middle; float rings above, a pipe straight up through
                 d.hint = "Phá băng, đẩy phao lên"; d.key = "ice";
@@ -286,7 +286,7 @@ public static partial class LevelLibrary
                 Fort(d, 270, 420, "down", "vase"); Treasure(d, 270, 420);   // treasure in the fort; vase shell (was 3-hit plates) for the 10-duck cap
                 Mix(d, 70, 150, 380, 500, "vase", "plates"); Mix(d, 390, 470, 380, 500, "plates", "vase");
                 d.blocks.Add(B("stone", 110, 545)); d.blocks.Add(B("stone", 430, 545));   // playtest "not hard enough": tougher side piles, a stone guards each   // shorter side piles for the 10-duck cap
-                Whirl(d, 270, 610, 62);
+                Whirl(d, 270, 620, 95);   // right under the fort door: everything from the docks passes through it
                 Ring(d, 130, 720); Ring(d, 410, 720);
                 // 2026-12-08 variety pass: the corner vault became a river along the top: a duck that reaches it is swept
                 // right into a bath-bomb pile in the far corner (the fort and the whirlpool decide whether it gets there)
@@ -349,7 +349,7 @@ public static partial class LevelLibrary
                 Fort(d, 400, 480, "left");
                 Mix(d, 70, 190, 300, 560, "plates", "vase", "soap");   // playtest "not hard enough": glass -> 3-hit plates
                 Mix(d, 230, 470, 240, 240, "plates", "glass", "vase");
-                Whirl(d, 430, 650, 52);
+                Whirl(d, 360, 690, 90);   // was tucked in the bottom-right corner where no shot went: now on the launcher line, it bends shots towards the fort door
                 Pipe(d, 110, 790, 460, 330);
                 // 2026-12-08 variety pass: the corner vault became a rack of parked ducks above the pile: break the rack
                 // and they scatter like billiard balls into the plates row and the fort's roof

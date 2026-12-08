@@ -268,7 +268,7 @@ public static partial class LevelLibrary
                 // 2026-12-08 "hard levels still not hard" pass: tougher layouts (d26 laser behind stones, no free bomb duck, half right fuse;
         // d29 plates pile; d25 plates side piles + stone guards), unlimited bot runs d26 3-7, d29 6-10, d25 5-10 -> budgets at about the median
         { 6, 5 }, { 7, 10 }, { 8, 6 }, { 9, 5 }, { 10, 10 }, { 11, 8 }, { 12, 6 }, { 13, 6 }, { 14, 6 }, { 15, 8 },
-        { 16, 5 }, { 17, 7 }, { 18, 7 }, { 19, 8 }, { 20, 9 }, { 21, 7 }, { 22, 10 }, { 23, 7 }, { 24, 10 }, { 25, 8 },
+        { 16, 5 }, { 17, 7 }, { 18, 7 }, { 19, 8 }, { 20, 9 }, { 21, 7 }, { 22, 10 }, { 23, 7 }, { 24, 10 }, { 25, 9 },
         { 26, 6 }, { 27, 8 }, { 28, 5 }, { 29, 10 }, { 30, 6 },
     };
     // (3-star par, 2-star par) in shots: ~best bot run / median bot run (clamped to the budget)
