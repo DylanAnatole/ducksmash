@@ -389,8 +389,8 @@ public static partial class LevelLibrary
                        // bank off the top wall, drop in; plates in the middle wait for the heavy duck (2nd in line)
                 d.hint = "Dội tường trên vào 2 cốc · vịt sắt phá đĩa";
                 Cup(d, 110, 300, "up", "soap", "glass"); Cup(d, 390, 300, "up", "glass", "soap");
-                Mix(d, 250, 290, 300, 300, "plates", "plates");   // between the cups: 3 hits each, or one from the heavy duck
-                Mix(d, 70, 110, 520, 600, "vase", "glass"); Mix(d, 430, 470, 520, 600, "glass", "vase");   // wall columns: off the bank lanes
+                Mix(d, 250, 290, 300, 300, "plates", "glass");   // between the cups (two plate stacks + noisy aim: lost at 13 with 2 left): 3 hits each, or one from the heavy duck
+                Mix(d, 70, 70, 520, 600, "glass", "soap"); Mix(d, 470, 470, 520, 600, "soap", "glass");   // wall columns: off the bank lanes (2 columns of vases ate the budget: bot lost at 13 with 4 left)
                 // (stone pegs in the middle were tried: they sat on every bank lane - no cup could be reached)
                 return Ducks(d, "normal", "heavy", "normal");
             case 33:   // MEDIUM lesson: SIDE-WALL BANK. Two standing cups low on the board, open towards the side walls:
@@ -403,7 +403,7 @@ public static partial class LevelLibrary
                 d.hint = "4 cốc: dội tường trên và 2 tường bên";
                 Cup(d, 70, 300, "up"); Cup(d, 430, 300, "up", "glass", "soap");   // flush on the walls: the bank lanes run well inside them
                 Cup(d, 150, 640, "left", "glass", "soap"); Cup(d, 390, 640, "right");
-                Mix(d, 70, 70, 420, 460, "plates"); Mix(d, 470, 470, 420, 460, "plates");
+                Mix(d, 70, 70, 420, 460, "plates", "glass"); Mix(d, 470, 470, 420, 460, "glass", "plates");   // one plate stack per wall: the heavy duck's job
                 Mix(d, 250, 290, 440, 440, "glass", "soap");
                 return Ducks(d, "normal", "normal", "heavy");
             default:   // 30 - EXTREME finale: the ducks are locked in a stone cage; the only ways out are the two pipes
