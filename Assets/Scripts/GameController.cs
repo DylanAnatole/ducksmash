@@ -1924,7 +1924,8 @@ public class GameController : MonoBehaviour
                 v.rotation = Quaternion.Euler(0, 180f + (i - (ks.Count - 1) / 2f) * -12f, 0);   // facing the player, fanned a little
                 var ring = v.Find("Ring"); if (ring) ring.gameObject.SetActive(false);
                 if (tmp.trail) tmp.trail.emitting = false;
-                RectTransform tag = null;   // no counters: the line itself is the info
+                // no counters: the line itself is the info; a special duck gets its name under its feet
+                RectTransform tag = ks[i] != "normal" ? MakeTag(Cap(KindTag(ks[i]) ?? ks[i]), KindColor(ks[i]), false) : null;
                 rugDucks.Add((ks[i], v, tag));
             }
         }
@@ -1939,9 +1940,8 @@ public class GameController : MonoBehaviour
             if (r.tag)
             {
                 r.tag.anchoredPosition = WorldToHud(new Vector3(basePos.x, -0.2f, rugZ - 0.46f));   // under its feet: the duck stays visible
-                var t = r.tag.GetComponentInChildren<Text>(); string tx = XStr(TrayCount(r.kind));
-                if (t && t.text != tx) t.text = tx;
-                r.tag.localScale = Vector3.one * (sel ? 1.12f : 0.95f);
+                r.tag.localScale = Vector3.one * (sel ? 1.0f : 0.85f);
+                bool tv = introTimer <= 0; if (r.tag.gameObject.activeSelf != tv) r.tag.gameObject.SetActive(tv);   // never on top of the level card
             }
         }
     }
