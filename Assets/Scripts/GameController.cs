@@ -1621,9 +1621,40 @@ public class GameController : MonoBehaviour
         rings.Add(new Ring { t = beam, m = beam.GetComponent<Renderer>().sharedMaterial, life = 0.4f, max = 0.4f, r0 = -1, c = new Color(0.85f, 0.75f, 1f, 0.9f) });
         Later(0.06f, () =>
         {
+            bool vault = false;
             foreach (var o in blocks.ToArray())
-                if (o.alive && (hz ? Mathf.Abs(o.p.y - b.p.y) < 22 : Mathf.Abs(o.p.x - b.p.x) < 22)) Damage(o, 99);
+                if (o.alive && (hz ? Mathf.Abs(o.p.y - b.p.y) < 22 : Mathf.Abs(o.p.x - b.p.x) < 22))
+                {
+                    if (!o.Hard && Sealed(o)) vault = true;
+                    Damage(o, 99);
+                }
+            if (vault) { BigText("MỞ KÉT!", new Color(1f, 0.85f, 0.3f)); Sfx.Play("combo", 0.8f, 1.2f); }   // the key-laser puzzle (level 28/30) pays off out loud
         });
+    }
+
+    // a piece walled in by stone on all four sides (a sealed vault cell): only a laser or a blast can reach it
+    bool Sealed(Block o)
+    {
+        int walls = 0;
+        foreach (var d in new[] { new Vector2(40, 0), new Vector2(-40, 0), new Vector2(0, 40), new Vector2(0, -40) })
+        {
+            var q = o.p + d; bool hit = false;
+            foreach (var s in blocks) if (s.alive && s.type == "stone" && (s.p - q).sqrMagnitude < 100) { hit = true; break; }
+            if (!hit) foreach (var s in blocks) if (s.alive && s != o && !s.Hard && (s.p - q).sqrMagnitude < 100 && Sealed1(s, o)) { hit = true; break; }
+            if (hit) walls++;
+        }
+        return walls == 4;
+    }
+    // a neighbour inside the same vault counts as wall (2-cell vaults): it must itself touch stone on its other three sides
+    bool Sealed1(Block s, Block from)
+    {
+        int w = 0;
+        foreach (var d in new[] { new Vector2(40, 0), new Vector2(-40, 0), new Vector2(0, 40), new Vector2(0, -40) })
+        {
+            var q = s.p + d; if ((from.p - q).sqrMagnitude < 100) continue;
+            foreach (var t in blocks) if (t.alive && t.type == "stone" && (t.p - q).sqrMagnitude < 100) { w++; break; }
+        }
+        return w == 3;
     }
 
     static Vector2 hzLine(Block b, float f) => b.dir == "h" ? new Vector2(Mathf.Lerp(TX, TX + TW, f), b.p.y) : new Vector2(b.p.x, Mathf.Lerp(TY, TY + TH, f));
