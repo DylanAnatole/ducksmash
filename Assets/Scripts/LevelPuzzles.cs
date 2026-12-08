@@ -382,9 +382,10 @@ public static partial class LevelLibrary
             case 31:   // MEDIUM lesson: TOP-WALL BANK. Two cups open to the top wall: a straight shot hits stone,
                        // aim at the wall above the cup and it drops in
                 d.hint = "Cốc mở phía trên: bắn dội tường trên cho rơi vào";
-                Cup(d, 110, 330, "up", "soap", "glass"); Cup(d, 390, 330, "up", "glass", "soap");
-                Mix(d, 190, 350, 560, 560, "soap", "glass", "vase");
-                return Ducks(d, "normal", "normal", "normal");
+                Cup(d, 110, 340, "up", "soap", "glass"); Cup(d, 390, 340, "up", "glass", "soap");
+                Mix(d, 230, 310, 600, 600, "soap", "glass", "vase");   // narrow + low: off the cross-court bank lanes
+                Duck(d, 90, 805); Duck(d, 270, 805); Duck(d, 450, 805);   // wide docks: the cross-court bank is the easy lane (docks at 150-390: perfect-aim bot lost with 3 left)
+                return d;
             case 32:   // HARD: two cups open to the top wall behind a field of stone pegs - find the lane between the pegs,
                        // bank off the top wall, drop in; plates in the middle wait for the heavy duck (2nd in line)
                 d.hint = "Dội tường trên vào 2 cốc · vịt sắt phá đĩa";

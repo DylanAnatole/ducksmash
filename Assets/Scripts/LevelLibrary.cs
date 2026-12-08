@@ -274,7 +274,7 @@ public static partial class LevelLibrary
         { 16, 5 }, { 17, 7 }, { 18, 7 }, { 19, 8 }, { 20, 9 }, { 21, 7 }, { 22, 10 }, { 23, 7 }, { 24, 10 }, { 25, 10 },
         { 26, 6 }, { 27, 8 }, { 28, 5 }, { 29, 10 }, { 30, 6 },
         // 2026-12-08 skill pass (bot with +-1.5 deg aim noise, unlimited ducks): d31 4-5, d32 13-14 (perfect aim 12), d33 3, d34 14+ (perfect aim 5)
-        { 31, 7 }, { 32, 14 }, { 33, 6 }, { 34, 14 }, { 35, 10 },   // real budget, +-1 deg aim noise: 13 lost with 2 left, 11 lost with 4 left -> 14 each
+        { 31, 8 }, { 32, 14 }, { 33, 6 }, { 34, 14 }, { 35, 10 },   // real budget, +-1 deg aim noise: 13 lost with 2 left, 11 lost with 4 left -> 14 each
     };
     // (3-star par, 2-star par) in shots: ~best bot run / median bot run (clamped to the budget)
     static readonly Dictionary<int, (int, int)> ParTable = new Dictionary<int, (int, int)>
