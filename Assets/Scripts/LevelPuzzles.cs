@@ -252,13 +252,13 @@ public static partial class LevelLibrary
                 Fill(d, "soap", 190, 350, 790, 790);
                 Duck(d, 150, 260); Duck(d, 270, 240, "heavy"); Duck(d, 390, 260);
                 return d;
-            case 24:   // MEDIUM: three stacked shelves; the middle one carries bath bombs, so dropping it shakes the shelves above and below
-                // 2026-12-08 hook pass 2: the first shot cleared 26% (each shelf fell alone, 110 apart) -> shelves 80 apart, bombs in the middle one
+            case 24:   // MEDIUM: three narrow shelves; ducks on both side walls level with the legs
+                // (2026-12-08: shelves 80 apart with bombs on the middle one were tried - the bot lost 3/4 with 6 pieces stuck -> original layout kept)
                 d.hint = "Bắn ngang gãy chân kệ"; d.key = "screw";
                 Mix(d, 150, 390, 250, 290, "vase", "glass", "soap");
-                d.blocks.AddRange(Shelf(270, 430, 300, "vase", "glass", "vase", "glass", "vase"));
-                d.blocks.AddRange(Shelf(270, 510, 300, "glass", "bathbomb", "plates", "bathbomb", "glass"));
-                d.blocks.AddRange(Shelf(270, 590, 300, "soap", "vase", "soap", "vase", "soap"));
+                d.blocks.AddRange(Shelf(270, 400, 300, "vase", "glass", "vase", "glass", "vase"));
+                d.blocks.AddRange(Shelf(270, 510, 300, "glass", "plates", "glass", "plates", "glass"));
+                d.blocks.AddRange(Shelf(270, 620, 300, "soap", "vase", "soap", "vase", "soap"));
                 Fill(d, "soap", 150, 390, 760, 760);
                 Duck(d, 62, 455, "heavy"); Duck(d, 478, 455); Duck(d, 62, 570); Duck(d, 478, 570);
                 return d;
@@ -305,6 +305,7 @@ public static partial class LevelLibrary
                 // 2026-12-08 hook pass 2: first shot 19-55% -> a bomb fuse through the pile's middle that the side bombs feed into
                 foreach (var y in new[] { 460f, 540f, 620f }) Swap(d, 230, y, "bathbomb");
                 Swap(d, 310, 540, "bathbomb");
+                Swap(d, 190, 440, "bathbomb"); Swap(d, 310, 620, "bathbomb"); Swap(d, 350, 660, "bathbomb");   // fuse ends sit on the side ducks' straight lines (y 440 left, 660 right)
                 MovingPad(d, 270, 820, 150, 14, 110, 1.4f);
                 Duck(d, 70, 440); Duck(d, 70, 660, "heavy"); Duck(d, 470, 440, "heavy"); Duck(d, 470, 660);
                 return d;
@@ -329,6 +330,9 @@ public static partial class LevelLibrary
                 Mix(d, 70, 70, 340, 580, "plates", "vase", "glass");
                 Mix(d, 470, 470, 340, 580, "vase", "plates", "glass");
                 d.blocks.Add(B("bathbomb", 70, 290)); d.blocks.Add(B("bathbomb", 470, 290));
+                // 2026-12-08 pass 2: the bot lost 2/3 with 1-2 left -> the LEFT pipe exit pays off: bomb -> bomb -> bomb -> the side laser fires across the fort
+                // (fuses on both sides made the finale a 2-shot level)
+                Swap(d, 70, 340, "bathbomb"); Swap(d, 70, 420, "bathbomb");
                 foreach (var b in d.blocks) if ((b.x == 70 || b.x == 470) && b.y == 460) { b.type = "laser"; b.dir = "h"; b.r = 16; }
                 return d;
         }
