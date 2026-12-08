@@ -261,9 +261,10 @@ public static partial class LevelLibrary
         // 2026-12-08 pass 3: 28's fuse fixed (a bomb sat off-grid); a flat side shot now clears 70-76% (the bot's angled search misses it and still needs 3) -> 6 ducks; 26 (d18) lighter front: 84% first shot, 3-4 -> par (3,4), 7 ducks
         // 2026-12-08 pass 5: 21 (d29, Hard) lost 1/3 with 1 left at 8 -> 9
         // 2026-12-08 booster pass: hard levels got a stone vault (the "1 left" spot) - bot lost 3/4 on 10 and 15, 2/4 on 21, nearly always with 1 piece left -> +1 duck each (15, 26, 29; 26 +3 after 1/6 and 2/6 reruns) so it is ~half wins, half near-misses
+        // 2026-12-08 sweep 5: 18 (d27, Medium) lost 1/3 with 3 left at 7 -> 8; 27 (d23, Easy) used all 6 -> 7
         { 6, 5 }, { 7, 10 }, { 8, 6 }, { 9, 5 }, { 10, 10 }, { 11, 8 }, { 12, 6 }, { 13, 6 }, { 14, 6 }, { 15, 7 },
-        { 16, 5 }, { 17, 7 }, { 18, 7 }, { 19, 8 }, { 20, 9 }, { 21, 7 }, { 22, 10 }, { 23, 6 }, { 24, 10 }, { 25, 10 },
-        { 26, 8 }, { 27, 7 }, { 28, 5 }, { 29, 10 }, { 30, 6 },
+        { 16, 5 }, { 17, 7 }, { 18, 7 }, { 19, 8 }, { 20, 9 }, { 21, 7 }, { 22, 10 }, { 23, 7 }, { 24, 10 }, { 25, 10 },
+        { 26, 8 }, { 27, 8 }, { 28, 5 }, { 29, 10 }, { 30, 6 },
     };
     // (3-star par, 2-star par) in shots: ~best bot run / median bot run (clamped to the budget)
     static readonly Dictionary<int, (int, int)> ParTable = new Dictionary<int, (int, int)>

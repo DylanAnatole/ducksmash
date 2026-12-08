@@ -2216,6 +2216,7 @@ public class GameController : MonoBehaviour
             if (first) introBody.text += "\n<size=30><color=" + LevelLibrary.TierHex(tr) + "><b>Màn " + LevelLibrary.TierName(tr).ToUpper() + " đầu tiên · ngắm kỹ rồi bắn!</b></color></size>";
         }
         if (helpMoves > 0) introBody.text += "\n<size=30><color=#2e9e52><b>Tặng thêm " + helpMoves + " vịt cho lần này!</b></color></size>";
+        if (HasVault()) introBody.text += "\n<size=30><color=#7048e8><b>Két đá: bắn dội tường trên, hoặc 1 nhát Búa</b></color></size>";   // the booster is named up front, not only on the lose screen
         // unlock level: teach how to earn the new duck and how it works, and give one free copy to try
         var nw = LevelLibrary.NewSpecialAt(level);
         if (nw != null)
@@ -2523,6 +2524,19 @@ public class GameController : MonoBehaviour
     // near-miss booster rescue: on the lose screen, offer the ONE booster that finishes the level from here -
     // Búa for a single piece, Bom nước when every piece left sits inside one blast. Hard levels lead with it.
     string rescueK;
+    // a stone vault (LevelPuzzles.Vault): a goal piece with stone left, right and below it
+    bool HasVault()
+    {
+        foreach (var b in blocks)
+        {
+            if (!b.alive || !b.Goal) continue;
+            int n = 0;
+            foreach (var o in blocks)
+                if (o.alive && o.type == "stone" && ((o.p - (b.p + new Vector2(-40, 0))).sqrMagnitude < 4 || (o.p - (b.p + new Vector2(40, 0))).sqrMagnitude < 4 || (o.p - (b.p + new Vector2(0, 40))).sqrMagnitude < 4)) n++;
+            if (n == 3) return true;
+        }
+        return false;
+    }
     string RescueBooster()
     {
         if (level <= LevelLibrary.Onboarding || LevelLibrary.IsSandbox(level) || bossBlock != null && bossBlock.alive) return null;
