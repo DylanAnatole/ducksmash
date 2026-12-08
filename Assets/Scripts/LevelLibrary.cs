@@ -262,9 +262,12 @@ public static partial class LevelLibrary
         // 2026-12-08 pass 5: 21 (d29, Hard) lost 1/3 with 1 left at 8 -> 9
         // 2026-12-08 booster pass: hard levels got a stone vault (the "1 left" spot) - bot lost 3/4 on 10 and 15, 2/4 on 21, nearly always with 1 piece left -> +1 duck each (15, 26, 29; 26 +3 after 1/6 and 2/6 reruns) so it is ~half wins, half near-misses
         // 2026-12-08 sweep 5: 18 (d27, Medium) lost 1/3 with 3 left at 7 -> 8; 27 (d23, Easy) used all 6 -> 7
+        // 2026-12-08 variety pass: the corner vault on every Khó level is gone - each hard level now has its own twist
+        // (d15 hanging shelf over the forts, d26 a laser under the stone lid, d29 a rack of bait ducks, d25 a river along the top);
+        // unlimited-duck bot runs: d15 8-19 (it stalls on the two front vases - a straight shot for a player), d26 3-5, d29 4-6, d25 7-8 -> 26: 7, 29: 8
         { 6, 5 }, { 7, 10 }, { 8, 6 }, { 9, 5 }, { 10, 10 }, { 11, 8 }, { 12, 6 }, { 13, 6 }, { 14, 6 }, { 15, 7 },
         { 16, 5 }, { 17, 7 }, { 18, 7 }, { 19, 8 }, { 20, 9 }, { 21, 7 }, { 22, 10 }, { 23, 7 }, { 24, 10 }, { 25, 10 },
-        { 26, 8 }, { 27, 8 }, { 28, 5 }, { 29, 10 }, { 30, 6 },
+        { 26, 7 }, { 27, 8 }, { 28, 5 }, { 29, 8 }, { 30, 6 },
     };
     // (3-star par, 2-star par) in shots: ~best bot run / median bot run (clamped to the budget)
     static readonly Dictionary<int, (int, int)> ParTable = new Dictionary<int, (int, int)>
@@ -272,7 +275,7 @@ public static partial class LevelLibrary
         { 1, (1, 2) }, { 2, (1, 2) }, { 3, (2, 3) }, { 4, (3, 4) }, { 5, (3, 4) },
         { 6, (2, 3) }, { 7, (4, 5) }, { 8, (2, 3) }, { 9, (2, 3) }, { 10, (5, 7) }, { 11, (3, 4) }, { 12, (2, 3) }, { 13, (2, 3) },
         { 14, (2, 3) }, { 15, (5, 5) }, { 16, (3, 4) }, { 17, (4, 5) }, { 18, (3, 4) }, { 19, (3, 4) }, { 20, (5, 6) }, { 21, (3, 4) },
-        { 22, (4, 6) }, { 23, (3, 3) }, { 24, (5, 7) }, { 25, (10, 10) }, { 26, (4, 4) }, { 27, (4, 5) }, { 28, (2, 3) }, { 29, (6, 7) }, { 30, (3, 5) },
+        { 22, (4, 6) }, { 23, (3, 3) }, { 24, (5, 7) }, { 25, (7, 8) }, { 26, (4, 5) }, { 27, (4, 5) }, { 28, (2, 3) }, { 29, (4, 5) }, { 30, (3, 5) },
     };
 
     static LevelDef L(int moves, string hint, params (float x, float y, string k)[] ducks)

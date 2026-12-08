@@ -178,12 +178,14 @@ public static partial class LevelLibrary
                 Mix(d, 70, 110, 450, 650, "glass", "soap"); Mix(d, 430, 470, 450, 650, "soap", "glass");
                 return Ducks(d, "normal", "normal", "normal");
             case 15:   // HARD milestone: two fortresses, doors facing the launcher (side doors left the bot 0/7 - nothing could reach the back rows)
-                d.hint = "Bắn vào cửa pháo đài"; d.key = "bathbomb";
+                d.hint = "Mở cửa pháo đài, bắn gãy kệ treo"; d.key = "screw";
                 Fort(d, 130, 460, "down", "plates"); Fort(d, 410, 460, "down", "plates");
                 d.blocks.Add(B("bathbomb", 270, 300)); d.blocks.Add(B("soap", 230, 290)); d.blocks.Add(B("glass", 310, 290));   // top: a bath-bomb cluster right over the corridor (a full row up there was out of reach behind the forts)
                 // 2026-12-08 curve pass: an extra top row (any width) pushed the bot to 7-10 shots and lost 2/4 -> layout kept; the budget makes it Khó (MovesTable 15)
                 Mix(d, 110, 430, 680, 680, "soap", "vase", "glass");
-                Vault(d, 110, 230);   // 2026-12-08 booster pass: the "1 left" spot of the first Khó level
+                // 2026-12-08 variety pass: the corner vault (same on every Khó level) became a hanging shelf over the corridor:
+                // its legs sit at the top corners, reachable only by banking out of the corridor -> snap both and it lands on the bombs
+                d.blocks.AddRange(Shelf(270, 235, 300, "vase", "bathbomb", "glass", "bathbomb", "vase"));   // legs at x 136 / 404: an angled shot out of the corridor (380 wide = legs in the corners, bot 9-25 shots)
                 Duck(d, 270, 420); Duck(d, 270, 520, "heavy"); Duck(d, 270, 805);
                 return d;
 
@@ -279,18 +281,21 @@ public static partial class LevelLibrary
                 Duck(d, 62, 455, "heavy"); Duck(d, 478, 455); Duck(d, 62, 570); Duck(d, 478, 570);
                 return d;
             case 25:   // EXTREME milestone: the fort's door faces a whirlpool; ducks come from the side walls and from below
-                d.hint = "Xoáy cuốn vào cửa";
+                d.hint = "Xoáy cuốn vào cửa · dòng nước trên đỉnh";
                 Fort(d, 270, 420, "down", "vase"); Treasure(d, 270, 420);   // treasure in the fort; vase shell (was 3-hit plates) for the 10-duck cap
                 Mix(d, 70, 150, 380, 500, "vase", "glass"); Mix(d, 390, 470, 380, 500, "glass", "vase");   // shorter side piles for the 10-duck cap
                 Whirl(d, 270, 610, 62);
                 Ring(d, 130, 720); Ring(d, 410, 720);
-                Vault(d, 90, 250);   // 2026-12-08 booster pass
+                // 2026-12-08 variety pass: the corner vault became a river along the top: a duck that reaches it is swept
+                // right into a bath-bomb pile in the far corner (the fort and the whirlpool decide whether it gets there)
+                Flow(d, 240, 250, 380, 56, "right");
+                Mix(d, 470, 470, 210, 330, "vase", "glass", "bathbomb", "glass"); d.blocks.Add(B("plates", 430, 210));
                 Duck(d, 62, 630, "heavy"); Duck(d, 478, 630); Duck(d, 270, 800, "bomb");
                 return d;
 
             // ---------------- 26-30 ----------------
             case 26:   // MEDIUM: ducks in the middle, a bath-bomb chain on each side - shoot sideways to light them
-                d.hint = "Bắn ngang châm dây bom"; d.key = "bathbomb";
+                d.hint = "Laser dọc xuyên nắp đá"; d.key = "laser";
                 Pic(d, "rainbow", 14, 205);
                 foreach (var p in new[] { new Vector2(80, 650), new Vector2(150, 575), new Vector2(80, 500), new Vector2(150, 425) }) d.blocks.Add(B("bathbomb", p.x, p.y));
                 foreach (var p in new[] { new Vector2(460, 650), new Vector2(390, 575), new Vector2(460, 500), new Vector2(390, 425) }) d.blocks.Add(B("bathbomb", p.x, p.y));
@@ -298,7 +303,9 @@ public static partial class LevelLibrary
                 Mix(d, 70, 470, 380, 380, "glass", "soap", "vase");
                 StoneRow(d, 190, 350, 335);   // 2026-12-08 curve pass: the second Khó peak took 4 shots -> the picture now needs angled shots round a stone lid
                 Mix(d, 230, 310, 760, 800, "plates", "glass", "soap");
-                Vault(d, 90, 250);   // 2026-12-08 booster pass
+                // 2026-12-08 variety pass: no corner vault - an upright laser right under the stone lid: hit one and it
+                // wipes its whole column through the lid's picture (the lid stops straight shots, the lasers are the way in)
+                d.blocks.RemoveAll(b => b.x == 230 && b.y == 380); d.blocks.Add(LZ(230, 380, "v"));   // one laser (two made it a 3-shot Khó)
                 Duck(d, 270, 440); Duck(d, 270, 530, "bomb"); Duck(d, 270, 620);
                 return d;
             case 27:   // MEDIUM: a duck inside a laser grid; two more on the side walls; a pipe pops out at the grid corner
@@ -329,7 +336,7 @@ public static partial class LevelLibrary
                 Duck(d, 70, 440); Duck(d, 70, 660, "heavy"); Duck(d, 470, 440, "heavy"); Duck(d, 470, 660);
                 return d;
             case 29:   // HARD: domino -> laser -> fort; two ducks stand in the alley between the pile and the fort
-                d.hint = "Domino → laser → bom"; d.key = "domino";
+                d.hint = "Domino → laser → bom · húc đàn vịt"; d.key = "domino";
                 Snake(d, 2, new Vector2(70, 640), new Vector2(250, 640));
                 d.blocks.Add(LZ(272, 640, "v"));
                 Fort(d, 400, 480, "left");
@@ -337,7 +344,9 @@ public static partial class LevelLibrary
                 Mix(d, 230, 470, 240, 240, "plates", "glass", "vase");
                 Whirl(d, 430, 650, 52);
                 Pipe(d, 110, 790, 460, 330);
-                Vault(d, 90, 225);   // 2026-12-08 booster pass
+                // 2026-12-08 variety pass: the corner vault became a rack of parked ducks above the pile: break the rack
+                // and they scatter like billiard balls into the plates row and the fort's roof
+                Bait(d, 110, 255, 150, 255, 130, 220, 170, 220);
                 Duck(d, 255, 430); Duck(d, 255, 530, "bomb"); Duck(d, 270, 800, "heavy");
                 return d;
             default:   // 30 - EXTREME finale: the ducks are locked in a stone cage; the only ways out are the two pipes
