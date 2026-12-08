@@ -24,7 +24,7 @@ public class MapScreen : MonoBehaviour
         if (bgArt != null)
         {   // drawn bathroom backdrop (Gemini), cropped to fill any screen shape
             var ba = UIKit.Rect("BgArt", root).gameObject.AddComponent<RawImage>(); ba.texture = bgArt; ba.raycastTarget = false;
-            ba.color = new Color(0.24f, 0.29f, 0.5f);   // dimmed to a night bathroom: the level nodes and the path pop on it
+            ba.color = new Color(0.36f, 0.43f, 0.68f);   // 2026-12-08 brighter (was 0.24,0.29,0.5: murky); still dimmed to a night bathroom: the level nodes and the path pop on it
             ba.rectTransform.anchorMin = ba.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
             var fit = ba.gameObject.AddComponent<AspectRatioFitter>(); fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent; fit.aspectRatio = (float)bgArt.width / bgArt.height;
         }
