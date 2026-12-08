@@ -3000,7 +3000,7 @@ public class GameController : MonoBehaviour
     readonly List<Vector2> hintPath = new List<Vector2>();
     readonly HashSet<Block> simHits = new HashSet<Block>();
     float idleT; int hintSearch = -1, hintBestDuck = -1; float hintBestScore; Vector2 hintBestDir; bool hintReady, hintShown;
-    const int HINT_ANGLES = 24;
+    const int HINT_ANGLES = 240;   // 1.5 deg: bank shots into cups / onto key lasers have ~2 deg windows (24 = 15 deg steps never found them)
     int predJump = -1;
 
     // cheap straight-line prediction (same rules as the aim preview); weights chain-reaction blocks higher
@@ -3041,7 +3041,7 @@ public class GameController : MonoBehaviour
 
     float PredictShot(Duck d, Vector2 dir, List<Vector2> path)
     {
-        Vector2 gp = d.p, gv = dir; float len = 260 + MAX_PULL * 4.5f + (path == null ? DebugSeeFar : 0), score = 0; simHits.Clear();
+        Vector2 gp = d.p, gv = dir; float len = 260 + MAX_PULL * 4.5f + (path == null ? Mathf.Max(DebugSeeFar, 600f) : path == hintPath ? 600f : 0), score = 0;   // the hint search/path see long bank shots (cups, key lasers); the player's own aim line stays short simHits.Clear();
         path?.Clear(); path?.Add(gp);
         int dmg = d.kind == "rocket" ? 3 : d.Dmg; float r2 = 0; bool jumped = false; if (path != null) predJump = -1; predBounces = 0;
         for (float st = 0; st < len; st += 6)
@@ -3135,7 +3135,7 @@ public class GameController : MonoBehaviour
         if (hintSearch >= 0 && loaded != null)
         {   // a few candidates per frame so the search never causes a hitch; tries every dock
             int total = docks.Count * HINT_ANGLES; var home = loaded.p;
-            for (int k = 0; k < 4 && hintSearch < total; k++, hintSearch++)
+            for (int k = 0; k < 4 && hintSearch < total; k++, hintSearch++)   // ~0.8 ms each in the editor with the long hint reach: 4 a frame stays smooth on phones
             {
                 int di = hintSearch / HINT_ANGLES;
                 float a = (level <= LevelLibrary.Onboarding ? Mathf.Lerp(-165f, -15f, (hintSearch % HINT_ANGLES) / (HINT_ANGLES - 1f))   // upward fan (sim y points down)
