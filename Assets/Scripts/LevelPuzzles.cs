@@ -284,7 +284,8 @@ public static partial class LevelLibrary
             case 25:   // EXTREME milestone: the fort's door faces a whirlpool; ducks come from the side walls and from below
                 d.hint = "Xoáy cuốn vào cửa · dòng nước trên đỉnh";
                 Fort(d, 270, 420, "down", "vase"); Treasure(d, 270, 420);   // treasure in the fort; vase shell (was 3-hit plates) for the 10-duck cap
-                Mix(d, 70, 150, 380, 500, "vase", "glass"); Mix(d, 390, 470, 380, 500, "glass", "vase");   // shorter side piles for the 10-duck cap
+                Mix(d, 70, 150, 380, 500, "vase", "plates"); Mix(d, 390, 470, 380, 500, "plates", "vase");
+                d.blocks.Add(B("stone", 110, 545)); d.blocks.Add(B("stone", 430, 545));   // playtest "not hard enough": tougher side piles, a stone guards each   // shorter side piles for the 10-duck cap
                 Whirl(d, 270, 610, 62);
                 Ring(d, 130, 720); Ring(d, 410, 720);
                 // 2026-12-08 variety pass: the corner vault became a river along the top: a duck that reaches it is swept
@@ -299,7 +300,8 @@ public static partial class LevelLibrary
                 d.hint = "Laser dọc xuyên nắp đá"; d.key = "laser";
                 Pic(d, "rainbow", 14, 205);
                 foreach (var p in new[] { new Vector2(80, 650), new Vector2(150, 575), new Vector2(80, 500), new Vector2(150, 425) }) d.blocks.Add(B("bathbomb", p.x, p.y));
-                foreach (var p in new[] { new Vector2(460, 650), new Vector2(390, 575), new Vector2(460, 500), new Vector2(390, 425) }) d.blocks.Add(B("bathbomb", p.x, p.y));
+                foreach (var p in new[] { new Vector2(460, 650), new Vector2(390, 575) }) d.blocks.Add(B("bathbomb", p.x, p.y));
+                d.blocks.Add(B("plates", 460, 500)); d.blocks.Add(B("plates", 390, 425));   // playtest "not hard": the right fuse is half as long (bot cleared 95 pieces in 3)
                 Mix(d, 80, 150, 720, 760, "glass", "vase"); Mix(d, 390, 460, 720, 760, "vase", "glass");
                 Mix(d, 70, 470, 380, 380, "glass", "soap", "vase");
                 StoneRow(d, 190, 350, 335);   // 2026-12-08 curve pass: the second Khó peak took 4 shots -> the picture now needs angled shots round a stone lid
@@ -307,7 +309,11 @@ public static partial class LevelLibrary
                 // 2026-12-08 variety pass: no corner vault - an upright laser right under the stone lid: hit one and it
                 // wipes its whole column through the lid's picture (the lid stops straight shots, the lasers are the way in)
                 d.blocks.RemoveAll(b => b.x == 230 && b.y == 380); d.blocks.Add(LZ(230, 380, "v"));   // one laser (two made it a 3-shot Khó)
-                Duck(d, 270, 440); Duck(d, 270, 530, "bomb"); Duck(d, 270, 620);
+                // "still not hard" (playtest 2026-12-08): stones in front of the laser - a straight shot from the docks can't touch it,
+                // it takes a bank off a side wall; the rest of the front row turns to tough plates
+                d.blocks.Add(B("stone", 230, 425)); d.blocks.Add(B("stone", 190, 425));
+                foreach (var b in d.blocks) if (b.y == 380 && b.type != "laser" && (b.x == 70 || b.x == 150 || b.x == 310 || b.x == 390 || b.x == 470)) b.type = "plates";
+                Duck(d, 270, 440); Duck(d, 270, 530, "heavy"); Duck(d, 270, 620);   // no free bomb duck: it tore through the picture
                 return d;
             case 27:   // MEDIUM: a duck inside a laser grid; two more on the side walls; a pipe pops out at the grid corner
                 d.hint = "Laser xoá cả hàng"; d.key = "laser";
@@ -341,7 +347,7 @@ public static partial class LevelLibrary
                 Snake(d, 2, new Vector2(70, 640), new Vector2(250, 640));
                 d.blocks.Add(LZ(272, 640, "v"));
                 Fort(d, 400, 480, "left");
-                Mix(d, 70, 190, 300, 560, "glass", "vase", "soap");
+                Mix(d, 70, 190, 300, 560, "plates", "vase", "soap");   // playtest "not hard enough": glass -> 3-hit plates
                 Mix(d, 230, 470, 240, 240, "plates", "glass", "vase");
                 Whirl(d, 430, 650, 52);
                 Pipe(d, 110, 790, 460, 330);
