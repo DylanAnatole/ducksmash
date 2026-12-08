@@ -428,13 +428,16 @@ public static partial class LevelLibrary
                 Duck(d, 235, 800, "heavy"); Duck(d, 305, 800, "bomb"); Duck(d, 270, 845);
                 Fort(d, 270, 460, "up", "vase"); Treasure(d, 270, 460);
                 Mix(d, 150, 390, 240, 240, "glass", "soap", "vase", "plates");
-                Mix(d, 70, 70, 340, 580, "plates", "vase", "glass");
-                Mix(d, 470, 470, 340, 580, "vase", "plates", "glass");
+                Mix(d, 70, 70, 340, 460, "plates", "vase", "glass");   // columns end level with the fort: the bottom cells were out of reach from the pipes
+                Mix(d, 470, 470, 340, 460, "vase", "plates", "glass");
                 d.blocks.Add(B("bathbomb", 70, 290)); d.blocks.Add(B("bathbomb", 470, 290));
                 // 2026-12-08 pass 2: the bot lost 2/3 with 1-2 left -> the LEFT pipe exit pays off: bomb -> bomb -> bomb -> the side laser fires across the fort
                 // (fuses on both sides made the finale a 2-shot level)
-                Swap(d, 70, 340, "bathbomb"); Swap(d, 70, 420, "bathbomb");
-                foreach (var b in d.blocks) if ((b.x == 70 || b.x == 470) && b.y == 460) { b.type = "laser"; b.dir = "h"; b.r = 16; }
+                // 2026-12-08 overhaul: no free fuse into the laser (noisy bot cleared the finale in 3 of 6; with no laser at all it
+                // was still stuck at 18 shots) - one KEY laser on the left wall, level with the fort: hit it yourself and it fires across
+                foreach (var b in d.blocks) if (b.x == 70 && b.y == 460) { b.type = "laser"; b.dir = "h"; b.r = 16; }
+                d.blocks.Add(LZ(470, 500, "h"));   // second key, right wall, level with the fort's bottom row (its corners were out of reach: the bot stalled 16 shots on one)
+                d.hint = "2 laser chìa khoá: chui cống bắn trúng cả hai";
                 return d;
         }
     }
