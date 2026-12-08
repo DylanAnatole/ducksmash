@@ -281,6 +281,9 @@ public class GameController : MonoBehaviour
     readonly Dictionary<string, Text> boostTxt = new Dictionary<string, Text>();
     readonly Dictionary<string, Image> boostImg = new Dictionary<string, Image>(); readonly Dictionary<string, bool> boostSkin = new Dictionary<string, bool> { { "hammer", false }, { "bomb", false }, { "moves", false } };
     readonly Dictionary<string, Text> boostBadge = new Dictionary<string, Text>(); readonly Dictionary<string, Image> boostBadgeImg = new Dictionary<string, Image>();
+    readonly Dictionary<string, Image> boostDisc = new Dictionary<string, Image>(), boostGlow = new Dictionary<string, Image>(), boostPrice = new Dictionary<string, Image>();
+    readonly Dictionary<string, Text> boostPriceTxt = new Dictionary<string, Text>(); readonly Dictionary<string, RawImage> boostIcon = new Dictionary<string, RawImage>();
+    RectTransform boostTip, boostTipArrow; Text boostTipTxt;
     Transform aimRoot; readonly List<Transform> aimDots = new List<Transform>(); Transform aimX; LineRenderer band;
 
     // =====================================================================
@@ -2560,14 +2563,14 @@ public class GameController : MonoBehaviour
     void UseBooster(string k)
     {
         if (moving || state != "play") return;
-        if (target == k) { target = null; return; }
+        if (target == k) { target = null; Sfx.Play("squeak", 0.4f, 0.8f); return; }
         if (SaveData.GetBoost(k) <= 0)
         {
             if (SaveData.Coins >= PRICE[k]) { SaveData.Coins -= PRICE[k]; SaveData.SetBoost(k, 1); PopText("Mua " + BNAME[k] + "!", new Vector2(270, 840), new Color(1f, 0.88f, 0.3f), 44); Sfx.Play("coin"); }
             else { PopText("Không đủ xu!", new Vector2(270, 840), new Color(1f, 0.35f, 0.2f), 44); Sfx.Play("squeak", 0.5f, 0.7f); Sfx.Buzz(20); return; }
         }
         if (k == "moves") { SaveData.SetBoost(k, SaveData.GetBoost(k) - 1); moves += 3; trayDirty = true; trayPulse = 1f; PopText("+3 VỊT!", new Vector2(120, 200), new Color(0.4f, 0.9f, 0.4f), 56); if (loaded == null) LoadDuck(false); return; }
-        target = k;
+        target = k; hudTick = 0; Sfx.Play("star", 0.5f, 1.5f); Sfx.Buzz(12);   // arm: chime + the bar refreshes this frame
     }
 
     // boosters land with an animation first: the hammer swings down, the water bomb drops from the sky
@@ -3881,20 +3884,42 @@ public class GameController : MonoBehaviour
         for (int i = 0; i < 3; i++)
         {
             string k = keys[i];
+            // round dish per booster (Catdom-style layout, our own art): the icon pops out over the rim, a red count
+            // ball sits on the shoulder, and when the stock is gone a green coin-price pill replaces the name
             var b = UIKit.Btn(bar, "", Color.white, Color.white, 24, () => UseBooster(k), "Boost_" + k);
-            UIKit.Place((RectTransform)b.transform, 0, 0.5f, 350 + i * 190, 4, 164, 128);
-            var bimg = b.GetComponent<Image>();
-            if (UIKit.Skin("booster") != null) { bimg.sprite = UIKit.Skin("booster"); bimg.type = Image.Type.Sliced; bimg.color = Color.white; bimg.pixelsPerUnitMultiplier = 1.8f; }
-            RimLight(bimg);
-            var lbl = UIKit.BtnText(b); lbl.fontSize = 28; lbl.rectTransform.offsetMin = new Vector2(0, 10); lbl.rectTransform.offsetMax = new Vector2(0, -88);   // name along the bottom
-            lbl.alignment = TextAnchor.LowerCenter;
+            UIKit.Place((RectTransform)b.transform, 0, 0.5f, 350 + i * 190, 10, 150, 150);
+            var bimg = b.GetComponent<Image>(); bimg.color = Color.white; bimg.type = Image.Type.Simple;
+            var glow = UIKit.Rect("Glow", b.transform).gameObject.AddComponent<Image>(); glow.sprite = UIKit.Skin("glow_soft"); glow.raycastTarget = false;
+            UIKit.Place(glow.rectTransform, 0.5f, 0.5f, 0, 4, 250, 250); glow.transform.SetAsFirstSibling(); glow.enabled = false;
+            var disc = UIKit.Rect("Disc", b.transform).gameObject.AddComponent<Image>(); disc.raycastTarget = false;
+            UIKit.Stretch(disc.rectTransform); disc.sprite = UIKit.Skin("boost_disc");
+            if (disc.sprite != null) bimg.color = new Color(1, 1, 1, 0);   // the button keeps a clear hit area; the dish draws the plate
+            else if (UIKit.Skin("booster") != null) { bimg.sprite = UIKit.Skin("booster"); bimg.type = Image.Type.Sliced; bimg.color = Color.white; bimg.pixelsPerUnitMultiplier = 1.8f; }
             var bIcon = UIKit.Rect("Icon", b.transform).gameObject.AddComponent<RawImage>(); bIcon.raycastTarget = false;
-            UIKit.Place(bIcon.rectTransform, 0.5f, 0.5f, 0, 16, 84, 84); bIcon.texture = BoosterIcon(k);
-            var badge = UIKit.Dot(b.transform, Color.white, "Badge"); UIKit.Place(badge.rectTransform, 1, 1, -14, -16, 48, 48); badge.raycastTarget = false;
-            if (UIKit.Skin("badge_yellow") != null) badge.sprite = UIKit.Skin("badge_yellow"); else badge.color = Yellow;
-            var bt = UIKit.Label(badge.transform, "", 26, Ink); boostBadge[k] = bt; boostBadgeImg[k] = badge;
-            boostTxt[k] = lbl; boostImg[k] = bimg;
+            UIKit.Place(bIcon.rectTransform, 0.5f, 0.5f, 0, 16, 120, 120); bIcon.texture = BoosterIcon(k);
+            var iconSh = bIcon.gameObject.AddComponent<Shadow>(); iconSh.effectColor = new Color(0.2f, 0.08f, 0.15f, 0.35f); iconSh.effectDistance = new Vector2(0, -5);
+            var lbl = UIKit.BtnText(b); lbl.transform.SetAsLastSibling(); lbl.fontSize = 26; lbl.color = Color.white; lbl.alignment = TextAnchor.MiddleCenter;
+            UIKit.Place(lbl.rectTransform, 0.5f, 0, 0, 4, 190, 40); UIKit.Outlined(lbl, new Color(0.3f, 0.13f, 0.08f), 3);
+            var price = UIKit.Rect("Price", b.transform).gameObject.AddComponent<Image>(); price.raycastTarget = false;
+            price.sprite = UIKit.Skin("boost_price"); price.type = Image.Type.Sliced; UIKit.Place(price.rectTransform, 0.5f, 0, 0, 2, 132, 50);
+            var coin = UIKit.Rect("Coin", price.transform).gameObject.AddComponent<Image>(); coin.sprite = UIKit.Skin("coin"); coin.preserveAspect = true; coin.raycastTarget = false;
+            UIKit.Place(coin.rectTransform, 0, 0.5f, 26, 1, 40, 40);
+            var ptxt = UIKit.Outlined(UIKit.Label(price.transform, "", 28, Color.white), new Color(0.06f, 0.28f, 0.08f), 2);
+            UIKit.Place(ptxt.rectTransform, 0.5f, 0.5f, 16, 1, 90, 44);
+            var badge = UIKit.Dot(b.transform, Color.white, "Badge"); UIKit.Place(badge.rectTransform, 1, 1, -12, -14, 54, 54); badge.raycastTarget = false;
+            badge.sprite = UIKit.Skin("boost_count") ?? UIKit.Skin("badge_yellow"); if (badge.sprite == null) badge.color = Yellow;
+            var bt = UIKit.Outlined(UIKit.Label(badge.transform, "", 28, Color.white), new Color(0.35f, 0.05f, 0.1f), 2); boostBadge[k] = bt; boostBadgeImg[k] = badge;
+            boostTxt[k] = lbl; boostImg[k] = bimg; boostDisc[k] = disc; boostGlow[k] = glow; boostPrice[k] = price; boostPriceTxt[k] = ptxt; boostIcon[k] = bIcon;
         }
+        // armed tip: a cream bubble over the bar with a tail pointing down at the chosen booster
+        boostTip = UIKit.Rect("BoostTip", bar); UIKit.Place(boostTip, 0, 0.5f, 540, 146, 720, 70);
+        var tipBg = boostTip.gameObject.AddComponent<Image>(); tipBg.sprite = UIKit.Skin("tip_pill"); tipBg.type = Image.Type.Sliced; tipBg.raycastTarget = false;
+        if (tipBg.sprite == null) tipBg.color = new Color(1f, 0.96f, 0.88f);
+        boostTipArrow = UIKit.Rect("Tail", boostTip); var ta = boostTipArrow.gameObject.AddComponent<Image>(); ta.sprite = UIKit.Skin("tip_arrow"); ta.raycastTarget = false;
+        UIKit.Place(boostTipArrow, 0.5f, 0, 0, -12, 46, 30);
+        boostTipTxt = UIKit.Label(boostTip, "", 28, new Color(0.2f, 0.24f, 0.45f)); boostTipTxt.fontStyle = FontStyle.Bold;
+        UIKit.Stretch(boostTipTxt.rectTransform);
+        boostTip.gameObject.SetActive(false);
         // result popup: coloured ribbon header, stars / sad duck, one stat row, a big primary button and
         // a row of two secondary buttons (retry + map) so the map is always one tap away
         popupRoot = UIKit.Stretch(UIKit.Rect("Popup", hud));
@@ -4230,12 +4255,28 @@ public class GameController : MonoBehaviour
         foreach (var k in PRICE.Keys)
         {
             int n = SaveData.GetBoost(k);
-            boostTxt[k].text = n > 0 ? BNAME[k] : PRICE[k] + " xu";
-            // stock -> yellow count badge; none left -> the kit's green "+" (tap to buy)
-            var wantB = UIKit.Skin(n > 0 ? "badge_yellow" : "plus");
+            bool armed = target == k, afford = n > 0 || SaveData.Coins >= PRICE[k];
+            // stock -> name + red count ball; none left -> green coin-price pill and the kit's "+" (tap to buy)
+            boostTxt[k].text = n > 0 ? BNAME[k] : "";
+            boostPrice[k].gameObject.SetActive(n <= 0); boostPriceTxt[k].text = PRICE[k].ToString();
+            var wantB = n > 0 ? (UIKit.Skin("boost_count") ?? UIKit.Skin("badge_yellow")) : UIKit.Skin("plus");
             if (wantB != null && boostBadgeImg[k].sprite != wantB) boostBadgeImg[k].sprite = wantB;
             boostBadge[k].text = n > 0 ? n.ToString() : "";
-            boostImg[k].color = target == k ? new Color(0.7f, 1f, 0.7f) : Color.white;   // armed booster glows green
+            // armed dish turns green and glows; the others grey out so the player sees what is live
+            var discSp = UIKit.Skin(armed ? "boost_disc_on" : target != null || !afford ? "boost_disc_off" : "boost_disc");
+            if (discSp != null && boostDisc[k].sprite != discSp) boostDisc[k].sprite = discSp;
+            if (discSp == null) boostImg[k].color = armed ? new Color(0.7f, 1f, 0.7f) : Color.white;
+            boostIcon[k].color = target != null && !armed ? new Color(1, 1, 1, 0.55f) : Color.white;
+            boostGlow[k].enabled = armed;
+        }
+        if (boostTip != null)
+        {
+            boostTip.gameObject.SetActive(target != null && state == "play");
+            if (target != null)
+            {
+                boostTipTxt.text = target == "hammer" ? "Chạm 1 món để đập tan!  ·  chạm Búa để huỷ" : "Chạm vào cụm món để nổ!  ·  chạm Bom để huỷ";
+                boostTipArrow.anchoredPosition = new Vector2(boostImg[target].rectTransform.anchoredPosition.x - boostTip.anchoredPosition.x, -12);
+            }
         }
         }
         Sfx.MusicMood(state != "play" ? 1f : frenzyReady || frenzyShot ? 1.07f : moves <= 1 && shownLeft > 0 ? 1.05f : 1f);
@@ -4243,7 +4284,17 @@ public class GameController : MonoBehaviour
         string nudge = state == "play" && !moving && target == null && moves <= 1 && shownLeft > 3 && level > LevelLibrary.Onboarding
             ? (SaveData.GetBoost("moves") > 0 || shownLeft > 12 ? "moves" : "bomb")
             : state == "play" && !moving && target == null && moves <= 1 && shownLeft > 0 && shownLeft <= 3 && level > LevelLibrary.Onboarding ? (shownLeft == 1 ? "hammer" : "bomb") : null;   // nearly there: the finisher nods
-        foreach (var kv in boostImg) kv.Value.transform.localScale = Vector3.one * (kv.Key == nudge ? 1f + Mathf.Abs(Mathf.Sin(Time.unscaledTime * 5f)) * 0.09f : 1f);
+        foreach (var kv in boostImg)
+        {
+            kv.Value.transform.localScale = Vector3.one * (kv.Key == nudge ? 1f + Mathf.Abs(Mathf.Sin(Time.unscaledTime * 5f)) * 0.09f : kv.Key == target ? 1.08f : 1f);
+            // armed: the dish lifts and bobs, the halo breathes, the icon wiggles like it is itching to go
+            bool on = kv.Key == target; var rt = kv.Value.rectTransform;
+            float lift = on ? 9f + Mathf.Sin(Time.unscaledTime * 6f) * 3f : 0f;
+            rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, Mathf.Lerp(rt.anchoredPosition.y, 10f + lift, 1f - Mathf.Exp(-18f * Time.unscaledDeltaTime)));
+            if (boostGlow.TryGetValue(kv.Key, out var gl) && gl.enabled) { float p = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 5f); gl.color = new Color(0.75f, 1f, 0.45f, 0.55f + 0.35f * p); gl.rectTransform.localScale = Vector3.one * (0.92f + 0.1f * p); }
+            if (boostIcon.TryGetValue(kv.Key, out var ic)) ic.rectTransform.localEulerAngles = new Vector3(0, 0, on ? Mathf.Sin(Time.unscaledTime * 9f) * 8f : 0f);
+        }
+        if (boostTip != null && boostTip.gameObject.activeSelf) boostTip.localScale = Vector3.one * (1f + Mathf.Sin(Time.unscaledTime * 4f) * 0.025f);
         int ds = Mathf.RoundToInt(displayScore); if (ds != shownScore) { shownScore = ds; scoreTxt.text = ds.ToString("N0"); }
         scoreTxt.rectTransform.localScale = Vector3.one * (1 + scorePulse * 1.5f);
         float fdt = Time.unscaledDeltaTime;
@@ -4293,7 +4344,7 @@ public class GameController : MonoBehaviour
             bossBar.anchoredPosition = WorldToHud(W(boss.p, 0.2f)) + new Vector2(0, -95);   // just under the boss
         }
         if (boss != null) { bossFill.anchorMax = new Vector2(Mathf.Clamp01((float)boss.hp / boss.max), 1); bossTxt.text = boss.alive ? "VUA BÁNH QUY " + Mathf.Max(0, boss.hp) + "/" + boss.max : "HẠ GỤC!"; if (!boss.alive && bossBar.gameObject.activeSelf) bossBar.gameObject.SetActive(false); }
-        string ht = target == "hammer" ? "Chạm vào một khối để đập vỡ (chạm Búa để huỷ)" : target == "bomb" ? "Chạm chỗ muốn thả bom nước" : moving ? "" : hint;
+        string ht = target != null && boostTip != null ? "" : target == "hammer" ? "Chạm vào một khối để đập vỡ (chạm Búa để huỷ)" : target == "bomb" ? "Chạm chỗ muốn thả bom nước" : moving ? "" : hint;   // armed: the booster bubble takes the hint's place
         hintPanel.gameObject.SetActive(!string.IsNullOrEmpty(ht) && state == "play" && !introRoot.gameObject.activeSelf); hintTxt.text = ht;   // the intro card already says it
         bool showCombo = moving && shotSmash >= 4;
         comboTxt.gameObject.SetActive(showCombo);
