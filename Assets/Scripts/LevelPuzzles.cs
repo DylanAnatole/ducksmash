@@ -48,6 +48,8 @@ public static partial class LevelLibrary
             for (int k = (i == 0 ? 0 : 1); k <= n; k++) { var p = Vector2.Lerp(a, b, k / (float)n); d.blocks.Add(Dom(p.x, p.y, vert, chain)); }
         }
     }
+    // swap whatever piece sits at (x, y) for another type (e.g. hide a bath bomb inside a pile)
+    static void Swap(LevelDef d, float x, float y, string t) { d.blocks.RemoveAll(b => Mathf.Abs(b.x - x) < 1 && Mathf.Abs(b.y - y) < 1); d.blocks.Add(B(t, x, y)); }
     static void Duck(LevelDef d, float x, float y, string k = "normal") => d.ducks.Add(new DuckDef(x, y, k));
     // rubber pad (bouncy bumper) given by its centre and size
     static void Pad(LevelDef d, float cx, float cy, float w, float h) => d.bumpers.Add(new BumperDef { x = cx - w / 2, y = cy - h / 2, w = w, h = h });
@@ -89,29 +91,30 @@ public static partial class LevelLibrary
         {
             // ---------------- 6-10 ----------------
             case 6:   // EASY: a picture to smash (album) - lots of soft pieces, big shots fill FRENZY
-                d.hint = "Phá nhiều 1 phát → FRENZY";
+                d.hint = "Phá nhiều 1 phát → FRENZY"; d.key = "bathbomb";
                 Pic(d, "duck", 16, 210);
                 Mix(d, 70, 70, 240, 400, "soap", "glass"); Mix(d, 470, 470, 240, 400, "glass", "soap");
                 d.blocks.Add(B("bathbomb", 118, 330)); d.blocks.Add(B("bathbomb", 422, 330));
                 Fill(d, "soap", 110, 430, 470, 470);
                 Mix(d, 110, 430, 515, 515, "glass", "glass", "vase");
                 return Ducks(d, "normal", "normal", "normal");
-            case 7:   // EASY: shelves - snap both legs and everything on it crashes
-                d.hint = "Gãy chân kệ, kệ đổ";
-                Pic(d, "star", 15, 205);
-                d.blocks.AddRange(Shelf(270, 420, 280, "glass", "vase", "soap", "vase", "glass"));   // narrow: open lanes on both sides lead up to the picture
-                Fill(d, "soap", 150, 390, 520, 520);
+            case 7:   // EASY: shelves - snap both legs and the shelf crashes; it carries two bath bombs that blow up the picture above
+                // 2026-12-08 hook pass: was 6-7 shots for an easy level (picture far from the shelf, a soap row in front) -> the crash now pays off
+                d.hint = "Gãy chân kệ, kệ đổ"; d.key = "screw";
+                Pic(d, "star", 14, 282);
+                d.blocks.AddRange(Shelf(270, 452, 300, "glass", "bathbomb", "vase", "bathbomb", "glass"));   // legs at x 136 / 404: open lanes straight up from the side docks
                 return Ducks(d, "normal", "normal", "normal");
-            case 8:   // MEDIUM: a domino snake runs between the rows; a bath bomb waits at its tail
-                d.hint = "Đổ 1 domino, đổ cả dây";
-                Mix(d, 110, 430, 240, 280, "vase", "glass", "soap");
-                Snake(d, 1, new Vector2(60, 340), new Vector2(480, 340), new Vector2(480, 450), new Vector2(110, 450));
-                d.blocks.Add(B("bathbomb", 72, 450));
-                Mix(d, 110, 430, 395, 395, "glass", "soap", "vase");
-                Mix(d, 110, 430, 530, 570, "soap", "vase", "glass");
+            case 8:   // EASY: a domino snake across the front; its last tile lights a row of bath bombs that go off one after another
+                // 2026-12-08 hook pass: was 6-7 shots (the snake's tail bomb cleared little) -> one knock now sets off the whole back half
+                d.hint = "Đổ 1 domino, đổ cả dây"; d.key = "domino";
+                Mix(d, 110, 430, 250, 250, "vase", "glass", "soap");
+                for (int i = 0; i < 6; i++) d.blocks.Add(B("bathbomb", 70 + i * 80, 300));   // 80 apart: each blast (85) reaches the next
+                Mix(d, 110, 430, 350, 350, "glass", "soap", "vase");
+                Snake(d, 1, new Vector2(480, 600), new Vector2(60, 600), new Vector2(60, 340));   // tail stops next to the first bomb
+                Mix(d, 150, 390, 520, 520, "soap", "glass");
                 return Ducks(d, "normal", "normal", "normal");
             case 9:   // EASY: lasers - hit one and its whole row is wiped
-                d.hint = "Laser xoá cả hàng";
+                d.hint = "Laser xoá cả hàng"; d.key = "laser";
                 Pic(d, "heart", 16, 205);
                 for (int r = 0; r < 3; r++)
                 {
@@ -130,27 +133,29 @@ public static partial class LevelLibrary
 
             // ---------------- 11-15 ----------------
             case 11:   // EASY: float rings - knock one and it skates on, ploughing through the column behind it
-                d.hint = "Húc phao cho trượt";
+                d.hint = "Húc phao cho trượt"; d.key = "ring";
                 Pic(d, "straw", 15, 205);
                 Fill(d, "glass", 150, 150, 400, 520); Fill(d, "glass", 390, 390, 400, 520);
                 Mix(d, 230, 310, 400, 520, "soap", "vase");
                 Ring(d, 150, 590); Ring(d, 390, 590);
                 Fill(d, "soap", 70, 70, 400, 520); Fill(d, "soap", 470, 470, 400, 520);
                 return Ducks(d, "normal", "normal", "normal");
-            case 12:   // MEDIUM: VỊT BOM unlock - a thick field with tough plates: one bomb blast makes a hole
+            case 12:   // EASY: VỊT BOM unlock - a tight block of tough plates around two hidden bath bombs: the bomb duck blasts it open
+                // 2026-12-08 hook pass: the 11 x 6 field took 6 shots and the first one cleared ~25% -> a compact block the bomb duck can gut
                 d.hint = "Dùng Vịt Bom phá đĩa";
-                Mix(d, 70, 470, 240, 440, "glass", "soap", "plates", "glass", "vase");
-                d.blocks.Add(B("bathbomb", 150, 490)); d.blocks.Add(B("bathbomb", 390, 490));
-                Fill(d, "soap", 190, 350, 490, 490);
+                Mix(d, 150, 390, 300, 420, "plates", "glass", "soap", "glass");
+                Swap(d, 230, 340, "bathbomb"); Swap(d, 310, 380, "bathbomb");
+                Fill(d, "soap", 150, 390, 480, 480);
                 return Ducks(d, "normal", "normal", "normal");
-            case 13:   // MEDIUM: rubber pads - a stone wall hides the pile, bank off the side pads to get in
-                d.hint = "Nảy đệm cao su vào";
+            case 13:   // EASY: rubber pads - a stone wall hides a line of bath bombs; bank off a side pad (or slip past the wall's end) to light it
+                // 2026-12-08 hook pass: the first shot only cleared 7% (a soap row in front ate it) -> the bombs behind the wall are the payoff
+                d.hint = "Nảy đệm cao su vào"; d.key = "bumper";
                 Pic(d, "fish", 15, 205);
-                Mix(d, 150, 390, 360, 480, "vase", "glass", "soap");
-                StoneRow(d, 190, 350, 540);   // corners open: a straight shot still does something, a pad bank does more
-                Mix(d, 70, 70, 360, 480, "glass", "soap"); Mix(d, 470, 470, 360, 480, "soap", "glass");
-                Pad(d, 40, 420, 14, 150); Pad(d, 500, 420, 14, 150);
-                Fill(d, "soap", 150, 390, 610, 610);
+                Mix(d, 150, 390, 380, 460, "vase", "glass", "soap");
+                foreach (var x in new[] { 150f, 230f, 310f, 390f }) d.blocks.Add(B("bathbomb", x, 505));   // 80 apart: one goes, all go
+                StoneRow(d, 190, 350, 555);
+                Mix(d, 70, 70, 380, 500, "glass", "soap"); Mix(d, 470, 470, 380, 500, "soap", "glass");
+                Pad(d, 40, 440, 14, 160); Pad(d, 500, 440, 14, 160);
                 return Ducks(d, "normal", "normal", "normal");
             case 14:   // EASY: VỊT SÉT unlock - a rack of bait ducks: break it and bump three ducks in one shot
                 d.hint = "Húc tung đàn vịt";
@@ -160,9 +165,10 @@ public static partial class LevelLibrary
                 Mix(d, 70, 110, 450, 650, "glass", "soap"); Mix(d, 430, 470, 450, 650, "soap", "glass");
                 return Ducks(d, "normal", "normal", "normal");
             case 15:   // HARD milestone: two fortresses, doors facing the launcher (side doors left the bot 0/7 - nothing could reach the back rows)
-                d.hint = "Bắn vào cửa pháo đài";
+                d.hint = "Bắn vào cửa pháo đài"; d.key = "bathbomb";
                 Fort(d, 130, 460, "down", "plates"); Fort(d, 410, 460, "down", "plates");
                 d.blocks.Add(B("bathbomb", 270, 300)); d.blocks.Add(B("soap", 230, 290)); d.blocks.Add(B("glass", 310, 290));   // top: a bath-bomb cluster right over the corridor (a full row up there was out of reach behind the forts)
+                // 2026-12-08 curve pass: an extra top row (any width) pushed the bot to 7-10 shots and lost 2/4 -> layout kept; the budget makes it Khó (MovesTable 15)
                 Mix(d, 110, 430, 680, 680, "soap", "vase", "glass");
                 Duck(d, 270, 420); Duck(d, 270, 520, "heavy"); Duck(d, 270, 805);
                 return d;
@@ -211,20 +217,23 @@ public static partial class LevelLibrary
                 d.blocks.Add(B("stone", 170, 300)); d.blocks.Add(B("stone", 370, 700));
                 d.blocks.Add(B("bathbomb", 370, 300)); d.blocks.Add(B("bathbomb", 170, 700));
                 Treasure(d, 170, 300);   // the top-left stone is now a duck chest: worth a bank shot
+                d.key = "chest";
                 Duck(d, 230, 490, "heavy"); Duck(d, 310, 490); Duck(d, 270, 570, "bomb");
                 return d;
 
             // ---------------- 21-25 ----------------
-            case 21:   // MEDIUM: whirlpool - shots that pass by it curl round; the pile hides behind a stone shield
-                d.hint = "Bắn lệch, xoáy cuốn vào";
+            case 21:   // EASY: whirlpool - it curls passing shots round the stone shield into a row of bath bombs
+                // 2026-12-08 hook pass: the first shot cleared 15% -> the bombs behind the wall turn a curled shot into half the board
+                d.hint = "Bắn lệch, xoáy cuốn vào"; d.key = "whirl";
                 Pic(d, "cat", 14, 205);
-                Mix(d, 150, 390, 380, 480, "glass", "vase", "soap");
-                StoneRow(d, 190, 350, 540);
-                Mix(d, 70, 70, 380, 520, "soap", "glass"); Mix(d, 470, 470, 380, 520, "glass", "soap");
+                Mix(d, 150, 390, 390, 450, "glass", "vase", "soap");
+                foreach (var x in new[] { 150f, 230f, 310f, 390f }) d.blocks.Add(B("bathbomb", x, 495));
+                StoneRow(d, 190, 350, 545);
+                Mix(d, 70, 70, 390, 490, "soap", "glass"); Mix(d, 470, 470, 390, 490, "glass", "soap");
                 Whirl(d, 270, 650, 60);
                 return Ducks(d, "normal", "normal", "normal");
             case 22:   // HARD: ice lanes (2 hits) guard the middle; float rings above, a pipe straight up through
-                d.hint = "Phá băng, đẩy phao lên";
+                d.hint = "Phá băng, đẩy phao lên"; d.key = "ice";
                 Mix(d, 110, 430, 250, 250, "glass", "vase", "soap", "glass");   // thinned for the 10-duck cap
                 Ring(d, 190, 330); Ring(d, 350, 330);
                 Fill(d, "ice", 150, 390, 410, 410);
@@ -233,15 +242,18 @@ public static partial class LevelLibrary
                 Duck(d, 70, 520); Duck(d, 470, 520); Duck(d, 270, 790, "heavy");
                 return d;
             case 23:   // MEDIUM: a sliding pad guards the fort door; the ducks are up top and shoot down
-                d.hint = "Canh đệm trượt";
+                // 2026-12-08 hook pass: 60 side pieces made it 4-5 shots with a 27% first shot -> slimmer sides, a bath bomb on top of each
+                d.hint = "Canh đệm trượt"; d.key = "bumper";
                 Fort(d, 270, 600, "up");
                 MovingPad(d, 270, 390, 110, 14, 150, 1.2f);
-                Mix(d, 70, 150, 420, 780, "glass", "vase", "soap"); Mix(d, 390, 470, 420, 780, "soap", "glass", "vase");
+                Mix(d, 70, 110, 500, 740, "glass", "vase", "soap"); Mix(d, 430, 470, 500, 740, "soap", "glass", "vase");
+                d.blocks.Add(B("bathbomb", 90, 465)); d.blocks.Add(B("bathbomb", 450, 465));
+                foreach (var y in new[] { 540f, 620f, 700f }) { Swap(d, 110, y, "bathbomb"); Swap(d, 430, y, "bathbomb"); }   // a fuse down each inner column: one bank shot clears a whole side
                 Fill(d, "soap", 190, 350, 790, 790);
                 Duck(d, 150, 260); Duck(d, 270, 240, "heavy"); Duck(d, 390, 260);
                 return d;
             case 24:   // HARD: three narrow shelves; ducks on both side walls level with the legs
-                d.hint = "Bắn ngang gãy chân kệ";
+                d.hint = "Bắn ngang gãy chân kệ"; d.key = "screw";
                 Mix(d, 150, 390, 250, 290, "vase", "glass", "soap");
                 d.blocks.AddRange(Shelf(270, 400, 300, "vase", "glass", "vase", "glass", "vase"));
                 d.blocks.AddRange(Shelf(270, 510, 300, "glass", "plates", "glass", "plates", "glass"));
@@ -260,17 +272,18 @@ public static partial class LevelLibrary
 
             // ---------------- 26-30 ----------------
             case 26:   // MEDIUM: ducks in the middle, a bath-bomb chain on each side - shoot sideways to light them
-                d.hint = "Bắn ngang châm dây bom";
+                d.hint = "Bắn ngang châm dây bom"; d.key = "bathbomb";
                 Pic(d, "rainbow", 14, 205);
                 foreach (var p in new[] { new Vector2(80, 650), new Vector2(150, 575), new Vector2(80, 500), new Vector2(150, 425) }) d.blocks.Add(B("bathbomb", p.x, p.y));
                 foreach (var p in new[] { new Vector2(460, 650), new Vector2(390, 575), new Vector2(460, 500), new Vector2(390, 425) }) d.blocks.Add(B("bathbomb", p.x, p.y));
                 Mix(d, 80, 150, 720, 760, "glass", "vase"); Mix(d, 390, 460, 720, 760, "vase", "glass");
                 Mix(d, 70, 470, 380, 380, "glass", "soap", "vase");
+                StoneRow(d, 190, 350, 335);   // 2026-12-08 curve pass: the second Khó peak took 4 shots -> the picture now needs angled shots round a stone lid
                 Mix(d, 230, 310, 760, 800, "plates", "glass", "soap");
                 Duck(d, 270, 440); Duck(d, 270, 530, "bomb"); Duck(d, 270, 620);
                 return d;
-            case 27:   // HARD: a duck inside a laser grid; two more on the side walls; a pipe pops out at the grid corner
-                d.hint = "Laser xoá cả hàng";
+            case 27:   // MEDIUM: a duck inside a laser grid; two more on the side walls; a pipe pops out at the grid corner
+                d.hint = "Laser xoá cả hàng"; d.key = "laser";
                 Fill(d, "soap", 110, 430, 420, 580);
                 d.blocks.RemoveAll(b => b.type == "soap" && b.x >= 229 && b.x <= 311 && b.y >= 459 && b.y <= 541);
                 foreach (var b in d.blocks.ToArray())
@@ -279,8 +292,7 @@ public static partial class LevelLibrary
                     bool hz = b.x == 110 && (b.y == 460 || b.y == 540), vt = (b.y == 420 && (b.x == 190 || b.x == 350)) || (b.y == 580 && b.x == 270);
                     if (hz) { b.type = "laser"; b.dir = "h"; } else if (vt) { b.type = "laser"; b.dir = "v"; }
                 }
-                Mix(d, 110, 430, 260, 300, "vase", "plates", "glass");
-                Mix(d, 110, 430, 700, 700, "glass", "vase", "glass");
+                Mix(d, 110, 430, 280, 280, "vase", "glass", "soap");   // 2026-12-08 curve pass: 7-8 shots for a Vừa level (as long as the Khó ones) -> one light row up top, the front row gone
                 Pipe(d, 70, 810, 470, 340);
                 Duck(d, 270, 500, "heavy"); Duck(d, 60, 500); Duck(d, 480, 500);
                 return d;
@@ -293,7 +305,7 @@ public static partial class LevelLibrary
                 Duck(d, 70, 440); Duck(d, 70, 660, "heavy"); Duck(d, 470, 440, "heavy"); Duck(d, 470, 660);
                 return d;
             case 29:   // HARD: domino -> laser -> fort; two ducks stand in the alley between the pile and the fort
-                d.hint = "Domino → laser → bom";
+                d.hint = "Domino → laser → bom"; d.key = "domino";
                 Snake(d, 2, new Vector2(70, 640), new Vector2(250, 640));
                 d.blocks.Add(LZ(272, 640, "v"));
                 Fort(d, 400, 480, "left");

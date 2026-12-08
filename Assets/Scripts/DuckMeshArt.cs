@@ -22,7 +22,7 @@ public static class DuckMeshArt
     static readonly Dictionary<string, Material> mats = new Dictionary<string, Material>();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void ResetStatics() { outlineReady.Clear(); mats.Clear(); extraMeshes.Clear(); rainbowDone.Clear(); rugDone.Clear(); }
+    static void ResetStatics() { outlineReady.Clear(); mats.Clear(); extraMeshes.Clear(); rugDone.Clear(); }
 
     // Mọi model nạp từ FBX có một con rỗng tên "__mesh" (đi theo khi GameController clone template),
     // để biết mà bỏ qua Art.Bake
@@ -59,34 +59,9 @@ public static class DuckMeshArt
         ring.name = "Ring";
         Mark(root);
         go.AddComponent<DuckIdle>();   // vỗ cánh (xem DuckIdle.cs)
-        if (kind == "rainbow") RainbowPaint(root);   // the model's lavender body -> real rainbow bands
+        // rainbow: colours come from the model now (pastel body, striped arch + wings, gold crown); the old RainbowPaint gradient looked muddy
         if (kind != "normal" && kind != "heavy") go.AddComponent<DuckKindFx>().Kind = kind;   // fuse / flame / arcs / sparkle
         return true;
-    }
-
-    // Rainbow duck: every lavender vertex (body + wings) gets a hue from its height, waterline = red ... top = violet,
-    // keeping the baked AO brightness. Beak, cheeks, eyes and the existing wing stripes keep their colours.
-    static readonly HashSet<Mesh> rainbowDone = new HashSet<Mesh>();
-    static void RainbowPaint(Transform root)
-    {
-        foreach (var mf in root.GetComponentsInChildren<MeshFilter>(true))
-        {
-            if (mf.name != "BodyMesh" && !mf.name.StartsWith("Wing")) continue;
-            var m = mf.sharedMesh; if (m == null || rainbowDone.Contains(m)) continue;
-            var cols = m.colors; var verts = m.vertices; if (cols.Length != verts.Length) continue;
-            bool wing = mf.name.StartsWith("Wing");
-            for (int i = 0; i < cols.Length; i++)
-            {
-                Color.RGBToHSV(cols[i], out float h, out float sat, out float v);
-                if (h < 0.62f || h > 0.92f || sat > 0.6f || v < 0.3f) continue;   // only the lavender coat
-                var p = verts[i];
-                float k = wing ? Mathf.InverseLerp(-0.58f, 0.07f, p.z) : Mathf.InverseLerp(0.3f, 1.2f, p.y) * 0.55f + Mathf.InverseLerp(-0.7f, 0.6f, p.z) * 0.5f;   // diagonal bands: red at the tail and waterline, violet on the head - reads from the side and from above
-                if (!wing) k = Mathf.InverseLerp(0.22f, 0.86f, k);   // stretch so the body shows the whole spectrum, not mostly green
-                var c = Color.HSVToRGB(Mathf.Clamp(k, 0f, 1f) * 0.8f, 0.7f, Mathf.Clamp01(v * 1.03f)); c.a = cols[i].a;
-                cols[i] = c;
-            }
-            m.colors = cols; rainbowDone.Add(m);
-        }
     }
 
     // ------------------------------------------------------------------ khối

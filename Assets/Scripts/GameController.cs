@@ -321,7 +321,7 @@ public class GameController : MonoBehaviour
         level = n;
         var L = LevelLibrary.Get(n);
         Sfx.SetTrack(LevelLibrary.IsHard(n) || ((n - 1) / 10) % 2 == 1 ? 1 : 0);
-        levelTip = L.hint ?? "";   // levels 11-20 + hard levels get the bouncier loop
+        levelTip = L.hint ?? ""; levelKey = L.key ?? "";   // levels 11-20 + hard levels get the bouncier loop
         world = new GameObject("World").transform; fx = new GameObject("FX").transform;
         foreach (var bt in bits) if (bt.t) { bt.t.gameObject.SetActive(false); bitPools[bt.type].Push(bt.t); }   // debris pool persists across levels
         foreach (var w in whirls) if (w.view) Destroy(w.view.gameObject);
@@ -1369,6 +1369,12 @@ public class GameController : MonoBehaviour
         {   // the player found the trick: say so, so the puzzle idea sticks
             keySolved = true; keyPts.Clear(); hint = "";
             Sfx.Play("star", 0.8f, 1.5f);
+            if (level > LevelLibrary.Onboarding)
+            {   // the hook moment: a beat of slow motion and a shout, so the level's idea lands
+                PopText("ĐÚNG CHIÊU!", new Vector2(270, 300), new Color(1f, 0.85f, 0.3f), 70);   // up top, not the centre banner: line-clear / 50% labels land mid-board on the same beat
+                slowTimer = Mathf.Max(slowTimer, 0.45f); camZoom = Mathf.Max(camZoom, 0.6f);
+                FxKit.StarBurst(W(b.p, 0.4f), 14); Sfx.Play("combo", 0.8f, 1.2f);
+            }
         }
         if (b.tag) { tags.Remove(b.tag); Destroy(b.tag.gameObject); b.tag = null; }
         if (b.type == "chest" && state == "play")
@@ -3500,8 +3506,21 @@ public class GameController : MonoBehaviour
                 if (i == 0 && list[i].tag == null) { list[i].tag = MakeTag(label, col, false); keyTags.Add(list[i].tag); }
             }
         }
-        if (portals.Count > 0) { keyName = "CỐNG NƯỚC"; foreach (var pt in portals) { keyPts.Add(pt.a); keyPts.Add(pt.b); } }
-        else if (flows.Count > 0) { keyName = "DÒNG CHẢY"; foreach (var f in flows) keyPts.Add(f.r.center); }
+        // the design names its hook: mark that first (the type order below is only a fallback)
+        switch (levelKey)
+        {
+            case "laser": Pick("laser", 2, "LASER", new Color(0.3f, 0.3f, 0.4f)); break;
+            case "bathbomb": Pick("bathbomb", 2, "BOM", new Color(0.65f, 0.42f, 1f)); break;
+            case "screw": Pick("screw", 2, "CHÂN KỆ", new Color(1f, 0.6f, 0.25f)); break;
+            case "domino": Pick("domino", 1, "DOMINO", new Color(0.28f, 0.28f, 0.34f)); break;
+            case "ring": Pick("ring", 2, "PHAO", new Color(0.92f, 0.66f, 0.1f)); break;
+            case "ice": Pick("ice", 1, "BĂNG", new Color(0.45f, 0.75f, 1f)); break;
+            case "chest": Pick("chest", 1, "RƯƠNG VỊT", new Color(0.85f, 0.55f, 0.2f)); break;
+            case "bumper": if (bumpers.Count > 0) { keyName = "ĐỆM CAO SU"; foreach (var m in bumpers) keyPts.Add(new Vector2(m.x + m.w / 2, m.y + m.h / 2)); } break;
+            case "whirl": if (whirls.Count > 0) { keyName = "XOÁY NƯỚC"; foreach (var w in whirls) keyPts.Add(w.p); } break;
+        }
+        if (keyPts.Count == 0 && portals.Count > 0) { keyName = "CỐNG NƯỚC"; foreach (var pt in portals) { keyPts.Add(pt.a); keyPts.Add(pt.b); } }
+        else if (keyPts.Count == 0 && flows.Count > 0) { keyName = "DÒNG CHẢY"; foreach (var f in flows) keyPts.Add(f.r.center); }
         if (keyPts.Count == 0) Pick("laser", 2, "LASER", new Color(0.3f, 0.3f, 0.4f));   // same charcoal as the laser block
         if (keyPts.Count == 0) Pick("bathbomb", 2, "BOM", new Color(0.65f, 0.42f, 1f));
         if (keyPts.Count == 0) Pick("screw", 2, "CHÂN KỆ", new Color(1f, 0.6f, 0.25f));
@@ -4258,7 +4277,7 @@ public class GameController : MonoBehaviour
         }
     }
 
-    string levelTip = "";
+    string levelTip = "", levelKey = "";
     void ShowPopup(bool win)
     {
         mechCard?.Hide(); popupRoot.gameObject.SetActive(true); popAnim = 0; loseAnim = 0; if (popA != null) popA.transform.localScale = Vector3.one;
