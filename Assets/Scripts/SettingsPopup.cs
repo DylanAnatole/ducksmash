@@ -18,7 +18,7 @@ public class SettingsPopup : MonoBehaviour
     {
         root = UIKit.Stretch(UIKit.Rect("Settings", canvas));
         var dim = root.gameObject.AddComponent<Image>(); dim.color = UIKit.DimColor;
-        card = UIKit.SkinPanel(root, "panel", "Card").rectTransform; UIKit.Place(card, 0.5f, 0.5f, 0, 0, 860, 1120); card.gameObject.AddComponent<PopIn>();   // pops in like the result card
+        card = UIKit.SkinPanel(root, "panel", "Card").rectTransform; UIKit.Place(card, 0.5f, 0.5f, 0, 0, 860, 1260); card.gameObject.AddComponent<PopIn>();   // pops in like the result card
         var csh = card.gameObject.AddComponent<Shadow>(); csh.effectColor = new Color(0.05f, 0.1f, 0.2f, 0.35f); csh.effectDistance = new Vector2(0, -16);
         var head = UIKit.SkinPanel(card, "ribbon_purple", "Header"); UIKit.Place(head.rectTransform, 0.5f, 1, 0, -30, 1000, 240);
         var lip = UIKit.Panel(head.transform, new Color(0, 0, 0, 0f), "Lip"); var lrt = lip.rectTransform; lrt.anchorMin = Vector2.zero; lrt.anchorMax = new Vector2(1, 0); lrt.sizeDelta = new Vector2(0, 12); lrt.anchoredPosition = new Vector2(0, 6);
@@ -35,6 +35,14 @@ public class SettingsPopup : MonoBehaviour
         snd = RowToggle(0, "Âm thanh", "icon_sound", () => { SaveData.Sound = !SaveData.Sound; Refresh(); });
         mus = RowToggle(1, "Nhạc nền", "icon_music", () => { SaveData.Music = !SaveData.Music; Sfx.ApplySettings(); Refresh(); });
         vib = RowToggle(2, "Rung", "icon_vibe", () => { SaveData.Vibration = !SaveData.Vibration; Refresh(); });
+
+        // demo / cheat menu: a plain row with an "open" button (it used to hide behind 5 secret taps)
+        {
+            var row = UIKit.SkinPanel(card, UIKit.Skin("row_light") != null ? "row_light" : "row", "Row3", 1.4f).rectTransform; UIKit.Place(row, 0.5f, 1, 0, -260 - 3 * 140, 720, 116);
+            var lbl = UIKit.Label(row, "Menu demo", 44, Ink, TextAnchor.MiddleLeft); UIKit.Place(lbl.rectTransform, 0, 0.5f, 260, 0, 420, 100); lbl.name = "RowLabel";
+            var cb = UIKit.Btn(row, "MỞ", new Color(0.55f, 0.4f, 0.95f), Color.white, 36, () => { Close(); App.Cheat?.Open(); }, "OpenCheat");
+            UIKit.Place((RectTransform)cb.transform, 1, 0.5f, -110, 0, 170, 84);
+        }
 
         replay = UIKit.Btn(card, "Chơi lại", Yellow, Ink, 40, () => { Close(); App.Game.Restart(); }, "Replay");
         UIKit.Place((RectTransform)replay.transform, 0.5f, 0, -170, 368, 320, 112);
@@ -105,7 +113,7 @@ public class SettingsPopup : MonoBehaviour
         if (titleTxt != null) titleTxt.text = inGame ? "TẠM DỪNG" : "CÀI ĐẶT";
         reset.gameObject.SetActive(!inGame);   // wiping all progress is a map-screen action, never one mis-tap away mid-level
         resumeTxt.text = inGame ? "TIẾP TỤC" : "XONG";
-        card.sizeDelta = new Vector2(860, inGame ? 1120 : 980);   // no replay/map row on the map screen: a shorter card
+        card.sizeDelta = new Vector2(860, inGame ? 1260 : 1120);   // no replay/map row on the map screen: a shorter card
         root.gameObject.SetActive(true); root.SetAsLastSibling(); Refresh(); Time.timeScale = 0f; // pause gameplay while open
     }
 

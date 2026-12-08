@@ -63,7 +63,8 @@ public class MechCard
         bool hasIcon = e.icon != null; icon.gameObject.SetActive(hasIcon); if (hasIcon) icon.texture = e.icon;
         float tx = hasIcon ? 110 : 0, tw = hasIcon ? 640 : 860;
         UIKit.Place(title.rectTransform, 0.5f, 0.5f, tx, 62, tw, 100); UIKit.Place(line.rectTransform, 0.5f, 0.5f, tx, -38, tw, 70);
-        line.horizontalOverflow = HorizontalWrapMode.Wrap;
+        line.horizontalOverflow = HorizontalWrapMode.Wrap; line.verticalOverflow = VerticalWrapMode.Overflow; line.supportRichText = true;
+        if (e.line != null && e.line.Contains("\n")) line.rectTransform.anchoredPosition = new Vector2(tx, -30);   // two lines: what it does + how to make more
         focusNow = e.focus != null ? e.focus() : Vector2.zero;
         PlaceCard();
         Sfx.Play("pop", 0.7f, 1.15f);

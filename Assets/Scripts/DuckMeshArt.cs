@@ -187,7 +187,7 @@ public static class DuckMeshArt
         return true;
     }
 
-    // Búa booster: gắn vào root "Hammer" (cán theo +X, đầu búa ở x = 1.35) thay cho 3 khối.
+    // Búa booster: gắn vào root "Hammer". Lưu ý: mesh có đầu búa ở phía -X; GameController xoay 180° quanh Y để đầu búa về +X.
     public static bool TryHammer(Transform hammerRoot) => Attach(hammerRoot, "hammer", 0.7f);
 
     // Bóng nước booster: thay mesh của khối cầu (đường kính 1) bằng quả bóng có núm buộc.

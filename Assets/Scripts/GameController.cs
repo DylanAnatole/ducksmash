@@ -78,6 +78,7 @@ public class GameController : MonoBehaviour
     const float PORTAL_R = 24f;
     const float OUTLINE_W = 0.0017f;
     const float DUCK_VIS = 1.22f;
+    const float PULL_GAIN = 1.6f;   // finger travel x this = pull (full power after ~95 units of travel)
     const float CANCEL_PULL = 44f;   // pull less than this and let go = cancelled shot   // ducks drawn a bit larger than their hit circle   // shared silhouette width (baked toys use smoothed normals, so boxes don't crack)
     class Flow { public Rect r; public Vector2 dir; public Material m; public Mesh mesh; public float tu, tv; readonly Vector2[] uv = new Vector2[8]; public readonly float[] xs = { 0f, 0.15f, 0.85f, 1f };
         // the shared material ignores tiling/offset, so the chevrons are tiled + scrolled through the strip's own UVs
@@ -140,7 +141,7 @@ public class GameController : MonoBehaviour
     bool moving, frenzyShot, bossKilled, rewarded, hardLevel;
     string state = "play", target, hint;
     float freeze, shake, comboPulse, t, lastW, lastH;
-    Duck drag; Vector2 dragPt, dragSm; int powerStep, shotBanks; bool lastWarned;
+    Duck drag; Vector2 dragPt, dragSm, dragGrab; int powerStep, shotBanks; bool lastWarned;
     Image curtain; float curtainA;
     WinScreen winScr; LoseScreen loseScr;
     Transform popCard; float loseAnim; int leftAtWin; int projShown = -1, starLostIdx = -1, shownMovesMax; float starLossT; RawImage sunburst;
@@ -263,7 +264,7 @@ public class GameController : MonoBehaviour
     readonly HashSet<Block> aimHits = new HashSet<Block>();
     Text aimCount; Image[] starPreview; float movesPulse;
     // "show" extras: slow-mo, camera punch, Duck Rush, intro card, tutorial hand, coin flights
-    float introMax = 1.8f; MechCard mechCard;
+    float introMax = 1.8f, introFit = 1f; bool introPlaced; MechCard mechCard;
     float beaconT;
     float slowTimer, camZoom, introTimer, rushTimer, popAnim, displayScore, scorePulse, bubbleTimer;
     int rushLeft, rushCoins, movesAtClear = -1;
@@ -2131,7 +2132,7 @@ public class GameController : MonoBehaviour
                     PlayerPrefs.SetInt("ds_frenzy_tut", 1); PlayerPrefs.Save();
                     introTitle.text = "DUCK FRENZY!"; introTitle.color = Color.white;
                     introBody.text = "<b>FRENZY!</b>\n<size=34>Phát sau bắn 5 vịt</size>";
-                    introMax = introTimer = 5f; introRoot.gameObject.SetActive(true); introRoot.SetAsLastSibling();
+                    introPlaced = false; introMax = introTimer = 3f; introRoot.gameObject.SetActive(true); introRoot.SetAsLastSibling();
                 }
             }
         }
@@ -2214,32 +2215,21 @@ public class GameController : MonoBehaviour
         // reminder of the combo ducks the player has already unlocked
         var known = LevelLibrary.Specials.Where(s => LevelLibrary.Unlocked(s.kind, level) && LevelLibrary.NewSpecialAt(level) != s).ToList();
         string combos = "";   // no combo recipe reminder on every level (players found it patronising); the COMBO ? guide has it
-        introBody.text = "<b>Phá sạch bồn</b>\n<size=34><color=#c98a00>3 sao: " + par3 + " vịt</color></size>";
-        introMax = introTimer = 1.6f;
-        if (LevelLibrary.IsSandbox(level)) { introBody.text = "<b>" + (string.IsNullOrEmpty(L.hint) ? "Phá sạch bồn" : L.hint) + "</b>"; introMax = introTimer = 3f; }   // sandboxes keep no stars
-        // onboarding: level 1 = how to play in 3 steps; levels 2-5 = the one new thing this level teaches
-        if (level == 1)
-        {
-            introTitle.text = "CÁCH CHƠI";
-            introBody.text = "<b>Kéo ra sau · thả để bắn</b>\n<size=34><color=#2e9e52>Bắn dọc theo dải sáng · 1 phát là thắng!</color></size>";
-            introMax = introTimer = 6f;
-        }
-        else if (!string.IsNullOrEmpty(L.hint) && !LevelLibrary.IsSandbox(level))
-        {   // one short line about what's special here (shelves, rings, hard level...), then the goal
-            // two short lines: the idea of the level, then key / rule / goal
-            introBody.text = "<b>" + L.hint + "</b>\n<size=34><color=#c98a00>3 sao: " + par3 + " vịt</color></size>";
-            introMax = introTimer = level <= LevelLibrary.Onboarding || LevelLibrary.Design(level) == 19 || LevelLibrary.Design(level) == 23 ? 5f : 4.5f;
-            if (level <= LevelLibrary.Onboarding && par3 <= 1)   // one-lane tutorial boards: say plainly it is a one-shot win
-                introBody.text = "<b>" + L.hint + "</b>\n<size=34><color=#2e9e52>Bắn dọc theo dải sáng · 1 phát là thắng!</color></size>";
-        }
-
+        // ONE layout for every level: a bold main line + one small line (+ at most one extra line), same timing,
+        // placed once (it used to re-place itself every frame and hop around while the camera settled)
+        bool sandbox = LevelLibrary.IsSandbox(level);
+        string main = level == 1 ? "Kéo ra sau · thả để bắn" : !string.IsNullOrEmpty(L.hint) ? L.hint : "Phá sạch bồn";
+        string sub = sandbox ? "" : level <= LevelLibrary.Onboarding && par3 <= 1 ? "<color=#2e9e52>1 phát là thắng!</color>" : "<color=#c98a00>3 sao: " + par3 + " vịt</color>";
+        if (level == 1) introTitle.text = "CÁCH CHƠI";
+        string extra = "";
         {   // first time the map reaches a harder tier: a short heads-up in that tier's colour
-            int tr = LevelLibrary.Tier(level); bool first = level > LevelLibrary.Onboarding && tr >= 2 && !LevelLibrary.IsSandbox(level);
+            int tr = LevelLibrary.Tier(level); bool first = level > LevelLibrary.Onboarding && tr >= 2 && !sandbox;
             for (int k = LevelLibrary.Onboarding + 1; first && k < level; k++) if (LevelLibrary.Tier(k) == tr) first = false;
-            if (first) introBody.text += "\n<size=30><color=" + LevelLibrary.TierHex(tr) + "><b>Màn " + LevelLibrary.TierName(tr).ToUpper() + " đầu tiên · ngắm kỹ rồi bắn!</b></color></size>";
+            if (first) extra = "<color=" + LevelLibrary.TierHex(tr) + ">Màn " + LevelLibrary.TierName(tr).ToUpper() + " đầu tiên!</color>";
         }
-        if (helpMoves > 0) introBody.text += "\n<size=30><color=#2e9e52><b>Tặng thêm " + helpMoves + " vịt cho lần này!</b></color></size>";
-        if (HasVault()) introBody.text += "\n<size=30><color=#7048e8><b>Két đá: bắn dội tường trên, hoặc 1 nhát Búa</b></color></size>";   // the booster is named up front, not only on the lose screen
+        if (HasVault()) extra = "<color=#7048e8>Két đá: dội tường trên hoặc dùng Búa</color>";
+        if (helpMoves > 0) extra = "<color=#2e9e52>Tặng thêm " + helpMoves + " vịt!</color>";
+        introMax = introTimer = level == 1 ? 5f : 3f;
         // unlock level: teach how to earn the new duck and how it works, and give one free copy to try
         var nw = LevelLibrary.NewSpecialAt(level);
         if (nw != null)
@@ -2253,8 +2243,10 @@ public class GameController : MonoBehaviour
         {   // streak reward: one waiting plain duck becomes a special (no extra shot, so par and stars stay fair)
             traySpecials.Add(gift); if (moves < traySpecials.Count + 1) moves = startMoves = traySpecials.Count + 1;
             loadKind = gift; LoadDuck(false); trayDirty = true;
-            introBody.text += "\n<size=30><color=#d9480f><b>Chuỗi thắng " + WinStreak + " màn: tặng " + (gift == "rocket" ? "Vịt Tên lửa" : "Vịt Bom") + "!</b></color></size>";
+            extra = "<color=#d9480f>Thưởng chuỗi thắng: " + (gift == "rocket" ? "Vịt Tên lửa" : "Vịt Bom") + "!</color>";
         }
+        introBody.text = "<b>" + main + "</b>" + (sub != "" ? "\n<size=34>" + sub + "</size>" : "") + (extra != "" ? "\n<size=30><b>" + extra + "</b></size>" : "");
+        introPlaced = false;
         if (introIcon != null) { introIcon.gameObject.SetActive(false); UIKit.Place(introBody.rectTransform, 0.5f, 0.5f, 0, -30, 920, 160); }
         introBody.verticalOverflow = VerticalWrapMode.Overflow; introBody.horizontalOverflow = HorizontalWrapMode.Wrap;
         introRoot.gameObject.SetActive(true); introRoot.SetAsLastSibling();   // above the duck name tags / rug counts
@@ -2264,7 +2256,7 @@ public class GameController : MonoBehaviour
         {
             float keep = Mathf.Min(introMax, 2.4f);
             introRoot.gameObject.SetActive(false); introTimer = 0;
-            mechCard.onDone = () => { if (state != "play") return; introMax = introTimer = keep; introRoot.gameObject.SetActive(true); introRoot.SetAsLastSibling(); };
+            mechCard.onDone = () => { if (state != "play") return; introPlaced = false; introMax = introTimer = keep; introRoot.gameObject.SetActive(true); introRoot.SetAsLastSibling(); };
             mechCard.Show(tut);
         }
     }
@@ -2324,7 +2316,7 @@ public class GameController : MonoBehaviour
         if (nw != null && !SaveData.TutSeen("duck_" + nw.kind))
         {   // the new duck sits on the launcher: point at it and show it big on the card
             SaveData.MarkTut("duck_" + nw.kind);
-            list.Add(new MechCard.Entry { title = Cap(nw.name).ToUpper(), line = nw.use + "!", icon = DuckIcon(nw.kind), radius = 110,
+            list.Add(new MechCard.Entry { title = Cap(nw.name).ToUpper(), line = nw.use + "!\n<size=34><color=#c98a00><b>Tạo thêm: " + nw.how.Replace(" / 1 phát", " trong 1 phát") + "</b></color></size>", icon = DuckIcon(nw.kind), radius = 110,
                 focus = () => loaded != null ? WorldToHud(loaded.view ? loaded.view.position + Vector3.up * 0.3f : W(loaded.p, 0.3f)) : Vector2.zero });
         }
         foreach (var f in Features)
@@ -2385,7 +2377,8 @@ public class GameController : MonoBehaviour
         {
             introTimer -= rdt;
             float a = Mathf.Clamp01(introTimer / 0.3f), inS = Mathf.Clamp01((introMax - introTimer) / 0.25f);
-            float fit = PlaceIntro();
+            if (!introPlaced) { introFit = PlaceIntro(); introPlaced = true; }   // placed once per showing: no hopping
+            float fit = introFit;
             introRoot.localScale = Vector3.one * fit * Mathf.Lerp(0.6f, 1f, Mathf.Sin(inS * Mathf.PI * 0.5f));
             if (introGraphics == null) introGraphics = introRoot.GetComponentsInChildren<Graphic>(true);   // cached: no per-frame allocation
             foreach (var gr in introGraphics) { if (!gr) continue; var c = gr.color; c.a = a; gr.color = c; }   // fully opaque card: at 0.96 the dock tray ghosted through it
@@ -2706,11 +2699,18 @@ public class GameController : MonoBehaviour
     }
 
     // boosters land with an animation first: the hammer swings down, the water bomb drops from the sky
+    Block hammerPick;
     bool boosterBusy; Coroutine boosterCo; float lastClank = -9f; Vector3 camKick; float camTension;
     static Material hamHandle, hamHead, balloonMat;
     void ApplyTarget(Vector2 p)
     {
         if (boosterBusy) return;
+        if (target == "hammer")
+        {   // pick the piece FIRST, then swing at that piece: the hammer lands exactly where the smash happens
+            var hb = HammerPick(p);
+            if (hb == null) { PopText("Chạm trúng 1 món nhé!", p, Color.white, 40); Sfx.Play("squeak", 0.4f, 0.8f); return; }   // stays armed, nothing spent
+            p = HammerSpot(hb, p); hammerPick = hb;
+        }
         string k = target; target = null; SaveData.SetBoost(k, SaveData.GetBoost(k) - 1); shotSmash = 0;
         boosterCo = StartCoroutine(BoosterAnim(k, p));
     }
@@ -2738,7 +2738,11 @@ public class GameController : MonoBehaviour
         {
             if (hamHandle == null) { hamHandle = Art.Mat(new Color(0.62f, 0.42f, 0.25f), 0.4f); hamHead = Art.Mat(new Color(0.9f, 0.32f, 0.3f), 0.7f); }
             var root = new GameObject("Hammer").transform; root.SetParent(fx, false); root.position = W(p, 0.45f) + new Vector3(-1.35f * 1.25f, 0, 0.15f); root.localScale = Vector3.one * 1.25f;
-            if (!DuckMeshArt.TryHammer(root))
+            if (DuckMeshArt.TryHammer(root))
+            {   // the mesh is modelled head toward -x: turn it so the head sits at +1.4 like the fallback, right over the target
+                foreach (Transform c in root) c.localRotation = Quaternion.Euler(0, 180f, 0) * c.localRotation;
+            }
+            else
             {
                 Art.Prim(PrimitiveType.Cylinder, root, new Vector3(0.65f, 0, 0), new Vector3(0.13f, 0.65f, 0.13f), hamHandle, new Vector3(0, 0, 90));
                 Art.Prim(PrimitiveType.Cube, root, new Vector3(1.35f, 0, 0), new Vector3(0.42f, 0.7f, 0.46f), hamHead);
@@ -2762,17 +2766,35 @@ public class GameController : MonoBehaviour
         boosterBusy = false;
     }
 
-    void ApplyBooster(string k, Vector2 p)
+    // the piece a hammer tap means: the nearest uncovered piece within a finger's width of the tap
+    Block HammerPick(Vector2 p)
     {
-        if (k == "bomb") { Explode(p, 120, 3); PopText("ẦM!", p, new Color(0.3f, 0.75f, 1f), 70); Splash(p, 30); return; }
+        // real distance to each shape (a long shelf used to count as "w/2 closer" and stole taps meant for the screw beside it);
+        // ties inside a shape go to the smaller piece, so a screw on a shelf wins over the shelf
         Block best = null; float bd = 1e9f;
         foreach (var b in blocks)
         {
             if (!b.alive || Covered(b)) continue;
-            float dd = Vector2.Distance(b.p, p) - (b.rect ? b.w / 2 : b.r);
+            float dd = HammerDist(b, p) + (b.rect ? Mathf.Max(b.w, b.h) : b.r * 2f) * 0.01f;
             if (dd < bd) { bd = dd; best = b; }
         }
-        if (best == null || bd > 30) { SaveData.SetBoost(k, SaveData.GetBoost(k) + 1); PopText("Trượt!", p, Color.white, 40); return; }
+        return best != null && bd <= 30 ? best : null;
+    }
+    static float HammerDist(Block b, Vector2 p)
+    {
+        if (!b.rect) return Mathf.Max(0, Vector2.Distance(b.p, p) - b.r);
+        float dx = Mathf.Max(0, Mathf.Abs(p.x - b.p.x) - b.w / 2), dy = Mathf.Max(0, Mathf.Abs(p.y - b.p.y) - b.h / 2);
+        return Mathf.Sqrt(dx * dx + dy * dy);
+    }
+    // where the hammer head comes down: the piece's centre, or for a long piece the tapped spot on it
+    static Vector2 HammerSpot(Block b, Vector2 p) => !b.rect ? b.p
+        : new Vector2(Mathf.Clamp(p.x, b.p.x - b.w / 2 + 20, b.p.x + b.w / 2 - 20), b.p.y);
+
+    void ApplyBooster(string k, Vector2 p)
+    {
+        if (k == "bomb") { Explode(p, 120, 3); PopText("ẦM!", p, new Color(0.3f, 0.75f, 1f), 70); Splash(p, 30); return; }
+        var best = hammerPick != null && hammerPick.alive ? hammerPick : HammerPick(p); hammerPick = null;   // the piece chosen at the tap
+        if (best == null) { SaveData.SetBoost(k, SaveData.GetBoost(k) + 1); PopText("Trượt!", p, Color.white, 40); return; }
         HitStop(0.08f); Shake(0.5f); PopText("BỐP!", best.p, new Color(1f, 0.88f, 0.3f), 70); Sfx.Play("crash", 0.7f, 1.4f);
         if (best.type == "plank") { best.falling = 0.0001f; var pl = best; Later(0.2f, () => Crash(pl)); }
         else if (best.type == "stone") { best.alive = false; Debris(best.p, Color.gray, 10, 1); Destroy(best.view.gameObject); }
@@ -2849,7 +2871,7 @@ public class GameController : MonoBehaviour
                 for (int i = 0; i < docks.Count; i++) { float dd = Vector2.Distance(docks[i], p); if (dd < dbest) { dbest = dd; di = i; } }
                 if (di >= 0 && di != dock) { MoveToDock(di); if (level == 5 && !tutDock) hint = ""; tutDock = true; return; }
             }
-            drag = best; dragPt = dragSm = p;
+            drag = best; dragPt = dragSm = dragGrab = p;
             if (best != null) { best.squash = 0.12f; Sfx.Play("squeak", 0.35f, 1.5f); }
         }
         if (drag != null && PHeld() && ScreenToSim(PPos(), out var q)) dragPt = q;
@@ -2869,7 +2891,9 @@ public class GameController : MonoBehaviour
     Vector3 Pull() => PullFrom(dragPt);
     Vector3 PullFrom(Vector2 pt)
     {
-        var dl = drag.p - pt; float l = dl.magnitude;
+        // pull is measured from where the finger first pressed (not from the duck), with extra gain:
+        // a duck parked against the screen edge can still be aimed any way without the finger leaving the screen
+        var dl = (dragGrab - pt) * PULL_GAIN; float l = dl.magnitude;
         if (l < 1) return Vector3.zero;
         return new Vector3(dl.x / l, dl.y / l, Mathf.Min(l, MAX_PULL));
     }
@@ -3944,7 +3968,7 @@ public class GameController : MonoBehaviour
         levelTxt = UIKit.Outlined(UIKit.Label(levelPlate.transform, "", 30, Color.white), new Color(0.08f, 0.1f, 0.3f, 0.85f), 3); levelTxt.rectTransform.offsetMin = new Vector2(0, 4);
         CheatMenu.HookTaps(levelPlate);   // 5 taps: demo menu
         // goal bar: kit track + green fill, the count sits on the bar
-        var ob = UIKit.SkinPanel(topIn, "bar_track", "ObjBar", 0.9f).rectTransform; UIKit.Place(ob, 0, 0.5f, 530, -46, 740, 62); RimLight(ob.GetComponent<Image>());   // long progress bar: how much of the tub is cleared
+        var ob = UIKit.SkinPanel(topIn, "bar_track", "ObjBar", 0.9f).rectTransform; UIKit.Place(ob, 0, 0.5f, 557, -46, 676, 62); RimLight(ob.GetComponent<Image>());   // long progress bar: how much of the tub is cleared
         var obIn = UIKit.TrackInner(ob, 0.9f);
         var ofi = UIKit.Panel(obIn, Color.white, "Fill"); UIKit.SetCapsule(ofi, "green", 62f - 26f / 0.9f, 0.9f); objFill = ofi.rectTransform;
         objFill.anchorMin = Vector2.zero; objFill.anchorMax = new Vector2(0, 1); objFill.offsetMin = objFill.offsetMax = Vector2.zero; objFill.pivot = new Vector2(0, 0.5f);
@@ -3967,7 +3991,7 @@ public class GameController : MonoBehaviour
         // FRENZY meter: how much is banked, what a full bar gives, and what this shot will add
         // FRENZY meter: labelled, with an icon and the count; tap = how it works
         var fbg = UIKit.SkinPanel(hud, "bar_track", "FrenzyRow", 1.3f); feverBar = fbg.rectTransform; fbg.raycastTarget = false; RimLight(fbg);
-        UIKit.Place(feverBar, 0.5f, 1, 0, -222, 740, 50);   // same width and centre as the progress bar above it
+        UIKit.Place(feverBar, 0.5f, 1, 27, -222, 676, 50);   // same width and centre as the progress bar above it (starts clear of the moves tile)
         var ftrack = UIKit.TrackInner(feverBar, 1.3f); ftrack.name = "Track";
         feverGhost = UIKit.Panel(ftrack, new Color(1f, 1f, 1f, 0.35f), "Ghost").rectTransform;
         var ff = UIKit.Panel(ftrack, new Color(1f, 0.42f, 0.68f), "Fill"); feverFill = ff.rectTransform;
