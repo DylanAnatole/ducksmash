@@ -31,6 +31,15 @@ public static partial class LevelLibrary
                 else d.blocks.Add(B(r == 0 && c == 0 ? "bathbomb" : ((r + c) % 2 == 0 ? shell : "glass"), x, y));
             }
     }
+    // stone vault (hard levels): one goal piece in a U of stone that opens towards the top wall. Reachable with a
+    // bank off the wall - the skill shot - but it is the classic "1 left" spot, and Búa / Bom nước clear it in one tap.
+    static void Vault(LevelDef d, float x, float y, string piece = "vase")
+    {
+        var cells = new[] { new Vector2(x - 40, y), new Vector2(x + 40, y), new Vector2(x - 40, y + 40), new Vector2(x, y + 40), new Vector2(x + 40, y + 40) };
+        d.blocks.RemoveAll(b => Mathf.Abs(b.x - x) < 1 && Mathf.Abs(b.y - y) < 1);
+        foreach (var c in cells) { d.blocks.RemoveAll(b => Mathf.Abs(b.x - c.x) < 1 && Mathf.Abs(b.y - c.y) < 1); d.blocks.Add(B("stone", c.x, c.y)); }
+        d.blocks.Add(B(piece, x, y));
+    }
     // duck chest (+2 ducks when smashed) in place of whatever sits at (x, y)
     static void Treasure(LevelDef d, float x, float y) { d.blocks.RemoveAll(b => Mathf.Abs(b.x - x) < 1 && Mathf.Abs(b.y - y) < 1); d.blocks.Add(B("chest", x, y)); }
     static void StoneRow(LevelDef d, float x0, float x1, float y) { for (float x = x0; x <= x1 + 1; x += 40) d.blocks.Add(B("stone", x, y)); }
@@ -174,6 +183,7 @@ public static partial class LevelLibrary
                 d.blocks.Add(B("bathbomb", 270, 300)); d.blocks.Add(B("soap", 230, 290)); d.blocks.Add(B("glass", 310, 290));   // top: a bath-bomb cluster right over the corridor (a full row up there was out of reach behind the forts)
                 // 2026-12-08 curve pass: an extra top row (any width) pushed the bot to 7-10 shots and lost 2/4 -> layout kept; the budget makes it Khó (MovesTable 15)
                 Mix(d, 110, 430, 680, 680, "soap", "vase", "glass");
+                Vault(d, 110, 230);   // 2026-12-08 booster pass: the "1 left" spot of the first Khó level
                 Duck(d, 270, 420); Duck(d, 270, 520, "heavy"); Duck(d, 270, 805);
                 return d;
 
@@ -274,6 +284,7 @@ public static partial class LevelLibrary
                 Mix(d, 70, 150, 380, 500, "vase", "glass"); Mix(d, 390, 470, 380, 500, "glass", "vase");   // shorter side piles for the 10-duck cap
                 Whirl(d, 270, 610, 62);
                 Ring(d, 130, 720); Ring(d, 410, 720);
+                Vault(d, 90, 250);   // 2026-12-08 booster pass
                 Duck(d, 62, 630, "heavy"); Duck(d, 478, 630); Duck(d, 270, 800, "bomb");
                 return d;
 
@@ -287,6 +298,7 @@ public static partial class LevelLibrary
                 Mix(d, 70, 470, 380, 380, "glass", "soap", "vase");
                 StoneRow(d, 190, 350, 335);   // 2026-12-08 curve pass: the second Khó peak took 4 shots -> the picture now needs angled shots round a stone lid
                 Mix(d, 230, 310, 760, 800, "plates", "glass", "soap");
+                Vault(d, 90, 250);   // 2026-12-08 booster pass
                 Duck(d, 270, 440); Duck(d, 270, 530, "bomb"); Duck(d, 270, 620);
                 return d;
             case 27:   // MEDIUM: a duck inside a laser grid; two more on the side walls; a pipe pops out at the grid corner
@@ -309,9 +321,10 @@ public static partial class LevelLibrary
                 d.blocks.Add(B("stone", 270, 420)); d.blocks.Add(B("stone", 270, 620));
                 d.blocks.Add(B("bathbomb", 190, 520)); d.blocks.Add(B("bathbomb", 350, 520));
                 // 2026-12-08 hook pass 2: first shot 19-55% -> a bomb fuse through the pile's middle that the side bombs feed into
-                foreach (var y in new[] { 460f, 540f, 620f }) Swap(d, 230, y, "bathbomb");
-                Swap(d, 310, 540, "bathbomb");
-                Swap(d, 190, 420, "bathbomb"); Swap(d, 310, 620, "bathbomb"); Swap(d, 350, 660, "bathbomb");   // fuse ends sit on the side ducks' lines (left pad y 440 -> the 420 cell, right pad y 660); the grid runs 260 + 40k, so 440 was off-grid and only stacked a bomb on top of a piece
+                Swap(d, 230, 460, "bathbomb"); Swap(d, 230, 620, "bathbomb");   // two separate fuses (upper / lower): a full-height fuse made it a 97%, 2-shot level
+                Mix(d, 110, 430, 200, 200, "plates", "glass", "vase");   // a tough top row out of the fuses' reach: the hook clears the pile, this is the follow-up work (84% / 2 shots was too light for Vừa)
+                Swap(d, 190, 420, "bathbomb"); Swap(d, 310, 620, "bathbomb"); Swap(d, 350, 660, "bathbomb");
+                Swap(d, 190, 660, "bathbomb"); Swap(d, 350, 420, "bathbomb"); Swap(d, 310, 460, "bathbomb");   // every pad's flat line now meets a bomb first (the aim hint and the bot rate a vase/plate first-contact as a bounce and never saw the fuse)   // fuse ends sit on the side ducks' lines (left pad y 440 -> the 420 cell, right pad y 660); the grid runs 260 + 40k, so 440 was off-grid and only stacked a bomb on top of a piece
                 MovingPad(d, 270, 820, 150, 14, 110, 1.4f);
                 Duck(d, 70, 440); Duck(d, 70, 660, "heavy"); Duck(d, 470, 440, "heavy"); Duck(d, 470, 660);
                 return d;
@@ -324,6 +337,7 @@ public static partial class LevelLibrary
                 Mix(d, 230, 470, 240, 240, "plates", "glass", "vase");
                 Whirl(d, 430, 650, 52);
                 Pipe(d, 110, 790, 460, 330);
+                Vault(d, 90, 225);   // 2026-12-08 booster pass
                 Duck(d, 255, 430); Duck(d, 255, 530, "bomb"); Duck(d, 270, 800, "heavy");
                 return d;
             default:   // 30 - EXTREME finale: the ducks are locked in a stone cage; the only ways out are the two pipes

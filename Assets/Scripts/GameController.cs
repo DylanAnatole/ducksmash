@@ -329,7 +329,7 @@ public class GameController : MonoBehaviour
         whirls.Clear(); portals.Clear(); portalTaught = false;
         foreach (var fl in flows) { if (fl.m) Destroy(fl.m); if (fl.mesh) Destroy(fl.mesh); }
         flows.Clear();
-        padClock = 0; shotsTaken = 0; freeContUsed = false;
+        padClock = 0; shotsTaken = 0; freeContUsed = false; rescueK = null;
         ducks.Clear(); blocks.Clear(); bumpers.Clear(); timers.Clear(); bits.Clear(); bitPool.Clear(); rings.Clear(); zaps.Clear(); dying.Clear();
         foreach (var c in coins) RecycleCoin(c.rt);
         coins.Clear(); slowTimer = camZoom = rushTimer = 0; rushLeft = rushCoins = 0; movesAtClear = -1; displayScore = 0;
@@ -1050,7 +1050,7 @@ public class GameController : MonoBehaviour
             if (state == "play" && !moving && timers.Count == 0)
             {
                 if (GoalsLeft() == 0) StartRush();
-                else if (moves <= 0) Lose();
+                else if (moves <= 0 && target == null && !boosterBusy) Lose();   // a booster armed from the lose screen gets its tap first
             }
             if (state == "rush") RushTick(dt);
         }
@@ -1371,7 +1371,7 @@ public class GameController : MonoBehaviour
             Sfx.Play("star", 0.8f, 1.5f);
             if (level > LevelLibrary.Onboarding)
             {   // the hook moment: a beat of slow motion and a shout, so the level's idea lands
-                PopText("ĐÚNG CHIÊU!", new Vector2(270, 300), new Color(1f, 0.85f, 0.3f), 70);   // up top, not the centre banner: line-clear / 50% labels land mid-board on the same beat
+                PopText("ĐÚNG CHIÊU!", new Vector2(270, 345), new Color(1f, 0.85f, 0.3f), 70);   // up top, not the centre banner: line-clear / 50% labels land mid-board on the same beat; below the "ĐỦ n" milestone toast (y 265)
                 slowTimer = Mathf.Max(slowTimer, 0.45f); camZoom = Mathf.Max(camZoom, 0.6f);
                 FxKit.StarBurst(W(b.p, 0.4f), 14); Sfx.Play("combo", 0.8f, 1.2f);
             }
@@ -1386,7 +1386,7 @@ public class GameController : MonoBehaviour
         if (state == "play")
             foreach (var tr in TIERS)
                 if (shotSmash == tr.need && LevelLibrary.Unlocked(tr.kind, level))
-                { PopText("ĐỦ " + tr.need + " → " + Cap(tr.name) + "!", new Vector2(270, 265), tr.col, 58); Sfx.Play("star", 0.9f, 1.4f);
+                { TierPop("ĐỦ " + tr.need + " → " + Cap(tr.name) + "!", tr.col); Sfx.Play("star", 0.9f, 1.4f);
                   slowTimer = Mathf.Max(slowTimer, tr.need >= 25 ? 0.7f : 0.3f); camZoom = Mathf.Max(camZoom, tr.need >= 25 ? 0.9f : 0.5f); }   // milestone moment: brief slow-mo + push-in
         // Block-Blast style: emptying a whole row / column fires a line clear
         if (lineOf.TryGetValue(b, out var myLines))
@@ -2520,6 +2520,20 @@ public class GameController : MonoBehaviour
     const int STREAK_GIFT = 3; int lostStreak; bool freeContUsed;
     // near-miss rescue: once per level, losing with ~80% cleared offers a free +3 ducks (and keeps the win streak)
     bool FreeContinue => !freeContUsed && level > LevelLibrary.Onboarding && !LevelLibrary.IsSandbox(level) && goalTotal > 0 && GoalsLeft() <= Mathf.Max(2, goalTotal / 5);
+    // near-miss booster rescue: on the lose screen, offer the ONE booster that finishes the level from here -
+    // Búa for a single piece, Bom nước when every piece left sits inside one blast. Hard levels lead with it.
+    string rescueK;
+    string RescueBooster()
+    {
+        if (level <= LevelLibrary.Onboarding || LevelLibrary.IsSandbox(level) || bossBlock != null && bossBlock.alive) return null;
+        var left = new List<Vector2>(); foreach (var b in blocks) if (b.alive && b.Goal) left.Add(b.p);
+        if (left.Count == 0) return null;
+        if (left.Count == 1) return "hammer";
+        if (left.Count > 6) return null;
+        Vector2 c = Vector2.zero; foreach (var p in left) c += p; c /= left.Count;
+        foreach (var p in left) if ((p - c).sqrMagnitude > 100f * 100f) return null;   // water bomb: Explode(p, 120) - keep a margin
+        return "bomb";
+    }
     static string StreakGift(int lvl, int streak) => streak < STREAK_GIFT ? null : streak >= 5 && LevelLibrary.Unlocked("rocket", lvl) ? "rocket" : LevelLibrary.Unlocked("bomb", lvl) ? "bomb" : null;
     void Lose()
     {
@@ -3656,6 +3670,18 @@ public class GameController : MonoBehaviour
         pops.Add(new Pop { t = tx, world = W(simPos, 0.6f), life = 0.9f, max = 0.9f });
         if (pops.Count > 30) { RecyclePop(pops[0].t); pops.RemoveAt(0); }
     }
+    // one big shot can pass two milestones (16 then 25) within a few frames: the second replaces the first instead of stacking on it
+    void TierPop(string s, Color c)
+    {
+        foreach (var o in pops)
+            if (o.t && o.t.text.StartsWith("ĐỦ ") && o.life > 0.15f)
+            {
+                o.t.text = s; o.t.color = c; o.t.rectTransform.SetAsLastSibling();
+                o.life = o.max; o.rise = 0; o.t.rectTransform.localScale = Vector3.zero;
+                return;
+            }
+        PopText(s, new Vector2(270, 265), c, 58);
+    }
     // several line clears in one shot: ONE label that counts up (SẠCH! → SẠCH x2! → x3…) instead of a stack of popups
     void ClearPop(Vector2 simPos, Color c, int size)
     {
@@ -4203,7 +4229,8 @@ public class GameController : MonoBehaviour
         Sfx.MusicMood(state != "play" ? 1f : frenzyReady || frenzyShot ? 1.07f : moves <= 1 && shownLeft > 0 ? 1.05f : 1f);
         // last move and still a lot left: the useful booster nods at the player (they often forget they own some)
         string nudge = state == "play" && !moving && target == null && moves <= 1 && shownLeft > 3 && level > LevelLibrary.Onboarding
-            ? (SaveData.GetBoost("moves") > 0 || shownLeft > 12 ? "moves" : "bomb") : null;
+            ? (SaveData.GetBoost("moves") > 0 || shownLeft > 12 ? "moves" : "bomb")
+            : state == "play" && !moving && target == null && moves <= 1 && shownLeft > 0 && shownLeft <= 3 && level > LevelLibrary.Onboarding ? (shownLeft == 1 ? "hammer" : "bomb") : null;   // nearly there: the finisher nods
         foreach (var kv in boostImg) kv.Value.transform.localScale = Vector3.one * (kv.Key == nudge ? 1f + Mathf.Abs(Mathf.Sin(Time.unscaledTime * 5f)) * 0.09f : 1f);
         int ds = Mathf.RoundToInt(displayScore); if (ds != shownScore) { shownScore = ds; scoreTxt.text = ds.ToString("N0"); }
         scoreTxt.rectTransform.localScale = Vector3.one * (1 + scorePulse * 1.5f);
@@ -4338,6 +4365,15 @@ public class GameController : MonoBehaviour
             popReward.text = "";
             bool canBuy = SaveData.Coins >= CONTINUE_PRICE || FreeContinue;
             UIKit.BtnText(popA).text = FreeContinue ? "+3 vịt · Miễn phí!" : "+5 lượt · " + CONTINUE_PRICE + " xu";
+            rescueK = RescueBooster();
+            if (rescueK != null && FreeContinue && LevelLibrary.Tier(level) < 2) rescueK = null;   // easy/medium keep the free +3; hard levels lead with the booster
+            if (rescueK != null)
+            {
+                int own = SaveData.GetBoost(rescueK);
+                canBuy = own > 0 || SaveData.Coins >= PRICE[rescueK];
+                UIKit.BtnText(popA).text = BNAME[rescueK] + " · phá nốt " + lft + " món" + (own > 0 ? " <size=40>(còn " + own + ")</size>" : " <size=40>· " + PRICE[rescueK] + " xu</size>");
+                popBody.text = "<size=34><color=#fff07a><b>Chỉ còn " + lft + " món!</b></color> " + (rescueK == "hammer" ? "Một nhát Búa là xong" : "Một quả Bom nước là xong") + "</size>";
+            }
             UIKit.SkinButton(popA.GetComponent<Image>(), canBuy ? new Color(0.3f, 0.75f, 0.4f) : new Color(0.72f, 0.75f, 0.8f));
             UIKit.BtnText(popB).text = "Chơi lại";
             if (loseScr != null)
@@ -4352,6 +4388,25 @@ public class GameController : MonoBehaviour
     void OnPopA()
     {
         if (state == "win") { if (HasNext) { ScreenFade.Kick(); StartLevel(level + 1); } else App.ShowMap(); }
+        else if (state == "lose" && rescueK != null)
+        {
+            string k = rescueK;
+            if (SaveData.GetBoost(k) <= 0)
+            {
+                if (SaveData.Coins < PRICE[k])
+                {
+                    Sfx.Play("squeak", 0.5f, 0.7f); Sfx.Buzz(20);
+                    UIKit.BtnText(popA).text = "Còn thiếu " + (PRICE[k] - SaveData.Coins) + " xu";
+                    if (loseScr != null && loseScr.Visible) { loseScr.SetContinue(UIKit.BtnText(popA).text, false); loseScr.Nudge(); }
+                    return;
+                }
+                SaveData.Coins -= PRICE[k]; SaveData.SetBoost(k, 1);
+            }
+            if (lostStreak > 0) { WinStreak = lostStreak; lostStreak = 0; }   // like a continue: the win streak lives on
+            rescueK = null; state = "play"; target = k; foreach (var b in blocks) b.blinkT = 0.05f;
+            popupRoot.gameObject.SetActive(false); loseScr?.Hide(); Sfx.Play("coin");
+            PopText(k == "hammer" ? "Chạm món cuối để đập!" : "Chạm giữa các món để thả bom!", new Vector2(270, 700), new Color(1f, 0.88f, 0.3f), 44);
+        }
         else if (state == "lose" && (FreeContinue || SaveData.Coins >= CONTINUE_PRICE))
         {
             if (FreeContinue) { freeContUsed = true; moves = 3 + traySpecials.Count; } else { SaveData.Coins -= CONTINUE_PRICE; moves = 5 + traySpecials.Count; }
