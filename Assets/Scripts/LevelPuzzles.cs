@@ -421,6 +421,16 @@ public static partial class LevelLibrary
                 Mix(d, 230, 310, 480, 480, "glass", "soap", "vase");
                 Duck(d, 90, 805); Duck(d, 270, 805); Duck(d, 450, 805);
                 return d;
+            case 36:   // MEDIUM lesson: KEY LASER. One sealed stone vault on the left wall; its key is an upright laser in the cup
+                       // above it (open to the top wall). Bank in from the far dock -> the laser fires down through the vault.
+                       // Teaches the idea before the Khó vault level (28) and the finale (30).
+                d.hint = "Két đá kín: bắn laser trong cốc phía trên";
+                Cup(d, 70, 340, "up", "soap", "glass"); d.blocks.RemoveAll(b => b.x == 70 && b.y == 340); d.blocks.Add(LZ(70, 340, "v"));
+                Cup(d, 70, 480, "vnone", "vase", "glass");
+                Mix(d, 390, 470, 260, 300, "soap", "glass", "vase");   // top right: straight up from the right dock, off the bank lane
+                Mix(d, 190, 230, 620, 660, "glass", "soap");
+                Duck(d, 90, 805); Duck(d, 270, 805); Duck(d, 450, 805);
+                return d;
             default:   // 30 - EXTREME finale: the ducks are locked in a stone cage; the only ways out are the two pipes
                 d.hint = "Chui cống để thoát";
                 StoneRow(d, 150, 390, 690); StoneCol(d, 150, 730, 850); StoneCol(d, 390, 730, 850);

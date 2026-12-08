@@ -1744,7 +1744,7 @@ public class GameController : MonoBehaviour
     // 2026-12-08 feedback "improve the special ducks": when one reaches the dock the hint bar names it and its power
     string SpecialLine()
     {
-        if (loaded == null || loaded.kind == "normal" || KindTag(loaded.kind) == null) return null;
+        if (shotsTaken == 0 || loaded == null || loaded.kind == "normal" || KindTag(loaded.kind) == null) return null;   // the first shot keeps the level's own hint (the lesson)
         string use = loaded.kind == "bomb" ? "nổ tung cả vùng quanh chỗ va" : loaded.kind == "zap" ? "phóng sét sang các món gần đó"
                    : loaded.kind == "rocket" ? "bay xuyên thẳng qua cả hàng" : loaded.kind == "rainbow" ? "sét đánh 16 món cùng lúc" : "nặng: phá chồng đĩa chỉ 1 phát";
         return "<color=#" + ColorUtility.ToHtmlStringRGB(KindColor(loaded.kind)) + "><b>VỊT " + KindTag(loaded.kind) + "</b></color> trên ụ: " + use;
