@@ -562,11 +562,13 @@ public static class Art
     // every breakable is the same chunky jelly button - a short puck with a domed top, ONE solid colour per kind,
     // drawn a bit bigger than its hit circle so the board reads as big toys. Kinds differ by colour (and by
     // a white mark on the two special kinds), so they tell apart at a glance.
+    // 2026-12-09 basic palette, one clear colour per kind: soap RED, glass GREEN, vase BLUE, ring ORANGE, gold YELLOW,
+    // bath bomb PURPLE, plates WHITE (grey rims), crate BROWN, stone GREY, TNT BLACK
     public static readonly Dictionary<string, Color> ToyCol = new Dictionary<string, Color>
     {
-        { "glass", Hex("2ec4a0") }, { "vase", Hex("ff8a2a") }, { "soap", Hex("ff5c9a") }, { "cookie", Hex("e0a458") },
-        { "plates", Hex("f4f6ff") }, { "bathbomb", Hex("8a5cf0") }, { "ring", Hex("f2484a") }, { "gold", Hex("ffc93a") },
-        { "tnt", Hex("e8333a") }, { "stone", Hex("8d96aa") }, { "crate", Hex("b9773d") },
+        { "glass", Hex("1fb83a") }, { "vase", Hex("2b6cf0") }, { "soap", Hex("e8222a") }, { "cookie", Hex("e0a458") },
+        { "plates", Hex("f4f6ff") }, { "bathbomb", Hex("9b3ff0") }, { "ring", Hex("ff8a00") }, { "gold", Hex("ffd21f") },
+        { "tnt", Hex("2d2d33") }, { "stone", Hex("8d96aa") }, { "crate", Hex("8b5a2b") },
     };
     public static bool IsToy(string type) => ToyCol.ContainsKey(type);
     public static Transform Toy(Transform parent, string type, float d, float w, float h)
@@ -585,7 +587,7 @@ public static class Art
         float D = d * 1.16f;   // bigger than the hit circle: chunky toys
         if (type == "plates")
         {   // 3 hits = 3 stacked buttons (children Plate1..Plate3 come off one per hit)
-            var rim = Mat(Hex("4f8ff7"), 0.8f, 0, 0, 0.003f);
+            var rim = Mat(Hex("7a7f8c"), 0.8f, 0, 0, 0.003f);   // grey plate rims (blue is the vase)
             for (int i = 1; i <= 3; i++)
             {
                 var p = Root("Plate" + i, root); p.localPosition = new Vector3(0, 0.02f + i * 0.13f, 0);
@@ -623,12 +625,12 @@ public static class Art
     public static Transform Glass(Transform parent, float d)
     {
         var root = Root("Glass", parent);
-        var g = Mat(Hex("4cc46e"), 1f, 0, 0.05f, 0.003f);   // basic green bottle
+        var g = Mat(Hex("1fb83a"), 1f, 0, 0.05f, 0.003f);   // 2026-12-09 basic palette: GREEN bottle
         Prim(PrimitiveType.Cylinder, root, new Vector3(0, 0.3f, 0), new Vector3(d * 0.72f, 0.28f, d * 0.72f), g);
         Prim(PrimitiveType.Sphere, root, new Vector3(0, 0.58f, 0), new Vector3(d * 0.72f, 0.22f, d * 0.72f), g);
         Prim(PrimitiveType.Cylinder, root, new Vector3(0, 0.76f, 0), new Vector3(d * 0.28f, 0.12f, d * 0.28f), g);
-        Prim(PrimitiveType.Cylinder, root, new Vector3(0, 0.9f, 0), new Vector3(d * 0.33f, 0.04f, d * 0.33f), Mat(Hex("2f9a52"), 0.7f));
-        Prim(PrimitiveType.Cylinder, root, new Vector3(0, 0.22f, 0), new Vector3(d * 0.74f, 0.1f, d * 0.74f), Mat(Hex("2f9a52"), 0.9f)); // liquid
+        Prim(PrimitiveType.Cylinder, root, new Vector3(0, 0.9f, 0), new Vector3(d * 0.33f, 0.04f, d * 0.33f), Mat(Hex("128a2a"), 0.7f));
+        Prim(PrimitiveType.Cylinder, root, new Vector3(0, 0.22f, 0), new Vector3(d * 0.74f, 0.1f, d * 0.74f), Mat(Hex("128a2a"), 0.9f)); // liquid
         Prim(PrimitiveType.Cube, root, new Vector3(d * 0.16f, 0.42f, -d * 0.34f), new Vector3(0.035f, 0.3f, 0.02f), Mat(Color.white, 1f, 0, 0.9f));   // glint
         Face(root, new Vector3(0, 0.4f, -d * 0.4f), d * 0.5f);
         return root;
@@ -637,7 +639,7 @@ public static class Art
     public static Transform Vase(Transform parent, float d)
     {
         var root = Root("Vase", parent);
-        var body = Mat(Hex("ff7d5a"), 0.85f, 0, 0, 0.003f);   // coral vase: a red variant for later levels
+        var body = Mat(Hex("2b6cf0"), 0.85f, 0, 0, 0.003f);   // BLUE vase (was coral - too close to the red soap and the crates)
         Prim(PrimitiveType.Sphere, root, new Vector3(0, 0.32f, 0), new Vector3(d * 0.86f, 0.56f, d * 0.86f), body);
         Prim(PrimitiveType.Cylinder, root, new Vector3(0, 0.34f, 0), new Vector3(d * 0.88f, 0.035f, d * 0.88f), Mat(Color.white, 0.6f));
         var dotM = Mat(Hex("fff3e3"), 0.7f);
@@ -655,9 +657,9 @@ public static class Art
     public static Transform Soap(Transform parent, float d)
     {
         var root = Root("Soap", parent);
-        var pink = Mat(Hex("f2484a"), 0.95f, 0, 0, 0.003f);   // basic red
+        var pink = Mat(Hex("e8222a"), 0.95f, 0, 0, 0.003f);   // basic RED soap
         Prim(PrimitiveType.Cube, root, new Vector3(0, 0.12f, 0), new Vector3(d * 0.92f, 0.18f, d * 0.64f), pink);
-        Prim(PrimitiveType.Sphere, root, new Vector3(0, 0.21f, 0), new Vector3(d * 0.9f, 0.08f, d * 0.62f), Mat(Hex("ff7272"), 0.95f));
+        Prim(PrimitiveType.Sphere, root, new Vector3(0, 0.21f, 0), new Vector3(d * 0.9f, 0.08f, d * 0.62f), Mat(Hex("ff5050"), 0.95f));
         var foam = Mat(Color.white, 0.9f);
         Prim(PrimitiveType.Sphere, root, new Vector3(-d * 0.18f, 0.27f, 0.02f), Vector3.one * d * 0.24f, foam);
         Prim(PrimitiveType.Sphere, root, new Vector3(d * 0.1f, 0.28f, -0.03f), Vector3.one * d * 0.3f, foam);
@@ -669,7 +671,7 @@ public static class Art
     public static Transform Plates(Transform parent, float d)
     {
         var root = Root("Plates", parent);
-        var white = Mat(Hex("fbfaff"), 0.95f, 0, 0, 0.003f); var rim = Mat(Hex("2f7bf0"), 0.8f);   // sky-blue rims: no more red-on-red rows
+        var white = Mat(Hex("fbfaff"), 0.95f, 0, 0, 0.003f); var rim = Mat(Hex("7a7f8c"), 0.8f);   // WHITE plates with grey rims (blue now means the vase)
         for (int i = 1; i <= 3; i++)
         {
             var p = Root("Plate" + i, root); p.localPosition = new Vector3(0, 0.02f + i * 0.1f, 0);
@@ -688,7 +690,7 @@ public static class Art
         {
             float a = i / 10f * Mathf.PI * 2;
             Prim(PrimitiveType.Sphere, root, new Vector3(Mathf.Cos(a) * d * 0.34f, 0.2f, Mathf.Sin(a) * d * 0.34f), new Vector3(d * 0.34f, d * 0.26f, d * 0.34f),
-                Mat(i % 2 == 0 ? Hex("f2484a") : Color.white, 0.85f, 0, 0, 0.003f));
+                Mat(i % 2 == 0 ? Hex("ff8a00") : Color.white, 0.85f, 0, 0, 0.003f));   // ORANGE / white ring (red is the soap)
         }
         Face(root, new Vector3(0, 0.22f, -d * 0.42f), d * 0.42f);
         return root;
@@ -727,12 +729,8 @@ public static class Art
         var root = Root("GoldCookie", parent);
         Prim(PrimitiveType.Cylinder, root, new Vector3(0, 0.1f, 0), new Vector3(d, 0.1f, d), Mat(Hex("e8a520"), 0.9f, 1));
         Prim(PrimitiveType.Sphere, root, new Vector3(0, 0.2f, 0), new Vector3(d * 0.94f, 0.13f, d * 0.94f), Mat(Gold, 0.95f, 1, 0.25f));
-        var star = Mat(Hex("fff3b0"), 1f, 0, 0.6f);
-        for (int i = 0; i < 5; i++)
-        {
-            float a = i / 5f * 360f;
-            Prim(PrimitiveType.Cube, root, new Vector3(0, 0.29f, 0), new Vector3(0.09f, 0.04f, 0.42f) * d, star, new Vector3(0, a, 0));
-        }
+        // 2026-12-09: no star stamp (no stars anywhere) - a round boss on the coin
+        Prim(PrimitiveType.Cylinder, root, new Vector3(0, 0.29f, 0), new Vector3(d * 0.42f, 0.03f, d * 0.42f), Mat(Hex("fff3b0"), 1f, 0, 0.6f));
         Prim(PrimitiveType.Sphere, root, new Vector3(0.22f * d, 0.45f, 0.2f * d), Vector3.one * 0.12f * d, Mat(Color.white, 1f, 0, 2.5f, 0f)).name = "Spark";
         return root;
     }

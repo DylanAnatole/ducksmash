@@ -13,7 +13,7 @@ public class GameController : MonoBehaviour
     public const float K = 0.02f;           // sim px -> world units
     const float CY = 510f;                  // sim y of world z=0
     const float TX = 28, TY = 150, TW = 484, TH = 720, TR = 46;
-    const float MAX_PULL = 150, MAX_SPEED = 1300, DRAG = 0.48f, FRICTION = 16, FEVER_MAX = 110, ROCKET_SPEED = 1450, ROCKET_TIME = 0.75f;
+    const float MAX_PULL = 150, MAX_SPEED = 1300, DRAG = 0.48f, FRICTION = 16, FEVER_MAX = 40, ROCKET_SPEED = 1450, ROCKET_TIME = 0.75f;
     const int CONTINUE_PRICE = 60;
     static readonly Dictionary<string, int> PRICE = new Dictionary<string, int> { { "hammer", 80 }, { "bomb", 100 }, { "moves", 120 } };
     static readonly Dictionary<string, string> BNAME = new Dictionary<string, string> { { "hammer", "Búa" }, { "bomb", "Bom nước" }, { "moves", "+3 Lượt" } };
@@ -1552,14 +1552,14 @@ public class GameController : MonoBehaviour
     {
         switch (b.type)
         {
-            case "ring": return new Color(0.98f, 0.8f, 0.25f);
+            case "ring": return new Color(1f, 0.54f, 0f);
             case "cookie": case "ice": case "boss": return new Color(0.94f, 0.63f, 0.29f);
             case "crate": return new Color(0.69f, 0.48f, 0.27f);
             case "chest": case "gold": return new Color(1f, 0.8f, 0.25f);
-            case "glass": return new Color(0.3f, 0.77f, 0.43f);
-            case "vase": return new Color(1f, 0.49f, 0.35f);
-            case "soap": return new Color(0.95f, 0.28f, 0.29f);
-            case "plates": return new Color(0.18f, 0.48f, 0.94f);
+            case "glass": return new Color(0.12f, 0.72f, 0.23f);
+            case "vase": return new Color(0.17f, 0.42f, 0.94f);
+            case "soap": return new Color(0.91f, 0.13f, 0.16f);
+            case "plates": return new Color(0.92f, 0.93f, 0.96f);
             case "bathbomb": return new Color(0.54f, 0.36f, 0.94f);
             case "domino": return new Color(1f, 0.97f, 0.9f);
             case "tnt": return new Color(0.91f, 0.28f, 0.23f);
@@ -2313,7 +2313,7 @@ public class GameController : MonoBehaviour
         }
         Sfx.Play("win");
         FxKit.Confetti(new Vector3(0, 0, 0), TW * K, 160);
-        for (int i = 0; i < stars; i++) { int k = i; Later(0.35f + k * 0.25f, () => { Sfx.Play("star", 0.8f, 1f + k * 0.15f); Sfx.Buzz(12 + k * 8); }); }
+        if (STARS_ON) for (int i = 0; i < stars; i++) { int k = i; Later(0.35f + k * 0.25f, () => { Sfx.Play("star", 0.8f, 1f + k * 0.15f); Sfx.Buzz(12 + k * 8); }); }
         ShowPopup(true);
     }
 
@@ -4101,7 +4101,7 @@ public class GameController : MonoBehaviour
     }
 
     // 2026-12-08 feedback "too much UI/UX - keep the core": FRENZY meter off, progress is just a % pill
-    static readonly bool FRENZY_ON = true;   // 2026-12-09: back, but tamer - 110 pieces to fill, 2 extra ducks (was 4), the lead duck pierces for 1 (was 2), extras bounce normally
+    static readonly bool FRENZY_ON = true;   // 2026-12-09: back, but tamer - 40 pieces to fill (110 never filled - levels have 30-60 pieces), 2 extra ducks (was 4), the lead duck pierces for 1 (was 2), extras bounce normally
     void BuildHud(Transform canvas)
     {
         hud = UIKit.Stretch(UIKit.Rect("GameHUD", canvas));

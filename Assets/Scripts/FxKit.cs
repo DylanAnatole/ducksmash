@@ -18,8 +18,9 @@ public static class FxKit
         root = new GameObject("FxKit").transform; root.SetParent(parent, false);
         softTex = MakeSoft(); starTex = MakeStar(); ringTex = MakeRing(); squareTex = MakeSquare();
 
-        sparkle = Make("Sparkle", starTex, 600, 0f, ParticleSystemRenderMode.Billboard, sizeCurve: Shrink());
-        stars = Make("Stars", starTex, 300, 0.6f, ParticleSystemRenderMode.Billboard, sizeCurve: Shrink());
+        sparkle = Make("Sparkle", softTex,   // 2026-12-09: no star shapes anywhere (pass/fail game) - round glints
+                        600, 0f, ParticleSystemRenderMode.Billboard, sizeCurve: Shrink());
+        stars = Make("Stars", softTex, 300, 0.6f, ParticleSystemRenderMode.Billboard, sizeCurve: Shrink());
         crumbs = Make("Crumbs", squareTex, 900, 2.2f, ParticleSystemRenderMode.Billboard, sizeCurve: Shrink(0.6f), rotate: true);
         drops = Make("Drops", softTex, 800, 2.6f, ParticleSystemRenderMode.Stretch, sizeCurve: Shrink());
         ripple = Make("Ripple", ringTex, 200, 0f, ParticleSystemRenderMode.HorizontalBillboard, sizeCurve: Grow());

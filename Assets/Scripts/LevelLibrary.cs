@@ -141,6 +141,33 @@ public static partial class LevelLibrary
     public static SpecialInfo NewSpecialAt(int n) { foreach (var s in Specials) if (s.level == n) return s; return null; }
     // no bosses: milestones 10/15/20/25 are "hard levels" (denser layout, tight moves, bigger reward)
     public const int MaxMovesHard = 17, MaxMoves = 15;
+    static readonly Dictionary<int, int> HardTrim = new Dictionary<int, int> { { 32, 2 }, { 34, 2 }, { 25, 6 }, { 35, 5 } };
+    // 2026-12-09 feedback "the shooting spots should sit in different places, not all on one row": the launch docks are
+    // staggered per level - V (outer docks up), A (middle up), or a stair either way. A raised dock only moves where the water
+    // is clear (no block within 62 px); otherwise it tries half the lift, then stays on the bottom row.
+    static void SpreadDocks(LevelDef d, int n)
+    {
+        var dk = d.ducks.Where(u => !u.bait && u.y >= 780).OrderBy(u => u.x).ToList();
+        if (dk.Count < 2) return;
+        int pat = n % 4;
+        for (int i = 0; i < dk.Count; i++)
+        {
+            float f = dk.Count == 1 ? 0 : i / (float)(dk.Count - 1);   // 0 left .. 1 right
+            float lift = pat == 0 ? (f < 0.01f || f > 0.99f ? 120 : 0)
+                       : pat == 1 ? (f > 0.01f && f < 0.99f ? 140 : 0)
+                       : pat == 2 ? (1 - f) * 160
+                       : f * 160;
+            if (dk.Count == 2) lift = (pat % 2 == 0 ? i == 0 : i == 1) ? 130 : 0;
+            foreach (var tryLift in new[] { lift, lift * 0.5f })
+            {
+                if (tryLift < 20) break;
+                float ny = dk[i].y - tryLift;
+                if (d.blocks.Any(b => Mathf.Abs(b.x - dk[i].x) < 62 && Mathf.Abs(b.y - ny) < 62)) continue;
+                if (d.ducks.Any(u => u != dk[i] && Mathf.Abs(u.x - dk[i].x) < 60 && Mathf.Abs(u.y - ny) < 60)) continue;
+                dk[i].y = ny; break;
+            }
+        }
+    }
     static readonly Dictionary<int, int> ChipBump = new Dictionary<int, int> { { 7, 2 }, { 31, 2 }, { 33, 2 }, { 11, 2 }, { 19, 2 }, { 36, 2 }, { 21, 2 }, { 29, 2 }, { 16, 2 }, { 17, 2 }, { 18, 2 }, { 23, 3 } };   // 2026-12-08 feedback "hard = many hard shots, not few shots": hard cap 10 -> 14
     public static bool IsHard(int n) => n > Onboarding && n < TierOf.Length && TierOf[n] >= 2;   // milestones: the Khó / Cực khó slots
     public static bool IsSuperHard(int n) => n == 30;
@@ -274,7 +301,7 @@ public static partial class LevelLibrary
         // 2026-12-08 whirl pass: d25's centred whirl blocked the fort door (bot 0/6 at 9) -> whirl off-centre, bath bombs replace the side stones and sit inside the fort, 10 ducks
         { 6, 7 }, { 7, 10 }, { 8, 6 }, { 9, 5 }, { 10, 6 }, { 11, 10 }, { 12, 6 }, { 13, 9 }, { 14, 6 }, { 15, 8 },
         { 16, 5 }, { 17, 8 }, { 18, 10 }, { 19, 10 }, { 20, 9 }, { 21, 7 }, { 22, 10 }, { 23, 7 }, { 24, 10 }, { 25, 10 },
-        { 26, 6 }, { 27, 8 }, { 28, 5 }, { 29, 13 }, { 30, 6 },   // 29 (slot 21): noisy bot 1/3 at 10 (lost with 5-7 in the fort) -> 11
+        { 26, 6 }, { 27, 8 }, { 28, 5 }, { 29, 14 }, { 30, 6 },   // 29 (slot 21): noisy bot 1/3 at 10 (lost with 5-7 in the fort) -> 11
         // 2026-12-08 skill pass (bot with +-1.5 deg aim noise, unlimited ducks): d31 4-5, d32 13-14 (perfect aim 12), d33 3, d34 14+ (perfect aim 5)
         { 31, 8 }, { 32, 9 }, { 33, 8 }, { 34, 14 }, { 35, 12 }, { 36, 7 },   // real budget, +-1 deg aim noise: 13 lost with 2 left, 11 lost with 4 left -> 14 each
     };
@@ -358,6 +385,9 @@ public static partial class LevelLibrary
         if (n > Onboarding && n <= Count) d.moves += 2;
         // 2026-12-09: the hidden row-clear chip damage is gone (blocks only break when touched) - these designs were measured with it
         if (n > Onboarding && n <= Count && ChipBump.TryGetValue(dn, out var cb)) d.moves += cb;
+        // 2026-12-09 "hard levels are not really hard": the Khó levels the bot cleared with ducks to spare lose them
+        if (n > Onboarding && n <= Count && HardTrim.TryGetValue(dn, out var ht)) d.moves -= ht;
+        if (n > Onboarding && n <= Count) SpreadDocks(d, n);
         // 2026-12-09 feedback "hard levels = skill, not walls" (Duckies-Pop style: after its first levels almost no unbreakable
         // walls, difficulty comes from tough breakables and trick shots): in Khó / Cực khó levels the stone rims become a
         // checker of 2-hit crates - every gap is a narrow entry or a bank lane, nothing is a dead wall

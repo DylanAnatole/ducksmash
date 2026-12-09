@@ -202,7 +202,7 @@ public class WinScreen
     {
         for (int k = 0; k < n; k++)
         {
-            var im = UIKit.Rect("Spark", sparkRoot).gameObject.AddComponent<Image>(); im.sprite = UIKit.Star; im.color = Color.white; im.raycastTarget = false;
+            var im = UIKit.Rect("Spark", sparkRoot).gameObject.AddComponent<Image>(); im.sprite = UIKit.Circle; im.color = Color.white; im.raycastTarget = false;   // round sparks, no stars
             var rt = UIKit.Place(im.rectTransform, 0.5f, 0.5f, at.x, at.y, 46, 46);
             float a = (k / (float)n) * Mathf.PI * 2 + UnityEngine.Random.value * 0.3f, sp = UnityEngine.Random.Range(500f, 900f);
             sparks.Add(new Spark { rt = rt, img = im, v = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * sp, max = UnityEngine.Random.Range(0.45f, 0.7f), spin = UnityEngine.Random.Range(-400f, 400f) });
