@@ -3192,6 +3192,9 @@ public class GameController : MonoBehaviour
         float hintAt = ht >= 2
             ? (shotsTaken == 0 ? (ht >= 3 ? 15f : 12f) : lastShotWeak ? 8f : ht >= 3 ? 12f : 10f)
             : shotsTaken == 0 || lastShotWeak ? (ht == 1 ? 3.5f : 2.5f) : ht == 0 ? 4f : 6f;
+        // 2026-12-09 puzzle pass: after the tutorial the game no longer solves the level for you after a few seconds -
+        // think first; the best-shot line only comes after a long pause (stuck players still get unstuck)
+        if (level > LevelLibrary.Onboarding && level <= LevelLibrary.Count) hintAt = ht >= 2 ? 30f : 20f;
         if (idleT > hintAt && hintSearch < 0 && !hintReady && loaded != null && loaded.spawnT <= 0) { hintSearch = 0; hintBestScore = 0; hintBestDuck = -1; hintBestDock = dock; hintN = blocks.Count(b => b.alive && !b.Hard) <= 30 ? HINT_ANGLES : 48; }   // fine sweep only in the end-game (few pieces = cheap sims; that is when bank shots matter)
         if (hintSearch >= 0 && loaded != null)
         {   // a few candidates per frame so the search never causes a hitch; tries every dock
@@ -3368,11 +3371,15 @@ public class GameController : MonoBehaviour
         aimGrab.localScale = new Vector3(0.32f, 0.12f, 0.32f) * (1 + Mathf.Sin(Time.unscaledTime * 12) * 0.06f * pw);
 
         // trajectory: bounce off the walls, carve through what it will break, stop at the first thing it won't
+        // 2026-12-09 puzzle pass: the preview is 1.4x longer - long enough to plan a two-wall bank
         aimPath.Clear(); aimPath.Add(drag.p);
         float aimSpeed = MAX_SPEED;
-        Vector2 gp = drag.p, gv = dir; float len = (260 + MAX_PULL * 4.5f) * (level <= 5 ? 1.45f : 1f), stepL = 5; int ghostIdx = -1; Vector2? stopPt = null; Duck hitDuck = null; Vector2? firstContact = null; Block hitRing = null;
+        Vector2 gp = drag.p, gv = dir; float len = (260 + MAX_PULL * 4.5f) * (level <= 5 ? 1.45f : 1.4f), stepL = 5; int ghostIdx = -1; Vector2? stopPt = null; Duck hitDuck = null; Vector2? firstContact = null; Block hitRing = null;
         // (2026-12-08: the tutorial no longer bends the aim preview onto a lane)   // tutorial: show the bent shot (straight down the lane), not the raw pull
         aimHits.Clear(); int dmg = drag.kind == "rocket" ? 3 : drag.Dmg; bool pierce = frenzyReady; int jumpIdx = -1;
+        // the preview knows the dock perk too (DỘI: +1 per wall bounce, MẠNH: first hit +1) - the count must match the shot
+        string pPerk = ""; { int di = -1; float bd2 = 1e9f; for (int i = 0; i < docks.Count; i++) { float q = (docks[i] - drag.p).sqrMagnitude; if (q < bd2) { bd2 = q; di = i; } } if (di >= 0 && di < dockPerks.Count && bd2 < 30 * 30) pPerk = dockPerks[di]; }
+        int pBank = 0; bool pPowerUsed = false;
         bool rocketAim = drag.kind == "rocket" && !drag.spent;
         if (rocketAim) { len = ROCKET_SPEED * ROCKET_TIME * 0.85f; pc = new Color(1f, 0.55f, 0.2f); }   // rocket flies full thrust whatever the pull
         for (float s = 0; s < len; s += stepL)
@@ -3380,7 +3387,7 @@ public class GameController : MonoBehaviour
             gp += gv * stepL;
             if (whirls.Count > 0 && drag.kind != "rocket") { float om = WhirlTurn(gp, out _); if (om > 0) gv = Rot((gv + WhirlPull(gp) * (stepL / aimSpeed) / aimSpeed).normalized, om * stepL / aimSpeed * 1.1f); }
             if (flows.Count > 0 && drag.kind != "rocket") { var fdir = FlowAt(gp); if (fdir != Vector2.zero) gv = (gv * aimSpeed + fdir * FLOW_ACC * stepL / aimSpeed).normalized; }
-            if (TubWalls(ref gp, ref gv, drag.r, 1f)) aimPath.Add(gp);
+            if (TubWalls(ref gp, ref gv, drag.r, 1f)) { aimPath.Add(gp); if (pPerk == "bank") pBank = Mathf.Min(2, pBank + 1); }
             foreach (var m in bumpers)
                 if (CircleRect(gp, drag.r, m, out var bh)) { gp += bh.n * bh.pen; Reflect(ref gv, bh.n, 1f); aimPath.Add(gp); }
             gv.Normalize();
@@ -3407,7 +3414,8 @@ public class GameController : MonoBehaviour
                     }
                     else hitIt = Collide(gp, drag.r, b, out _);
                     if (!hitIt) continue;
-                    bool breaks = !b.Hard && b.type != "boss" && (b.type != "chest" || dmg >= 3) && (pierce ? b.hp <= 2 : b.hp <= dmg);
+                    int eff = dmg + pBank + (pPerk == "power" && !pPowerUsed ? 1 : 0); pBank = 0; pPowerUsed = true;
+                    bool breaks = !b.Hard && b.type != "boss" && (b.type != "chest" || eff >= 3) && (pierce ? b.hp <= 2 : b.hp <= eff);
                     if (firstContact == null) firstContact = gp;
                     if (b.type == "ring" && b.hp > 1 && drag.kind != "rocket" && !pierce) { hitRing = b; stop = true; break; }
                     if (breaks) { if (ghostIdx < 0) aimHits.Add(b); if (drag.kind != "rocket") len -= 10; }
@@ -3518,7 +3526,7 @@ public class GameController : MonoBehaviour
             // the combo payoff right on the aim: "x12 -> Vịt Bom" when this shot alone would hatch a special
             string tierName = null;
             if (state == "play" && level > LevelLibrary.Onboarding)
-                foreach (var tr in TIERS) if (aimHits.Count >= tr.need && LevelLibrary.Unlocked(tr.kind, level)) { tierName = Cap(tr.name); break; }
+                if (HATCH_ON) foreach (var tr in TIERS) if (aimHits.Count >= tr.need && LevelLibrary.Unlocked(tr.kind, level)) { tierName = Cap(tr.name); break; }   // no hatched specials any more: no promise of one
             aimCount.text = "x" + aimHits.Count + (drag.kind == "rainbow" && !drag.spent ? " +16" : "") + (tierName != null ? "\n<size=36>→ " + tierName + "</size>" : "");
             aimCount.rectTransform.anchoredPosition = WorldToHud(W(gp, 0.6f)) + new Vector2(0, 70);
             aimCount.color = aimHits.Count >= 10 ? new Color(0.45f, 0.95f, 0.5f) : Color.white;
