@@ -356,6 +356,7 @@ public class GameController : MonoBehaviour
         whirls.Clear(); portals.Clear(); portalTaught = false;
         foreach (var fl in flows) { if (fl.m) Destroy(fl.m); if (fl.mesh) Destroy(fl.mesh); }
         flows.Clear();
+        if (!restoring) { undoSnap = null; undoLeft = UNDO_PER_LEVEL; }
         padClock = 0; shotsTaken = 0; freeContUsed = false; rescueK = null; if (shopRoot != null) shopRoot.gameObject.SetActive(false);
         ducks.Clear(); blocks.Clear(); bumpers.Clear(); timers.Clear(); bits.Clear(); bitPool.Clear(); rings.Clear(); zaps.Clear(); dying.Clear();
         foreach (var c in coins) RecycleCoin(c.rt);
@@ -2185,8 +2186,82 @@ public class GameController : MonoBehaviour
             laneGuides.Add(band);
         }
     }
+    // ---------- 2026-12-09 "Bắn lại": undo the last shot ----------
+    // a snapshot is taken just before each player shot; undo rebuilds the level and puts every piece back where it was,
+    // so the player can try another angle without replaying the whole level (puzzle feel: try, look, think, retry)
+    class BSnap { public Vector2 p, vel; public int hp; public bool alive; public float mvPhase, mvCx, falling; }
+    class Snap
+    {
+        public int moves, shotsTaken, streak, score, dock; public float fever, padClock; public bool frenzyReady, keySolved;
+        public readonly List<BSnap> b = new List<BSnap>(); public readonly List<(Vector2 p, string kind, bool keep)> d = new List<(Vector2, string, bool)>();
+        public readonly List<string> seq = new List<string>();
+    }
+    const int UNDO_PER_LEVEL = 3;
+    Snap undoSnap; int undoLeft = UNDO_PER_LEVEL; bool restoring; int undoShown = -1; Button undoBtn; Text undoTxt; CanvasGroup undoCg;
+    bool UndoOn => level > LevelLibrary.Onboarding && level <= LevelLibrary.Count;
+    void TakeSnap()
+    {
+        var sn = new Snap { moves = moves, shotsTaken = shotsTaken, streak = streak, score = score, dock = dock, fever = fever, padClock = padClock, frenzyReady = frenzyReady, keySolved = keySolved };
+        foreach (var b in blocks) sn.b.Add(new BSnap { p = b.p, vel = b.vel, hp = b.hp, alive = b.alive, mvPhase = b.mvPhase, mvCx = b.mvCx, falling = b.falling });
+        foreach (var d in ducks) if (d != loaded && !d.clone) sn.d.Add((d.p, d.kind, d.keep));
+        sn.seq.AddRange(seq);
+        undoSnap = sn;
+    }
+    void UndoShot()
+    {
+        if (undoSnap == null || undoLeft <= 0 || moving || state != "play" || boosterBusy || target != null || drag != null) return;
+        var sn = undoSnap; undoSnap = null; int left = undoLeft - 1; bool las = lifeAtStake; lifeAtStake = false;   // Build -> Close must not charge a life
+        restoring = true; Build(level); restoring = false;
+        undoLeft = left; lifeAtStake = las;
+        mechCard?.Hide(); introTimer = 0; introRoot.gameObject.SetActive(false); swoop = 0; curtainA = 0;
+        if (blocks.Count != sn.b.Count) { Debug.LogWarning("Undo: block count changed, level restarted instead"); return; }
+        for (int i = 0; i < blocks.Count; i++)
+        {
+            var b = blocks[i]; var q = sn.b[i];
+            b.p = q.p; b.vel = q.vel; b.hp = q.hp; b.mvPhase = q.mvPhase; b.mvCx = q.mvCx; b.falling = q.falling; b.appear = 1; b.delay = 0;
+            if (!q.alive)
+            {
+                b.alive = false;
+                if (b.tag) { tags.Remove(b.tag); Destroy(b.tag.gameObject); b.tag = null; }
+                if (b.view) Destroy(b.view.gameObject);
+                b.view = null;   // hp badge goes on the next UpdateHpTags
+            }
+            else { if (b.view) b.view.position = W(b.p); UpdatePips(b); }
+        }
+        foreach (var ln in lines) ln.done = ln.m.All(x => !x.alive);
+        // ducks: the parked / already-fired ones float back where they were
+        foreach (var d in ducks.ToList())
+        {
+            if (d == loaded) continue;
+            if (d.tag) { tags.Remove(d.tag); Destroy(d.tag.gameObject); d.tag = null; }
+            if (d.view) Destroy(d.view.gameObject);
+            ducks.Remove(d);
+        }
+        foreach (var q in sn.d) { var nd = NewDuck(q.p, q.kind); nd.passive = true; nd.keep = q.keep; nd.spawnT = 0; }
+        moves = sn.moves; seq.Clear(); seq.AddRange(sn.seq); traySpecials.Clear(); foreach (var k in seq) if (k != "normal") traySpecials.Add(k);
+        if (loaded != null) { if (loaded.view) Destroy(loaded.view.gameObject); ducks.Remove(loaded); loaded = null; }
+        dock = Mathf.Clamp(sn.dock, 0, docks.Count - 1); LoadDuck(true); if (loaded != null) loaded.spawnT = 0.25f;
+        fever = sn.fever; frenzyReady = sn.frenzyReady; shotsTaken = sn.shotsTaken; streak = sn.streak; score = sn.score; displayScore = score; padClock = sn.padClock;
+        if (sn.keySolved) { keySolved = true; keyPts.Clear(); hint = ""; }
+        if (shotsTaken > 0) foreach (var k in keyTags) if (k) { tags.Remove(k); Destroy(k.gameObject); }
+        foreach (var g in laneGuides) if (g) g.gameObject.SetActive(false);
+        lastWarned = false; idleT = 0; trayDirty = true; RefreshHud();
+        PopText("BẮN LẠI!", new Vector2(270, 520), new Color(1f, 0.75f, 0.35f), 64); Sfx.Play("squeak", 0.6f, 1.3f); Sfx.Play("pop", 0.5f, 0.9f);
+    }
+    void UpdateUndoBtn()
+    {
+        if (undoBtn == null) return;
+        bool show = UndoOn && (state == "play" || state == "lose");
+        if (undoBtn.gameObject.activeSelf != show) undoBtn.gameObject.SetActive(show);
+        if (!show) return;
+        bool ok = undoSnap != null && undoLeft > 0 && !moving && state == "play" && !boosterBusy && target == null;
+        undoBtn.interactable = ok; undoCg.alpha = ok ? 1f : 0.5f;
+        if (undoShown != undoLeft) { undoShown = undoLeft; undoTxt.text = "Bắn lại" + (char)10 + "<size=24>còn " + undoLeft + "</size>"; }
+    }
+
     void Launch(Duck d, Vector2 v)
     {
+        if (d == loaded && state == "play" && UndoOn) TakeSnap();
         foreach (var g in laneGuides) if (g) g.gameObject.SetActive(false);   // the guides have done their job once the shot is on its way
         // 2026-12-08 feedback "onboarding forces the shot": no more snapping the aim onto a lane - the player's own shot flies (the lanes stay as soft suggestions)
         if (d == loaded) { if (seq.Count > 0) seq.RemoveAt(0); if (d.kind != "normal") traySpecials.Remove(d.kind); loaded = null; d.passive = true; trayDirty = true; }
@@ -2535,7 +2610,7 @@ public class GameController : MonoBehaviour
             if (introTimer <= 0) introRoot.gameObject.SetActive(false);
         }
         // tutorial hand on the first levels: shows the pull-back gesture
-        UpdateHint(rdt); UpdateHpTags(); UpdateDockTags(); UpdateHatchFliers(rdt); UpdateAmbient(rdt);
+        UpdateHint(rdt); UpdateHpTags(); UpdateUndoBtn(); UpdateDockTags(); UpdateHatchFliers(rdt); UpdateAmbient(rdt);
         if (laneGuides.Count > 0 && laneGuides[0] && laneGuides[0].gameObject.activeSelf)
         {   // tutorial bands breathe softly so the eye finds them (shared material: one colour write per frame)
             var gm = laneGuides[0].GetComponent<Renderer>().sharedMaterial;
@@ -2742,7 +2817,7 @@ public class GameController : MonoBehaviour
 
     void ArmBooster(string k)
     {
-        if (k == "moves") { SaveData.SetBoost(k, SaveData.GetBoost(k) - 1); moves += 3; trayDirty = true; trayPulse = 1f; PopText("+3 VỊT!", new Vector2(120, 200), new Color(0.4f, 0.9f, 0.4f), 56); if (loaded == null) LoadDuck(false); return; }
+        if (k == "moves") { undoSnap = null; SaveData.SetBoost(k, SaveData.GetBoost(k) - 1); moves += 3; trayDirty = true; trayPulse = 1f; PopText("+3 VỊT!", new Vector2(120, 200), new Color(0.4f, 0.9f, 0.4f), 56); if (loaded == null) LoadDuck(false); return; }
         target = k; hudTick = 0; Sfx.Play("star", 0.5f, 1.5f); Sfx.Buzz(12);   // arm: chime + the bar refreshes this frame
     }
 
@@ -2861,7 +2936,7 @@ public class GameController : MonoBehaviour
             if (hb == null) { PopText("Chạm trúng 1 món nhé!", p, Color.white, 40); Sfx.Play("squeak", 0.4f, 0.8f); return; }   // stays armed, nothing spent
             p = HammerSpot(hb, p); hammerPick = hb;
         }
-        string k = target; target = null; SaveData.SetBoost(k, SaveData.GetBoost(k) - 1); shotSmash = 0;
+        string k = target; target = null; undoSnap = null; SaveData.SetBoost(k, SaveData.GetBoost(k) - 1); shotSmash = 0;
         boosterCo = StartCoroutine(BoosterAnim(k, p));
     }
 
@@ -4202,6 +4277,9 @@ public class GameController : MonoBehaviour
             var mi = UIKit.Rect("Icon", mapBtn.transform).gameObject.AddComponent<RawImage>(); mi.texture = mapIcon; mi.raycastTarget = false;
             UIKit.Place(mi.rectTransform, 0.5f, 0.5f, 0, 16, 84, 84);
         }
+        undoBtn = UIKit.Btn(bar, "Bắn lại", new Color(1f, 0.55f, 0.25f), Color.white, 32, UndoShot, "Undo");
+        UIKit.Place((RectTransform)undoBtn.transform, 0, 0.5f, 960, 4, 150, 128); RimLight(undoBtn.GetComponent<Image>());
+        undoTxt = UIKit.BtnText(undoBtn); undoTxt.lineSpacing = 0.85f; undoCg = undoBtn.gameObject.AddComponent<CanvasGroup>();
         string[] keys = { "hammer", "bomb", "moves" };
         for (int i = 0; i < 3; i++)
         {
