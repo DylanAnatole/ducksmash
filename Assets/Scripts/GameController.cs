@@ -31,7 +31,8 @@ public class GameController : MonoBehaviour
         public bool boost;   // bumped by another duck this shot: hits harder
         public float cheer;
         public Transform[] eyes; public float blink = 2f;
-        public int Dmg => (kind == "heavy" ? 3 : 1) + (boost ? 1 : 0);
+        public int Dmg => (kind == "heavy" ? 3 : 1) + (boost ? 1 : 0) + bankPow + (perk == "power" && !powerUsed ? 1 : 0);
+        public string perk = ""; public int bankPow; public bool powerUsed;   // 2026-12-09 dock perks: MẠNH dock = first hit x2, DỘI dock = every wall bounce +1 damage
         // special (combo-reward) ducks are one-use: after their power fires they turn back into a normal duck
         public RectTransform tag; public string tagKind;
         public bool inWhirl;
@@ -266,7 +267,7 @@ public class GameController : MonoBehaviour
                 if (!o.alive || Covered(o)) continue;
                 bool near = ln.hz ? Mathf.Abs(o.p.y - ln.c) < 46 && o.p.x > ln.a - 24 && o.p.x < ln.b + 24
                                   : Mathf.Abs(o.p.x - ln.c) < 46 && o.p.y > ln.a - 24 && o.p.y < ln.b + 24;
-                if (near) Damage(o, 1);
+                if (near && false) Damage(o, 1);   // 2026-12-09 "blocks only break when touched or by a visible mechanic": no more chip damage on the neighbour rows
             }
         });
     }
@@ -388,6 +389,7 @@ public class GameController : MonoBehaviour
                 if (d.kind != "normal") traySpecials.Add(d.kind);
             } }
         if (docks.Count == 0) docks.Add(new Vector2(270, 810));
+        SetupDockPerks();
         { float by = -1; for (int i = 0; i < docks.Count; i++) if (docks[i].y > by) { by = docks[i].y; dock = i; } }   // start at the dock nearest the player
         moves = startMoves = Mathf.Max(moves, traySpecials.Count + 1);
         BuildSeq(); BuildDocks(); LoadDuck(true);
@@ -1275,7 +1277,8 @@ public class GameController : MonoBehaviour
                 {
                     d.bankCd = 0.12f; shotBanks++;
                     d.v *= Mathf.Min(1.1f, MAX_SPEED * 1.1f / Mathf.Max(1, sp));
-                    PopText("NẢY!", d.p, new Color(0.55f, 0.9f, 1f), 44 + shotBanks * 6);
+                    if (d.perk == "bank") { d.bankPow = Mathf.Min(2, d.bankPow + 1); d.v *= Mathf.Min(1.08f, MAX_SPEED * 1.1f / Mathf.Max(1, d.v.magnitude)); }
+                    PopText(d.perk == "bank" ? "DỘI +" + d.bankPow + "!" : "NẢY!", d.p, new Color(0.55f, 0.9f, 1f), 44 + shotBanks * 6);
                     Sfx.Play("squeak", 0.5f, 1.2f + shotBanks * 0.15f); FxKit.Sparkle(W(d.p, 0.3f), new Color(0.6f, 0.9f, 1f), 6);
                 }
             }
@@ -1310,7 +1313,8 @@ public class GameController : MonoBehaviour
                     continue;
                 }
                 if (d.frenzy && !d.clone && !b.Hard && b.type != "boss") { if (Damage(b, 1)) { d.v *= 0.98f; continue; } }
-                bool broke = fast && Damage(b, d.Dmg);
+                int dmgNow = d.Dmg; bool broke = fast && Damage(b, dmgNow);
+                if (fast && (d.bankPow > 0 || (d.perk == "power" && !d.powerUsed))) { if (dmgNow > 1 && !b.Hard) PopText("x" + dmgNow, b.p + new Vector2(0, -30), new Color(1f, 0.6f, 0.2f), 40); d.bankPow = 0; d.powerUsed = true; }
                 if (broke && b.type != "chest") { d.v *= level <= LevelLibrary.Onboarding ? 0.995f : b.type == "pixel" ? 0.975f : 0.95f; continue; }
                 if (b.Hard && fast && t - lastClank > 0.08f)
                 {   // unbreakable: a bright clank so it reads as "solid", not as a missed smash
@@ -1742,6 +1746,36 @@ public class GameController : MonoBehaviour
         }
         tags.Add(rt); return rt;
     }
+    // 2026-12-09 "the shooting spots should play differently": outer docks = DỘI (each wall bounce +1 damage, keeps speed),
+    // the inner dock = MẠNH (its first hit deals +1). Tutorial levels and single-dock levels have none.
+    readonly List<string> dockPerks = new List<string>(); readonly List<RectTransform> dockTags = new List<RectTransform>();
+    void SetupDockPerks()
+    {
+        dockPerks.Clear(); foreach (var t in dockTags) if (t) { tags.Remove(t); Destroy(t.gameObject); } dockTags.Clear();
+        bool on = level > LevelLibrary.Onboarding && level <= LevelLibrary.Count && docks.Count >= 2;
+        float minX = 1e9f, maxX = -1e9f; foreach (var p in docks) { minX = Mathf.Min(minX, p.x); maxX = Mathf.Max(maxX, p.x); }
+        for (int i = 0; i < docks.Count; i++)
+        {
+            string k = !on ? "" : maxX - minX < 60 ? (i == 0 ? "power" : "") : docks[i].x <= minX + 1 || docks[i].x >= maxX - 1 ? "bank" : "power";
+            if (on && docks.Count == 2 && k == "bank" && docks[i].x >= maxX - 1) k = "power";   // two docks: one of each
+            dockPerks.Add(k);
+            RectTransform tg = null;
+            if (k == "bank") tg = MakeTag("DỘI +1", new Color(0.15f, 0.6f, 0.85f), false);
+            else if (k == "power") tg = MakeTag("MẠNH", new Color(0.92f, 0.45f, 0.12f), false);
+            if (tg != null) tg.localScale = Vector3.one * 0.7f;
+            dockTags.Add(tg);
+        }
+    }
+    void UpdateDockTags()
+    {
+        bool vis = introTimer <= 0 && state == "play";
+        for (int i = 0; i < dockTags.Count && i < docks.Count; i++)
+        {
+            var t = dockTags[i]; if (!t) continue;
+            if (t.gameObject.activeSelf != vis) t.gameObject.SetActive(vis);
+            t.anchoredPosition = WorldToHud(W(docks[i] + new Vector2(0, 48), 0.1f));
+        }
+    }
     static Color HpCol(int hp) => hp >= 3 ? new Color(0.85f, 0.2f, 0.25f) : hp == 2 ? new Color(0.95f, 0.5f, 0.1f) : new Color(0.25f, 0.6f, 0.3f);   // 3 red, 2 orange, 1 green
     void UpdateHpTags()
     {   // the number sits on the piece and counts down as it is hit; gone with the piece
@@ -2163,6 +2197,8 @@ public class GameController : MonoBehaviour
         FxKit.Shockwave(W(d.p), 1.5f, new Color(0.85f, 0.97f, 1f, 0.7f), 0.25f);   // launch ring on the water
         { var vn = v.normalized; camKick = new Vector3(vn.x, 0, -vn.y) * Mathf.Clamp01(v.magnitude / MAX_SPEED) * 0.16f; } FxKit.Splash(W(d.p), 6); FxKit.Ripple(W(d.p), 1.1f);
         if (d.special) d.spent = true;
+        { int di = -1; float best = 1e9f; for (int i = 0; i < docks.Count; i++) { float dd = (docks[i] - d.p).sqrMagnitude; if (dd < best) { best = dd; di = i; } }
+          d.perk = di >= 0 && di < dockPerks.Count ? dockPerks[di] : ""; d.bankPow = 0; d.powerUsed = false; }
         int saveAt = level > LevelLibrary.Onboarding && level <= LevelLibrary.Count ? (LevelLibrary.Tier(level) == 0 ? 10 : LevelLibrary.Tier(level) == 1 ? 8 : 6) : 6;   // easier tiers forgive more
         if (moves == 0 && !d.frenzy && state == "play" && GoalsLeft() <= saveAt)
         {   // last shot and so close: the duck drills through everything (frustration saver, feels great)
@@ -2499,7 +2535,7 @@ public class GameController : MonoBehaviour
             if (introTimer <= 0) introRoot.gameObject.SetActive(false);
         }
         // tutorial hand on the first levels: shows the pull-back gesture
-        UpdateHint(rdt); UpdateHpTags(); UpdateHatchFliers(rdt); UpdateAmbient(rdt);
+        UpdateHint(rdt); UpdateHpTags(); UpdateDockTags(); UpdateHatchFliers(rdt); UpdateAmbient(rdt);
         if (laneGuides.Count > 0 && laneGuides[0] && laneGuides[0].gameObject.activeSelf)
         {   // tutorial bands breathe softly so the eye finds them (shared material: one colour write per frame)
             var gm = laneGuides[0].GetComponent<Renderer>().sharedMaterial;

@@ -140,7 +140,8 @@ public static partial class LevelLibrary
     }
     public static SpecialInfo NewSpecialAt(int n) { foreach (var s in Specials) if (s.level == n) return s; return null; }
     // no bosses: milestones 10/15/20/25 are "hard levels" (denser layout, tight moves, bigger reward)
-    public const int MaxMovesHard = 16, MaxMoves = 13;   // 2026-12-08 feedback "hard = many hard shots, not few shots": hard cap 10 -> 14
+    public const int MaxMovesHard = 17, MaxMoves = 15;
+    static readonly Dictionary<int, int> ChipBump = new Dictionary<int, int> { { 7, 2 }, { 31, 2 }, { 33, 2 }, { 11, 2 }, { 19, 2 }, { 36, 2 }, { 21, 2 }, { 29, 2 }, { 16, 2 }, { 17, 2 }, { 18, 2 }, { 23, 3 } };   // 2026-12-08 feedback "hard = many hard shots, not few shots": hard cap 10 -> 14
     public static bool IsHard(int n) => n > Onboarding && n < TierOf.Length && TierOf[n] >= 2;   // milestones: the Khó / Cực khó slots
     public static bool IsSuperHard(int n) => n == 30;
     public static bool IsBoss(int n) => false;
@@ -165,8 +166,9 @@ public static partial class LevelLibrary
     static IEnumerable<BlockDef> Lane(string t, float deg, float d0, int n, float along = 40, float across = 31)
     {
         float a = deg * Mathf.Deg2Rad; var dir = new Vector2(Mathf.Sin(a), -Mathf.Cos(a)); var side = new Vector2(-dir.y, dir.x);
+        // 2026-12-09: 2 columns, not 3 - one straight shot clears the whole lane (no hidden chip damage any more)
         var ts = t.Split('|');   // "soap|glass" = candy stripes, one colour per row (feedback: a one-colour tutorial column looked dull)
-        for (int i = 0; i < n; i++) for (int k = -1; k <= 1; k++) { var p = new Vector2(270, 810) + dir * (d0 + i * along) + side * (across * k); yield return B(ts[(i / 2) % ts.Length], p.x, p.y); }   // 40 x 31: props no longer pile into each other
+        for (int i = 0; i < n; i++) for (int k = 0; k < 2; k++) { var p = new Vector2(270, 810) + dir * (d0 + i * along) + side * (across * (k - 0.5f)); yield return B(ts[(i / 2) % ts.Length], p.x, p.y); }   // 40 x 31: props no longer pile into each other
     }
     static IEnumerable<BlockDef> Pile(int cols, int rows, float y0) { for (int c = 0; c < cols; c++) for (int r = 0; r < rows; r++) yield return B((c + r) % 2 == 0 ? "soap" : "glass", 270 + (c - (cols - 1) / 2f) * 36, y0 + r * 36); }
     static IEnumerable<BlockDef> Cluster(string t, float cx, float cy, int rows, int cols, float s)
@@ -272,9 +274,9 @@ public static partial class LevelLibrary
         // 2026-12-08 whirl pass: d25's centred whirl blocked the fort door (bot 0/6 at 9) -> whirl off-centre, bath bombs replace the side stones and sit inside the fort, 10 ducks
         { 6, 7 }, { 7, 10 }, { 8, 6 }, { 9, 5 }, { 10, 6 }, { 11, 10 }, { 12, 6 }, { 13, 9 }, { 14, 6 }, { 15, 8 },
         { 16, 5 }, { 17, 8 }, { 18, 10 }, { 19, 10 }, { 20, 9 }, { 21, 7 }, { 22, 10 }, { 23, 7 }, { 24, 10 }, { 25, 10 },
-        { 26, 6 }, { 27, 8 }, { 28, 5 }, { 29, 11 }, { 30, 6 },   // 29 (slot 21): noisy bot 1/3 at 10 (lost with 5-7 in the fort) -> 11
+        { 26, 6 }, { 27, 8 }, { 28, 5 }, { 29, 13 }, { 30, 6 },   // 29 (slot 21): noisy bot 1/3 at 10 (lost with 5-7 in the fort) -> 11
         // 2026-12-08 skill pass (bot with +-1.5 deg aim noise, unlimited ducks): d31 4-5, d32 13-14 (perfect aim 12), d33 3, d34 14+ (perfect aim 5)
-        { 31, 8 }, { 32, 9 }, { 33, 8 }, { 34, 14 }, { 35, 13 }, { 36, 7 },   // real budget, +-1 deg aim noise: 13 lost with 2 left, 11 lost with 4 left -> 14 each
+        { 31, 8 }, { 32, 9 }, { 33, 8 }, { 34, 14 }, { 35, 12 }, { 36, 7 },   // real budget, +-1 deg aim noise: 13 lost with 2 left, 11 lost with 4 left -> 14 each
     };
     // (3-star par, 2-star par) in shots: ~best bot run / median bot run (clamped to the budget)
     static readonly Dictionary<int, (int, int)> ParTable = new Dictionary<int, (int, int)>
@@ -354,6 +356,18 @@ public static partial class LevelLibrary
         // the layouts were thinned so the measured bot runs fit inside it
         // 2026-12-09: no specials hatch mid-level and no streak gifts any more (fixed duck line) - the budgets were measured with them
         if (n > Onboarding && n <= Count) d.moves += 2;
+        // 2026-12-09: the hidden row-clear chip damage is gone (blocks only break when touched) - these designs were measured with it
+        if (n > Onboarding && n <= Count && ChipBump.TryGetValue(dn, out var cb)) d.moves += cb;
+        // 2026-12-09 feedback "hard levels = skill, not walls" (Duckies-Pop style: after its first levels almost no unbreakable
+        // walls, difficulty comes from tough breakables and trick shots): in Khó / Cực khó levels the stone rims become a
+        // checker of 2-hit crates - every gap is a narrow entry or a bank lane, nothing is a dead wall
+        if (n > Onboarding && n <= Count && Tier(n) >= 2)
+            for (int i = d.blocks.Count - 1; i >= 0; i--)
+            {
+                var b = d.blocks[i]; if (b.type != "stone") continue;
+                int gx = Mathf.RoundToInt(b.x / 40f), gy = Mathf.RoundToInt(b.y / 40f);
+                if (((gx + gy) & 1) == 0) b.type = "crate"; else d.blocks.RemoveAt(i);
+            }
         if (n > Onboarding && n <= Count) d.moves = Mathf.Min(d.moves, Tier(n) >= 2 ? MaxMovesHard : MaxMoves);
         if (ParTable.TryGetValue(dn, out var par)) { d.par3 = par.Item1; d.par2 = par.Item2; }
         else { d.par3 = Mathf.CeilToInt(d.moves * 0.65f); d.par2 = Mathf.CeilToInt(d.moves * 0.85f); }   // hard levels + sandboxes
