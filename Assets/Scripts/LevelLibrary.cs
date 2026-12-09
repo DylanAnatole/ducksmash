@@ -87,6 +87,18 @@ public static partial class LevelLibrary
         return mechIntro[n];
     }
     public static int SpareFor(int t) => t == 0 ? 3 : t == 1 ? 2 : t == 2 ? 1 : 0;
+    static void ToughenPieces(LevelDef d, int tier)
+    {
+        var stones = d.blocks.FindAll(b => b.type == "stone");
+        int k = 0, v = 0, every = tier >= 3 ? 2 : 3;
+        foreach (var b in d.blocks)
+        {
+            if (b.type != "soap" && b.type != "glass" && b.type != "vase") continue;
+            if (stones.Exists(s => Mathf.Abs(s.x - b.x) < 45 && Mathf.Abs(s.y - b.y) < 45)) continue;
+            if (b.type == "vase") { if (tier >= 3 && (v++ % 2) == 0) b.type = "plates"; continue; }
+            if ((k++ % every) == 0) { b.type = "vase"; b.r = 17; }
+        }
+    }
     public static string TierName(int t) => t == 0 ? "Dễ" : t == 1 ? "Vừa" : t == 2 ? "Khó" : "Cực khó";
     public static string TierHex(int t) => t == 0 ? "#2e9e52" : t == 1 ? "#2f6fd0" : t == 2 ? "#d63031" : "#8a3ad6";
     public static Color TierColor(int t) => t == 0 ? new Color(0.3f, 0.75f, 0.4f) : t == 1 ? new Color(0.27f, 0.56f, 0.93f) : t == 2 ? new Color(0.9f, 0.25f, 0.27f) : new Color(0.55f, 0.25f, 0.88f);
@@ -141,7 +153,9 @@ public static partial class LevelLibrary
     public static SpecialInfo NewSpecialAt(int n) { foreach (var s in Specials) if (s.level == n) return s; return null; }
     // no bosses: milestones 10/15/20/25 are "hard levels" (denser layout, tight moves, bigger reward)
     public const int MaxMovesHard = 17, MaxMoves = 15;
-    static readonly Dictionary<int, int> HardTrim = new Dictionary<int, int> { { 32, 2 }, { 34, 2 }, { 25, 6 }, { 35, 5 } };
+    // 2026-12-09 pass 2 (tough pieces in, bot +-0.6 deg, no undo/boosters): 10 won 2/3 on its last duck, 15 2/3 with 3 spare,
+    // 25 1/3, 28 2/3, 30 1/3 -> one or two ducks fewer; players still have 3 x Bắn lại + 3 boosters on top
+    static readonly Dictionary<int, int> HardTrim = new Dictionary<int, int> { { 32, 3 }, { 34, 6 }, { 25, 7 }, { 35, 6 }, { 30, 2 } };   // rerun: 15 still 3/4 with 2-7 spare, 30 3/4 -> 15 -2, 30 -1
     // 2026-12-09 feedback "the shooting spots should sit in different places, not all on one row": the launch docks are
     // staggered per level - V (outer docks up), A (middle up), or a stair either way. A raised dock only moves where the water
     // is clear (no block within 62 px); otherwise it tries half the lift, then stays on the bottom row.
@@ -391,6 +405,11 @@ public static partial class LevelLibrary
         // 2026-12-09 feedback "hard levels = skill, not walls" (Duckies-Pop style: after its first levels almost no unbreakable
         // walls, difficulty comes from tough breakables and trick shots): in Khó / Cực khó levels the stone rims become a
         // checker of 2-hit crates - every gap is a narrow entry or a bank lane, nothing is a dead wall
+        // 2026-12-09 second "hard levels still not hard" pass: tougher breakables, not walls. In Khó every third open
+        // 1-hit piece (soap/glass) becomes a 2-hit vase, in Cực khó every second one, and half the Cực khó vases become
+        // 3-hit plates. Pieces next to stone (cup / vault / fort cells) stay 1-hit: a 2-hit piece at the back of a cup
+        // can't be hit twice.
+        if (n > Onboarding && n <= Count && Tier(n) >= 2) ToughenPieces(d, Tier(n));
         if (n > Onboarding && n <= Count && Tier(n) >= 2)
             for (int i = d.blocks.Count - 1; i >= 0; i--)
             {
