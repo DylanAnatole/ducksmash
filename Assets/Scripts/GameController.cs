@@ -2369,7 +2369,7 @@ public class GameController : MonoBehaviour
         // placed once (it used to re-place itself every frame and hop around while the camera settled)
         bool sandbox = LevelLibrary.IsSandbox(level);
         string main = level == 1 ? "Kéo ra sau · thả để bắn" : !string.IsNullOrEmpty(L.hint) ? L.hint : "Phá sạch bồn";
-        string sub = sandbox ? "" : level <= LevelLibrary.Onboarding && par3 <= 1 ? "<color=#2e9e52>1 phát là thắng!</color>" : "<color=#c98a00>3 sao: " + par3 + " vịt</color>";
+        string sub = sandbox ? "" : level <= LevelLibrary.Onboarding && par3 <= 1 ? "<color=#2e9e52>1 phát là thắng!</color>" : "<color=#c98a00>Phá hết là qua màn</color>";   // 2026-12-09: no stars
         if (level == 1) introTitle.text = "CÁCH CHƠI";
         string extra = "";
         {   // first time the map reaches a harder tier: a short heads-up in that tier's colour
@@ -4720,9 +4720,9 @@ public class GameController : MonoBehaviour
             var keep = new List<string>();
             if (bossKilled) keep.Add("Đã hạ Vua Bánh Quy!");
             if (newArt) keep.Add("Tranh mới vào Album!");
-            if (!sandbox && prevBest > 0 && stars > prevBest) keep.Add("Kỷ lục mới: " + prevBest + " → " + stars + " sao!");   // replayed for a better score
-            string starLine = stars >= 3 ? "Dùng " + shotsTaken + " vịt · tuyệt vời!" : "Dùng " + shotsTaken + " vịt · <color=#d97a00>" + (stars + 1) + " sao: chỉ " + (stars == 2 ? par3 : par2) + " vịt</color>";
-            if (shotsTaken == 1 && stars >= 3) starLine = "1 phát ăn trọn cả bồn!";
+            if (STARS_ON && !sandbox && prevBest > 0 && stars > prevBest) keep.Add("Kỷ lục mới: " + prevBest + " → " + stars + " sao!");   // replayed for a better score
+            string starLine = !STARS_ON ? "Qua màn với " + shotsTaken + " vịt!" : stars >= 3 ? "Dùng " + shotsTaken + " vịt · tuyệt vời!" : "Dùng " + shotsTaken + " vịt · <color=#d97a00>" + (stars + 1) + " sao: chỉ " + (stars == 2 ? par3 : par2) + " vịt</color>";
+            if (shotsTaken == 1) starLine = "1 phát ăn trọn cả bồn!";
             if (level == LevelLibrary.Onboarding) keep.Add("Xong hướng dẫn · giờ tới màn thật!");
             if (!sandbox && level > LevelLibrary.Onboarding) { int ws = WinStreak; keep.Add(ws >= STREAK_GIFT ? "Chuỗi thắng " + ws + ": màn sau có vịt tặng!" : "Chuỗi thắng " + ws + "/" + STREAK_GIFT); }
             if (sandbox) { popTitle.text = "PHÁ SẠCH!"; starLine = "Dùng " + shotsTaken + " vịt"; popSad.texture = DuckIcon("normal"); popSad.color = Color.white; }

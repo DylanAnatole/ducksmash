@@ -110,6 +110,8 @@ public class WinScreen
         var ps = UIKit.Skin(PillFor(levelCol)); if (ps != null) { pill.sprite = ps; pill.color = Color.white; } else pill.color = levelCol;   // pill in the level's difficulty colour
         hero.texture = heroTex;
         for (int i = 0; i < 3; i++) UIKit.SetStar(stars[i], i < starsWon, new Color(1f, 0.85f, 0.2f), new Color(0.5f, 0.5f, 0.65f), 0.55f);
+        // 2026-12-09 feedback: no stars anywhere - a level is passed or not (no star row, no star bursts / star sounds)
+        starCount = 0; for (int i = 0; i < 3; i++) stars[i].gameObject.SetActive(false);
         infoTxt.text = info; extraTxt.text = extra;
         rewardTxt.text = "+0"; UIKit.BtnText(next).text = nextLabel;
         bool toMap = nextLabel.StartsWith("VỀ BẢN ĐỒ");   // last level: the big button already goes to the map

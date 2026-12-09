@@ -467,7 +467,7 @@ public class MapScreen : MonoBehaviour
         {   // the play button also says how hard the next level is (same words as the node tags)
             int nx = PlayTarget();
             string sub = nx <= LevelLibrary.Onboarding ? "HƯỚNG DẪN" : LevelLibrary.TierName(LevelLibrary.Tier(nx)).ToUpper();
-            bool hunt = CampaignDone() && nx != LevelLibrary.Count;
+            bool hunt = false;   // 2026-12-09: no stars -> no star hunt
             UIKit.BtnText(playBtn).text = (hunt ? "<size=40>SĂN SAO · MÀN " + nx + "</size>" : "CHƠI MÀN " + nx) + "\n" + "<size=26><color=#fff7c2>" + (hunt ? SaveData.GetStars(nx) + "/3 SAO · " + sub : sub) + "</color></size>";
         }
         boostTxt.text = "Búa " + SaveData.GetBoost("hammer") + " · Bom " + SaveData.GetBoost("bomb") + " · +3 lượt " + SaveData.GetBoost("moves");
