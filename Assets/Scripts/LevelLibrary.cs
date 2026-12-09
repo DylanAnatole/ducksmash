@@ -140,7 +140,7 @@ public static partial class LevelLibrary
     }
     public static SpecialInfo NewSpecialAt(int n) { foreach (var s in Specials) if (s.level == n) return s; return null; }
     // no bosses: milestones 10/15/20/25 are "hard levels" (denser layout, tight moves, bigger reward)
-    public const int MaxMovesHard = 14, MaxMoves = 12;   // 2026-12-08 feedback "hard = many hard shots, not few shots": hard cap 10 -> 14
+    public const int MaxMovesHard = 16, MaxMoves = 13;   // 2026-12-08 feedback "hard = many hard shots, not few shots": hard cap 10 -> 14
     public static bool IsHard(int n) => n > Onboarding && n < TierOf.Length && TierOf[n] >= 2;   // milestones: the Khó / Cực khó slots
     public static bool IsSuperHard(int n) => n == 30;
     public static bool IsBoss(int n) => false;
@@ -270,11 +270,11 @@ public static partial class LevelLibrary
         // d29 plates pile; d25 plates side piles + stone guards), unlimited bot runs d26 3-7, d29 6-10, d25 5-10 -> budgets at about the median
         // 2026-12-08 sweep 6 (all 30 at real budget, all won but 30): 13 (d10, Vừa) won in 3-5 of 9-10 every run -> 6 ducks, par (3, 4) (was 5, 7) so a Vừa level has tension; 7 (d7) varies 4-12, kept
         // 2026-12-08 whirl pass: d25's centred whirl blocked the fort door (bot 0/6 at 9) -> whirl off-centre, bath bombs replace the side stones and sit inside the fort, 10 ducks
-        { 6, 7 }, { 7, 10 }, { 8, 6 }, { 9, 5 }, { 10, 6 }, { 11, 8 }, { 12, 6 }, { 13, 6 }, { 14, 6 }, { 15, 8 },
-        { 16, 5 }, { 17, 7 }, { 18, 7 }, { 19, 8 }, { 20, 9 }, { 21, 7 }, { 22, 10 }, { 23, 7 }, { 24, 10 }, { 25, 10 },
+        { 6, 7 }, { 7, 10 }, { 8, 6 }, { 9, 5 }, { 10, 6 }, { 11, 10 }, { 12, 6 }, { 13, 9 }, { 14, 6 }, { 15, 8 },
+        { 16, 5 }, { 17, 8 }, { 18, 10 }, { 19, 10 }, { 20, 9 }, { 21, 7 }, { 22, 10 }, { 23, 7 }, { 24, 10 }, { 25, 10 },
         { 26, 6 }, { 27, 8 }, { 28, 5 }, { 29, 11 }, { 30, 6 },   // 29 (slot 21): noisy bot 1/3 at 10 (lost with 5-7 in the fort) -> 11
         // 2026-12-08 skill pass (bot with +-1.5 deg aim noise, unlimited ducks): d31 4-5, d32 13-14 (perfect aim 12), d33 3, d34 14+ (perfect aim 5)
-        { 31, 8 }, { 32, 9 }, { 33, 8 }, { 34, 14 }, { 35, 10 }, { 36, 7 },   // real budget, +-1 deg aim noise: 13 lost with 2 left, 11 lost with 4 left -> 14 each
+        { 31, 8 }, { 32, 9 }, { 33, 8 }, { 34, 14 }, { 35, 13 }, { 36, 7 },   // real budget, +-1 deg aim noise: 13 lost with 2 left, 11 lost with 4 left -> 14 each
     };
     // (3-star par, 2-star par) in shots: ~best bot run / median bot run (clamped to the budget)
     static readonly Dictionary<int, (int, int)> ParTable = new Dictionary<int, (int, int)>
@@ -283,7 +283,7 @@ public static partial class LevelLibrary
         { 6, (2, 3) }, { 7, (4, 5) }, { 8, (2, 3) }, { 9, (2, 3) }, { 10, (3, 4) }, { 11, (3, 4) }, { 12, (2, 3) }, { 13, (2, 3) },
         { 14, (2, 3) }, { 15, (6, 7) }, { 16, (3, 4) }, { 17, (4, 5) }, { 18, (3, 4) }, { 19, (3, 4) }, { 20, (5, 6) }, { 21, (3, 4) },
         { 22, (4, 6) }, { 23, (3, 3) }, { 24, (5, 7) }, { 25, (7, 9) }, { 26, (4, 5) }, { 27, (4, 5) }, { 28, (2, 3) }, { 29, (7, 9) }, { 30, (3, 5) },
-        { 31, (4, 6) }, { 32, (5, 8) }, { 33, (4, 6) }, { 34, (8, 12) }, { 35, (5, 8) }, { 36, (3, 5) },
+        { 31, (4, 6) }, { 32, (5, 8) }, { 33, (4, 6) }, { 34, (8, 12) }, { 35, (7, 11) }, { 36, (3, 5) },
     };
 
     static LevelDef L(int moves, string hint, params (float x, float y, string k)[] ducks)
@@ -352,6 +352,8 @@ public static partial class LevelLibrary
         d.moves = Mathf.Max(3, d.moves);
         // hard cap (design rule, 2026-12-07): Khó / Cực khó never more than 10 ducks, every other level at most 12;
         // the layouts were thinned so the measured bot runs fit inside it
+        // 2026-12-09: no specials hatch mid-level and no streak gifts any more (fixed duck line) - the budgets were measured with them
+        if (n > Onboarding && n <= Count) d.moves += 2;
         if (n > Onboarding && n <= Count) d.moves = Mathf.Min(d.moves, Tier(n) >= 2 ? MaxMovesHard : MaxMoves);
         if (ParTable.TryGetValue(dn, out var par)) { d.par3 = par.Item1; d.par2 = par.Item2; }
         else { d.par3 = Mathf.CeilToInt(d.moves * 0.65f); d.par2 = Mathf.CeilToInt(d.moves * 0.85f); }   // hard levels + sandboxes

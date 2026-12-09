@@ -10,9 +10,21 @@ public static partial class LevelLibrary
     // pixel picture at the top of the tub (keeps the album going); leaves the far-wall lane free for a drifting gold
     static float Pic(LevelDef d, string id, float cell = 17f, float top = 215f)
     {
-        var rows = ArtRows(id);
-        d.blocks.AddRange(PixelArt(rows, 270, top + rows.Length * cell / 2f, cell)); d.art = id;
-        return top + rows.Length * cell;
+        // 2026-12-09 feedback "no pictures - arrange the blocks so levels differ": the pixel picture became a block formation
+        // in the same band (same height, so every level keeps its layout). Pattern from the old picture's name.
+        var rows = ArtRows(id); float bottom = top + rows.Length * cell;
+        int n = Mathf.Max(2, Mathf.FloorToInt(rows.Length * cell / 40f)), pat = Mathf.Abs(id.GetHashCode()) % 3;
+        for (int r = 0; r < n; r++)
+            for (int c = 0; c < 9; c++)
+            {
+                float x = 110 + c * 40, y = top + 20 + r * 40; string t;
+                // a few 2-hit vases as accents only (a whole tough frame made level 11 lose with 19 left)
+                if (pat == 0) t = r == n / 2 && c % 2 == 0 ? "vase" : r % 2 == 0 ? "soap" : "glass";          // stripes, a dotted tough middle row
+                else if (pat == 1) t = r == 0 && (c == 0 || c == 4 || c == 8) ? "vase" : (r + c) % 2 == 0 ? "glass" : "soap";   // soft block, three tough studs on top
+                else t = (r == 0 || r == n - 1) && (c == 0 || c == 8) ? "vase" : (r + c) % 2 == 0 ? "soap" : "glass";   // checker, tough corners
+                d.blocks.Add(B(t, x, y));
+            }
+        return bottom;
     }
     // stone ring (5x5 cells, step 40) around a 3x3 core with a bath bomb in the middle; one cell of the ring is open
     static void Fort(LevelDef d, float cx, float cy, string gap, string shell = "vase")
@@ -414,13 +426,13 @@ public static partial class LevelLibrary
                        // so each key is a top-wall bank shot - easiest from the dock on the far side (cross-court bank).
                        // (tries: a flat laser on the vault's row put the vault on both bank lanes; cups at y 300 with docks
                        // at 150-390 left a <1.6 deg window; 3-wide cups pushed the stone rim into the lane)
-                d.hint = "Hầm đá kín: dội tường bắn laser chìa khoá";
-                Cup(d, 70, 340, "up", "soap", "glass"); d.blocks.RemoveAll(b => b.x == 70 && b.y == 340); d.blocks.Add(LZ(70, 340, "v"));
-                Cup(d, 430, 340, "up", "glass", "soap"); d.blocks.RemoveAll(b => b.x == 470 && b.y == 340); d.blocks.Add(LZ(470, 340, "v"));
-                Cup(d, 70, 480, "vnone", "vase", "glass"); Cup(d, 470, 480, "vnone", "glass", "vase");   // sealed vaults under the keys
-                Cup(d, 150, 660, "left", "glass", "soap"); Cup(d, 390, 660, "right", "soap", "glass");
+                d.hint = "Phá cột rồi bắn laser trong cốc: phá cả hàng";
+                Cup(d, 70, 340, "down", "soap", "glass"); d.blocks.RemoveAll(b => b.x == 70 && b.y == 340); d.blocks.Add(LZ(70, 340, "v"));
+                Cup(d, 430, 340, "down", "glass", "soap"); d.blocks.RemoveAll(b => b.x == 470 && b.y == 340); d.blocks.Add(LZ(470, 340, "v"));
+                Mix(d, 70, 70, 460, 540, "vase", "glass"); Mix(d, 470, 470, 460, 540, "glass", "vase");   // tough side columns under the keys: grind them shot by shot, or fire the key laser once   // 2026-12-09: vaults with a slot to the middle (sealed ones were near-unsolvable without hatched specials): thread the slot OR fire the key laser
+                Mix(d, 190, 350, 660, 700, "glass", "soap", "vase");   // low band in the middle: the side lanes up to the key cups stay open
                 Mix(d, 230, 310, 480, 480, "glass", "soap", "vase");
-                Duck(d, 90, 805); Duck(d, 270, 805); Duck(d, 450, 805);
+                Duck(d, 90, 805); Duck(d, 270, 805, "bomb"); Duck(d, 450, 805);   // 2026-12-09: no hatched specials any more -> one bomb in the fixed line (pick its moment)
                 return d;
             case 36:   // MEDIUM lesson: KEY LASER. One sealed stone vault on the left wall; its key is an upright laser in the cup
                        // above it (open to the top wall). Bank in from the far dock -> the laser fires down through the vault.

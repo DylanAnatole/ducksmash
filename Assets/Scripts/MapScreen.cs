@@ -204,9 +204,9 @@ public class MapScreen : MonoBehaviour
         // the sandbox is a dev tool: only in the editor and development builds; release players get a 3-button dock
         bool sandbox = Application.isEditor || Debug.isDebugBuild;
         playBtn = UIKit.Btn(dock, "", new Color(0.3f, 0.75f, 0.4f), Color.white, 46, () => { Sfx.Play("click"); App.StartLevel(PlayTarget()); }, "Play");
-        UIKit.Place((RectTransform)playBtn.transform, 0.5f, 0.5f, sandbox ? -95 : 0, 4, sandbox ? 380 : 460, 140);
+        UIKit.Place((RectTransform)playBtn.transform, 0.5f, 0.5f, sandbox ? -230 : -110, 4, sandbox ? 500 : 640, 140);   // 2026-12-09: no album button (no pictures) -> PLAY takes its room
         var smash = UIKit.Btn(dock, "PHÁ\nĐỒ", new Color(0.55f, 0.4f, 0.95f), Color.white, 34, () => { Sfx.Play("click"); App.StartLevel(LevelLibrary.SmashLevel); }, "SmashLevels");
-        UIKit.Place((RectTransform)smash.transform, 0.5f, 0.5f, sandbox ? 200 : 390, 4, 170, 130);
+        UIKit.Place((RectTransform)smash.transform, 0.5f, 0.5f, sandbox ? 180 : 330, 4, 200, 130);
         var dockBtns = new System.Collections.Generic.List<Button> { album, smash };
         if (sandbox)
         {
@@ -214,6 +214,7 @@ public class MapScreen : MonoBehaviour
             UIKit.Place((RectTransform)test.transform, 0.5f, 0.5f, 390, 4, 170, 130);
             dockBtns.Add(test);
         }
+        album.gameObject.SetActive(false);
         foreach (var b in dockBtns) { var bt = UIKit.BtnText(b); bt.lineSpacing = 0.85f; bt.fontSize = 32; }   // two short lines: never spills past the button
         SafeArea.Wrap(root, "Scroll");   // header, dock and the path clear the notch and the home bar; the backdrop stays full-bleed
 
@@ -454,10 +455,12 @@ public class MapScreen : MonoBehaviour
             nd.num.text = n.ToString();
             nd.num.color = open ? Color.white : new Color(1f, 1f, 1f, 0.9f);
             nd.stars.text = "";
-            for (int i = 0; i < 3; i++) { nodeStars[n][i].gameObject.SetActive(s > 0); UIKit.SetStar(nodeStars[n][i], i < s, Yellow, new Color(1, 1, 1, 0.55f), 0.85f); }
+            for (int i = 0; i < 3; i++) { nodeStars[n][i].gameObject.SetActive(false);   // 2026-12-09: no stars, pass / fail only
+                 UIKit.SetStar(nodeStars[n][i], i < s, Yellow, new Color(1, 1, 1, 0.55f), 0.85f); }
             nd.img.transform.parent.localScale = Vector3.one * (n == max ? 1.12f : 1f);
         }
-        StarChests(totalStars);
+        // StarChests(totalStars);   // 2026-12-09: no stars -> no star chests
+        starsTxt.transform.parent.gameObject.SetActive(false); if (chestTxt) chestTxt.transform.parent.gameObject.SetActive(false);
         coinsTxt.text = SaveData.Coins >= 100000 ? (SaveData.Coins / 1000) + "k" : SaveData.Coins.ToString();
         starsTxt.text = totalStars + "/" + LevelLibrary.Count * 3;
         if (playBtn)
