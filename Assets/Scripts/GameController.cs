@@ -45,8 +45,8 @@ public class GameController : MonoBehaviour
         (16, "rocket",  "VỊT TÊN LỬA",  new Color(1f, 0.55f, 0.2f)),
         (10, "bomb",    "VỊT BOM",      new Color(1f, 0.4f, 0.35f)),
     };
-    // 2026-12-10: FRENZY needs 10 more points on Khó / Cực khó (50 instead of 40)
-    float FeverMax => hardLevel && level > LevelLibrary.Onboarding && level <= LevelLibrary.Count ? 50f : 40f;
+    // 2026-12-10: FRENZY fires at 70 on Khó / Cực khó (was 50, other levels stay at 40)
+    float FeverMax => hardLevel && level > LevelLibrary.Onboarding && level <= LevelLibrary.Count ? 70f : 40f;
     const int ZAP_PUSHES = 3;   // 3+ billiard knocks in one shot -> lightning duck
     static readonly System.Random blinkRng = new System.Random();
     class Block
