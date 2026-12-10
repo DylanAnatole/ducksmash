@@ -87,6 +87,29 @@ public static partial class LevelLibrary
         return mechIntro[n];
     }
     public static int SpareFor(int t) => t == 0 ? 3 : t == 1 ? 2 : t == 2 ? 1 : 0;
+    static void Densify(LevelDef d, int tier)
+    {
+        float chance = tier >= 3 ? 0.7f : 0.55f; int added = 0;
+        for (float y = 230; y <= 590; y += 40)
+            for (float x = 70; x <= 470; x += 40)
+            {
+                if (d.blocks.Any(b => b.rect || b.w > 0 ? Mathf.Abs(b.x - x) < Mathf.Max(b.w, 36) * 0.5f + 20 && Mathf.Abs(b.y - y) < Mathf.Max(b.h, 36) * 0.5f + 20
+                                                     : new Vector2(b.x - x, b.y - y).magnitude < b.r + 22)) continue;
+                if (d.ducks.Any(u => Mathf.Abs(u.x - x) < (u.bait ? 40 : 75) && Mathf.Abs(u.y - y) < (u.bait ? 40 : 75))) continue;
+                if (d.whirls.Any(w => new Vector2(w.x - x, w.y - y).magnitude < w.z + 25)) continue;
+                if (d.portals.Any(p => new Vector2(p.x - x, p.y - y).magnitude < 50 || new Vector2(p.z - x, p.w - y).magnitude < 50)) continue;
+                if (d.flows.Any(f => x > f.x - 20 && x < f.x + f.w + 20 && y > f.y - 20 && y < f.y + f.h + 20)) continue;
+                if (d.bumpers.Any(m => x > m.x - 30 - m.amp && x < m.x + m.w + 30 + m.amp && y > m.y - 30 - m.amp && y < m.y + m.h + 30 + m.amp)) continue;
+                if (R() > chance) continue;
+                added++;
+                d.blocks.Add(B(added % 9 == 0 ? "bathbomb" : added % 3 == 0 ? "vase" : added % 2 == 0 ? "glass" : "soap", x, y));
+            }
+    }
+    static void LimitSpecials(LevelDef d, int tier)
+    {
+        int keep = tier >= 3 ? 0 : 1;
+        foreach (var u in d.ducks) { if (u.bait || u.kind == "normal") continue; if (keep > 0) { keep--; continue; } u.kind = "normal"; }
+    }
     static void ToughenPieces(LevelDef d, int tier)
     {
         var stones = d.blocks.FindAll(b => b.type == "stone");
@@ -155,6 +178,10 @@ public static partial class LevelLibrary
     public const int MaxMovesHard = 17, MaxMoves = 15;
     // 2026-12-09 pass 2 (tough pieces in, bot +-0.6 deg, no undo/boosters): 10 won 2/3 on its last duck, 15 2/3 with 3 spare,
     // 25 1/3, 28 2/3, 30 1/3 -> one or two ducks fewer; players still have 3 x Bắn lại + 3 boosters on top
+    // 2026-12-10 dense hard levels, measured with unlimited ducks (shots to clear, 2 runs each; chests add +2 on the way):
+    //   d32 planner 5-7 / greedy 10-13 · d34 5-6 / 13-14 · d29 10-12 / 26-30 · d25 8 / 13-14 · d35 5-7 / 6-8 · d30 11-13 / 9-10
+    // budget = what the planning bot needs: a player who reads the board clears it, a "biggest smash now" player runs dry
+    static readonly Dictionary<int, int> HardBudget = new Dictionary<int, int> { { 32, 7 }, { 34, 7 }, { 29, 13 }, { 25, 6 }, { 35, 7 }, { 30, 7 } };   // real-budget check: 35 at 6 planner 1/3 (L1), 30 at 8 greedy 2/3 -> 7 / 7
     static readonly Dictionary<int, int> HardTrim = new Dictionary<int, int> { { 32, 3 }, { 34, 6 }, { 25, 8 }, { 35, 6 }, { 30, 2 } };   // rerun: 15 still 3/4 with 2-7 spare, 30 3/4 -> 15 -2, 30 -1
     // 2026-12-09 feedback "the shooting spots should sit in different places, not all on one row": the launch docks are
     // staggered per level - V (outer docks up), A (middle up), or a stair either way. A raised dock only moves where the water
@@ -409,6 +436,10 @@ public static partial class LevelLibrary
         // 1-hit piece (soap/glass) becomes a 2-hit vase, in Cực khó every second one, and half the Cực khó vases become
         // 3-hit plates. Pieces next to stone (cup / vault / fort cells) stay 1-hit: a 2-hit piece at the back of a cup
         // can't be hit twice.
+        // 2026-12-10 "hard levels to a new level - more skill, more to interact with, fewer special ducks": every empty cell
+        // of the play field gets a piece (55% Khó / 70% Cực khó; every 9th a bath bomb that blows its neighbours = a skill
+        // target), and the duck line keeps at most one special in Khó, none in Cực khó
+        if (n > Onboarding && n <= Count && Tier(n) >= 2) { Densify(d, Tier(n)); LimitSpecials(d, Tier(n)); }
         if (n > Onboarding && n <= Count && Tier(n) >= 2) ToughenPieces(d, Tier(n));
         if (n > Onboarding && n <= Count && Tier(n) >= 2)
             for (int i = d.blocks.Count - 1; i >= 0; i--)
@@ -418,6 +449,7 @@ public static partial class LevelLibrary
                 if (((gx + gy) & 1) == 0) b.type = "crate"; else d.blocks.RemoveAt(i);
             }
         if (n > Onboarding && n <= Count) d.moves = Mathf.Min(d.moves, Tier(n) >= 2 ? MaxMovesHard : MaxMoves);
+        if (n > Onboarding && n <= Count && Tier(n) >= 2 && HardBudget.TryGetValue(dn, out var hb)) d.moves = hb;
         if (ParTable.TryGetValue(dn, out var par)) { d.par3 = par.Item1; d.par2 = par.Item2; }
         else { d.par3 = Mathf.CeilToInt(d.moves * 0.65f); d.par2 = Mathf.CeilToInt(d.moves * 0.85f); }   // hard levels + sandboxes
         if (n > Onboarding && n <= Count && Tier(n) == 0) { d.par3++; d.par2++; }   // easy levels hand out stars a bit more freely

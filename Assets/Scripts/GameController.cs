@@ -13,7 +13,7 @@ public class GameController : MonoBehaviour
     public const float K = 0.02f;           // sim px -> world units
     const float CY = 510f;                  // sim y of world z=0
     const float TX = 28, TY = 150, TW = 484, TH = 720, TR = 46;
-    const float MAX_PULL = 150, MAX_SPEED = 1300, DRAG = 0.48f, FRICTION = 16, FEVER_MAX = 40, ROCKET_SPEED = 1450, ROCKET_TIME = 0.75f;
+    const float MAX_PULL = 150, MAX_SPEED = 1300, DRAG = 0.48f, FRICTION = 16, ROCKET_SPEED = 1450, ROCKET_TIME = 0.75f;
     const int CONTINUE_PRICE = 60;
     static readonly Dictionary<string, int> PRICE = new Dictionary<string, int> { { "hammer", 80 }, { "bomb", 100 }, { "moves", 120 } };
     static readonly Dictionary<string, string> BNAME = new Dictionary<string, string> { { "hammer", "Búa" }, { "bomb", "Bom nước" }, { "moves", "+3 Lượt" } };
@@ -45,6 +45,8 @@ public class GameController : MonoBehaviour
         (16, "rocket",  "VỊT TÊN LỬA",  new Color(1f, 0.55f, 0.2f)),
         (10, "bomb",    "VỊT BOM",      new Color(1f, 0.4f, 0.35f)),
     };
+    // 2026-12-10: FRENZY needs 10 more points on Khó / Cực khó (50 instead of 40)
+    float FeverMax => hardLevel && level > LevelLibrary.Onboarding && level <= LevelLibrary.Count ? 50f : 40f;
     const int ZAP_PUSHES = 3;   // 3+ billiard knocks in one shot -> lightning duck
     static readonly System.Random blinkRng = new System.Random();
     class Block
@@ -2388,10 +2390,10 @@ public class GameController : MonoBehaviour
         else if (streak > 0) { if (level > LevelLibrary.Onboarding) PopText("Mất chuỗi…", new Vector2(270, 620), new Color(0.8f, 0.84f, 0.9f), 44); streak = 0; }
         if (FRENZY_ON && !frenzyShot && !frenzyReady && (level > LevelLibrary.Onboarding || LevelLibrary.IsSandbox(level)))   // no hidden FRENZY in the tutorial
         {
-            float before = fever; fever = Mathf.Min(FEVER_MAX, fever + n);
+            float before = fever; fever = Mathf.Min(FeverMax, fever + n);
             int gain = Mathf.RoundToInt(fever - before);
             if (gain > 0 && level > LevelLibrary.Onboarding) { feverPop.text = "+" + gain + " FRENZY"; feverPopT = 1.1f; feverPop.gameObject.SetActive(true); }   // the tutorial has no FRENZY bar
-            if (fever >= FEVER_MAX)
+            if (fever >= FeverMax)
             {
                 frenzyReady = true; BigText("FRENZY SẴN SÀNG!", new Color(1f, 0.5f, 0.75f));
                 if (PlayerPrefs.GetInt("ds_frenzy_tut", 0) == 0 && state == "play")
@@ -4607,7 +4609,7 @@ public class GameController : MonoBehaviour
     void OpenComboGuide()
     {
         Sfx.Play("click");
-        guideFever.text = "Phá đủ <b>" + (int)FEVER_MAX + "</b> món → bắn <b>3 vịt</b> cùng lúc!";
+        guideFever.text = "Phá đủ <b>" + (int)FeverMax + "</b> món → bắn <b>3 vịt</b> cùng lúc!";
         for (int i = 0; i < LevelLibrary.Specials.Length; i++)
         {
             var sp = LevelLibrary.Specials[i]; bool ok = LevelLibrary.Unlocked(sp.kind, level);
@@ -4763,18 +4765,18 @@ public class GameController : MonoBehaviour
         int ds = Mathf.RoundToInt(displayScore); if (ds != shownScore) { shownScore = ds; scoreTxt.text = ds.ToString("N0"); }
         scoreTxt.rectTransform.localScale = Vector3.one * (1 + scorePulse * 1.5f);
         float fdt = Time.unscaledDeltaTime;
-        float fTarget = frenzyReady ? FEVER_MAX : fever;
+        float fTarget = frenzyReady ? FeverMax : fever;
         feverShown = Mathf.MoveTowards(feverShown, fTarget, Mathf.Max(20f, Mathf.Abs(fTarget - feverShown) * 4f) * fdt);   // fills smoothly
-        feverFill.anchorMax = new Vector2(Mathf.Clamp01(feverShown / FEVER_MAX), 1);
+        feverFill.anchorMax = new Vector2(Mathf.Clamp01(feverShown / FeverMax), 1);
         int ghost = !moving && drag != null && aimVisible && !frenzyReady ? aimHits.Count : 0;   // what this shot would add
-        feverGhost.anchorMax = new Vector2(Mathf.Clamp01((feverShown + ghost) / FEVER_MAX), 1);
+        feverGhost.anchorMax = new Vector2(Mathf.Clamp01((feverShown + ghost) / FeverMax), 1);
         feverFill.GetComponent<Image>().color = frenzyReady ? Color.Lerp(new Color(1f, 0.42f, 0.68f), new Color(1f, 0.74f, 0.22f), 0.5f + 0.5f * Mathf.Sin(t * 6f)) : new Color(1f, 0.42f, 0.68f);   // ready: pulses pink <-> gold (the old rainbow tint went muddy olive)
         int shownF = Mathf.RoundToInt(feverShown);
         if (frenzyReady) { if (feverMode != 2) { feverMode = 2; feverTxt.text = "FRENZY! Phát sau bắn 3 vịt"; } }
         else if (shownF * 100 + ghost != feverShownInt || feverMode != 1)
         {   // the count, plus what the shot being aimed would add (so "1 món = +1" is learnt by watching)
             feverMode = 1; feverShownInt = shownF * 100 + ghost;
-            feverTxt.text = "FRENZY " + shownF + "/" + (int)FEVER_MAX + (ghost > 0 ? "  <color=#ffe066>+" + ghost + "</color>" : "");
+            feverTxt.text = "FRENZY " + shownF + "/" + (int)FeverMax + (ghost > 0 ? "  <color=#ffe066>+" + ghost + "</color>" : "");
         }
         if (frenzyTut && state == "play" && !moving && string.IsNullOrEmpty(hint) && feverBar.gameObject.activeSelf) { frenzyTut = false; hint = "FRENZY đầy → bắn 3 vịt"; }
         if (comboRow != null)
