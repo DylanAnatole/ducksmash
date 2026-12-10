@@ -54,10 +54,10 @@ public class GameController : MonoBehaviour
         public float hit, falling; public Block under, plankRef; public List<Block> screws; public string dir; public Color color;
         public float mvCx, mvAmp, mvSp; public int pid; public Transform view; public Vector3 baseScale = Vector3.one;
         public Renderer[] rends; public bool flashing, scaled; public Transform pips; public RectTransform tag; public RectTransform hpTag; public int hpShown = -1; public float appear = 1, delay; public Vector2 hitDir;
-        public bool shelf; public Vector2 vel; public float mvPhase, wob;   // vel: float rings skate across the tub after a knock
+        public bool shelf, open; public Vector2 vel; public float mvPhase, wob;   // open: a lowered gate - ducks pass over it   // vel: float rings skate across the tub after a knock
         public bool Prop => type == "glass" || type == "vase" || type == "soap" || type == "plates";
         public bool Goal => !Hard;   // single objective: smash EVERYTHING breakable in the tub (only stone + shelf boards stay)
-        public bool Hard => type == "stone" || type == "plank";
+        public bool Hard => type == "stone" || type == "plank" || type == "gate" || type == "lever";
     }
     class Bumper { public float x, y, w, h, pulse, x0, y0, amp, speed; public bool vertical; public Transform view; }
     float padClock;   // sim time that drives sliding pads (advances only in Step, so the sim stays deterministic)
@@ -404,6 +404,7 @@ public class GameController : MonoBehaviour
             b.hp = b.max = d.hp > 0 ? d.hp : HP(d.type);
             blocks.Add(b);
         }
+        gatesFlip = false; leverCd = 0; ApplyGates();
         // planks: link screws, mark blocks under them, drop blocks overlapping screws
         var screws = blocks.Where(b => b.type == "screw").ToList();
         blocks.RemoveAll(b => b.type != "screw" && b.type != "plank" && screws.Any(s => Vector2.Distance(s.p, b.p) < s.r + 14));
@@ -512,7 +513,7 @@ public class GameController : MonoBehaviour
             case "crate": case "ice": case "vase": case "ring": return 2;
             case "plates": return 3;
             case "chest": return 3;
-            case "stone": case "plank": return 999999;
+            case "stone": case "plank": case "gate": case "lever": return 999999;
             case "boss": return 30;
             default: return 1;
         }
@@ -769,6 +770,8 @@ public class GameController : MonoBehaviour
             case "chest": v = Art.Chest(parent, b.w * K, b.h * K); break;
             case "tnt": v = Art.Tnt(parent, d); break;
             case "stone": v = Art.Stone(parent, b.w * K, b.h * K); break;
+            case "gate": v = Art.Gate(parent, b.w * K, b.h * K, b.dir == "b"); break;
+            case "lever": v = Art.Lever(parent, d); break;
             case "laser": v = Art.Laser(parent, d, b.dir == "h"); break;
             case "screw": v = Art.Screw(parent, d); break;
             case "plank": v = Art.Plank(parent, b.w * K, b.h * K); break;
@@ -788,7 +791,7 @@ public class GameController : MonoBehaviour
     {
         // one shared mesh per block kind (instanced), one template per kind (cloned)
         string key = b.type + "_" + Mathf.RoundToInt(b.r * 2) + "_" + Mathf.RoundToInt(b.w) + "x" + Mathf.RoundToInt(b.h) + "_v" + LookVariant(b)
-                     + (b.type == "pixel" ? ColorUtility.ToHtmlStringRGB(b.color) + "s" + PixelShade(b) : "") + (b.type == "laser" ? b.dir : "");
+                     + (b.type == "pixel" ? ColorUtility.ToHtmlStringRGB(b.color) + "s" + PixelShade(b) : "") + (b.type == "laser" || b.type == "gate" ? b.dir : "");
         b.view = Spawn(key, parent =>
         {
             var v = BuildBlockArt(b, parent);
@@ -796,7 +799,7 @@ public class GameController : MonoBehaviour
             float gloss = b.type == "screw" ? 0.9f : b.type == "chest" ? 0.7f : 0.4f;
             if (!DuckMeshArt.IsMesh(v))   // FBX props carry their own vertex colours: no Bake
             {
-                Art.Bake(v, key, gloss, outline, "Spark", "IceShell", "Arrow", "Glow", "Plate1", "Plate2", "Plate3");
+                Art.Bake(v, key, gloss, outline, "Spark", "IceShell", "Arrow", "Glow", "Plate1", "Plate2", "Plate3", "Body");
                 if (b.type == "plates")   // each plate: one baked, instanced mesh
                     for (int i = 1; i <= 3; i++) { var pc = v.Find("Plate" + i); if (pc) Art.Bake(pc, "plate_" + Mathf.RoundToInt(b.r * 2), 0.9f, OUTLINE_W); }
             }
@@ -1044,10 +1047,46 @@ public class GameController : MonoBehaviour
         DebugLastScore = best; return new Vector3(bd, bdir.x, bdir.y);
     }
     public string DebugState => state;
+    // planning bot: the N best directions from the loaded duck (distinct by >= 6 deg), and a free "try it and take it back"
+    public List<Vector2> DebugTopShots(int angles, int k)
+    {
+        var res = new List<Vector2>(); if (loaded == null) return res;
+        var all = new List<(float s, Vector2 dir)>();
+        for (int i = 0; i < angles; i++) { float a = (i * 360f / angles - 180f) * Mathf.Deg2Rad; var dir = new Vector2(Mathf.Cos(a), Mathf.Sin(a)); all.Add((PredictShot(loaded, dir, null), dir)); }
+        all.Sort((x, y) => y.s.CompareTo(x.s));
+        foreach (var c in all) { if (res.Count >= k) break; if (res.Exists(r => Vector2.Angle(r, c.dir) < 6f)) continue; res.Add(c.dir); }
+        return res;
+    }
+    public bool DebugUndo() { if (undoSnap == null || state != "play" || moving) return false; int keep = undoLeft; undoLeft = 99; UndoShot(); undoLeft = keep; return true; }
+    public int DebugGoals => GoalsLeft();
+    public int DebugMoves => moves;
+
+    // ---------- switch gates (2026-12-10 puzzle pass: shot ORDER matters) ----------
+    // "a" gates start up (solid), "b" gates start down (ducks swim over them). Any touch on a lever swaps every gate.
+    bool gatesFlip, leverUsed; float leverCd;
+    void ApplyGates() { foreach (var b in blocks) if (b.type == "gate") b.open = gatesFlip ? b.dir != "b" : b.dir == "b"; }
+    void FlipGates(Block lever)
+    {
+        gatesFlip = !gatesFlip; ApplyGates();
+        Sfx.Play("click", 0.9f, 0.7f); Sfx.Play("boing", 0.5f, 0.6f); Shake(0.12f);
+        PopText("ĐỔI CỔNG!", lever.p + new Vector2(0, -44), new Color(1f, 0.85f, 0.3f), 44);
+        if (!keySolved && keyType == "lever" && state == "play") { keySolved = true; keyPts.Clear(); hint = ""; }
+    }
+    void GateViews(float dt)
+    {
+        foreach (var b in blocks)
+        {
+            if (b.type != "gate" || b.view == null) continue;
+            var body = b.view.Find("Body"); if (body == null) continue;
+            var sc = body.localScale; float k = Mathf.MoveTowards(sc.z, b.open ? 0.22f : 1f, dt * 6f); body.localScale = new Vector3(1f, k, k);   // top-down camera: a lowered gate reads as a thin line in its slot
+        }
+    }
 
     void Tick(float dt)
     {
         t += dt;
+        if (leverCd > 0) leverCd -= dt;
+        GateViews(dt);
         if (freeze > 0) freeze -= dt;
         else
         {
@@ -1294,7 +1333,7 @@ public class GameController : MonoBehaviour
             bool fast = d.v.magnitude > 70;
             foreach (var b in blocks)
             {
-                if (!b.alive || b.falling > 0 || Covered(b)) continue;
+                if (!b.alive || b.falling > 0 || Covered(b) || b.open) continue;
                 if (!Collide(d.p, d.r, b, out var hit)) continue;
                 b.hitDir = d.v.sqrMagnitude > 1 ? d.v : -hit.n;
                 if (b.type == "plank" && fast) foreach (var s in b.screws) if (s.alive && Vector2.Distance(s.p, d.p) < d.r + s.r + 16) Damage(s, 99);
@@ -1364,6 +1403,7 @@ public class GameController : MonoBehaviour
     bool Damage(Block b, int dmg)
     {
         if (!b.alive || Covered(b)) return false;
+        if (b.type == "lever" && !leverUsed) { leverUsed = true; FlipGates(b); }   // one flip per duck: a straight shot ping-ponging off the switch must not flip it back
         if (b.Hard) { b.hit = 0.12f; if (b.view && b.view.TryGetComponent<PropIdle>(out var ph)) ph.Hit(b.hitDir, 1f, true); return false; }
         if (b.type == "boss" && b.hp > b.max / 2 && b.hp - Mathf.Min(dmg, 4) <= b.max / 2)
         {   // half health: the king gets angry and moves faster
@@ -2192,7 +2232,7 @@ public class GameController : MonoBehaviour
     class BSnap { public Vector2 p, vel; public int hp; public bool alive; public float mvPhase, mvCx, falling; }
     class Snap
     {
-        public int moves, shotsTaken, streak, score, dock; public float fever, padClock; public bool frenzyReady, keySolved;
+        public int moves, shotsTaken, streak, score, dock; public float fever, padClock; public bool frenzyReady, keySolved, gatesFlip;
         public readonly List<BSnap> b = new List<BSnap>(); public readonly List<(Vector2 p, string kind, bool keep)> d = new List<(Vector2, string, bool)>();
         public readonly List<string> seq = new List<string>();
     }
@@ -2201,7 +2241,7 @@ public class GameController : MonoBehaviour
     bool UndoOn => level > LevelLibrary.Onboarding && level <= LevelLibrary.Count;
     void TakeSnap()
     {
-        var sn = new Snap { moves = moves, shotsTaken = shotsTaken, streak = streak, score = score, dock = dock, fever = fever, padClock = padClock, frenzyReady = frenzyReady, keySolved = keySolved };
+        var sn = new Snap { moves = moves, shotsTaken = shotsTaken, streak = streak, score = score, dock = dock, fever = fever, padClock = padClock, frenzyReady = frenzyReady, keySolved = keySolved, gatesFlip = gatesFlip };
         foreach (var b in blocks) sn.b.Add(new BSnap { p = b.p, vel = b.vel, hp = b.hp, alive = b.alive, mvPhase = b.mvPhase, mvCx = b.mvCx, falling = b.falling });
         foreach (var d in ducks) if (d != loaded && !d.clone) sn.d.Add((d.p, d.kind, d.keep));
         sn.seq.AddRange(seq);
@@ -2243,6 +2283,7 @@ public class GameController : MonoBehaviour
         dock = Mathf.Clamp(sn.dock, 0, docks.Count - 1); LoadDuck(true); if (loaded != null) loaded.spawnT = 0.25f;
         fever = sn.fever; frenzyReady = sn.frenzyReady; shotsTaken = sn.shotsTaken; streak = sn.streak; score = sn.score; displayScore = score; padClock = sn.padClock;
         if (sn.keySolved) { keySolved = true; keyPts.Clear(); hint = ""; }
+        gatesFlip = sn.gatesFlip; ApplyGates(); GateViews(99f);
         if (shotsTaken > 0) foreach (var k in keyTags) if (k) { tags.Remove(k); Destroy(k.gameObject); }
         foreach (var g in laneGuides) if (g) g.gameObject.SetActive(false);
         lastWarned = false; idleT = 0; trayDirty = true; RefreshHud();
@@ -2262,6 +2303,7 @@ public class GameController : MonoBehaviour
     void Launch(Duck d, Vector2 v)
     {
         if (d == loaded && state == "play" && UndoOn) TakeSnap();
+        if (d == loaded) leverUsed = false;
         foreach (var g in laneGuides) if (g) g.gameObject.SetActive(false);   // the guides have done their job once the shot is on its way
         // 2026-12-08 feedback "onboarding forces the shot": no more snapping the aim onto a lane - the player's own shot flies (the lanes stay as soft suggestions)
         if (d == loaded) { if (seq.Count > 0) seq.RemoveAt(0); if (d.kind != "normal") traySpecials.Remove(d.kind); loaded = null; d.passive = true; trayDirty = true; }
@@ -2503,6 +2545,7 @@ public class GameController : MonoBehaviour
         new Feature { key = "flow",   title = "DÒNG NƯỚC",   line = "Thả vịt vào → nước cuốn đi!",  has = d => d.flows.Count > 0,                          at = g => g.flows.Count > 0 ? W(g.flows[0].r.center, 0.2f) : (Vector3?)null, r = 150 },
         new Feature { key = "pipe",   title = "ỐNG CỐNG",    line = "Chui vào → ra ở cống kia!",    has = d => d.portals.Count > 0,                        at = g => g.portals.Count > 0 ? W(g.portals[0].a, 0.2f) : (Vector3?)null, r = 100 },
         new Feature { key = "whirl",  title = "XOÁY NƯỚC",   line = "Bắn lướt qua → bị cuốn vào!",  has = d => d.whirls.Count > 0,                         at = g => g.whirls.Count > 0 ? W(g.whirls[0].p, 0.2f) : (Vector3?)null, r = 150 },
+        new Feature { key = "gate",   title = "CÔNG TẮC CỔNG", line = "Bắn công tắc → cổng xanh và cổng cam đổi chỗ!", has = d => d.blocks.Exists(b => b.type == "lever"), at = g => g.BlockAt("lever"), r = 120 },
         new Feature { key = "ice",    title = "BĂNG",        line = "Bắn 2 lần mới vỡ!",            has = d => d.blocks.Exists(b => b.type == "ice"),      at = g => g.BlockAt("ice") },
         new Feature { key = "chest",  title = "RƯƠNG VỊT",   line = "Phá ra → thêm 2 vịt!",         has = d => d.blocks.Exists(b => b.type == "chest"),    at = g => g.BlockAt("chest") },
         new Feature { key = "tnt",    title = "THÙNG NỔ",    line = "Trúng là nổ tung xung quanh!", has = d => d.blocks.Exists(b => b.type == "tnt"),      at = g => g.BlockAt("tnt") },
@@ -3203,7 +3246,7 @@ public class GameController : MonoBehaviour
                 for (int i = 0; i < blocks.Count; i++)
                 {
                     var b = blocks[i];
-                    if (!b.alive || Covered(b) || b.falling > 0 || simHits.Contains(b)) continue;
+                    if (!b.alive || Covered(b) || b.falling > 0 || simHits.Contains(b) || b.open) continue;
                     bool hitIt; Hit hh;
                     if (b.mvAmp > 0)
                     {   // moving target: where it will be when the duck gets there (same rule as the aim preview)
@@ -3455,6 +3498,9 @@ public class GameController : MonoBehaviour
         // the preview knows the dock perk too (DỘI: +1 per wall bounce, MẠNH: first hit +1) - the count must match the shot
         string pPerk = ""; { int di = -1; float bd2 = 1e9f; for (int i = 0; i < docks.Count; i++) { float q = (docks[i] - drag.p).sqrMagnitude; if (q < bd2) { bd2 = q; di = i; } } if (di >= 0 && di < dockPerks.Count && bd2 < 30 * 30) pPerk = dockPerks[di]; }
         int pBank = 0; bool pPowerUsed = false;
+        // 2026-12-10 puzzle pass ("Peggle lesson": the shot is a puzzle only while the player has to reason about it): on Khó /
+        // Cực khó levels the dotted line stops a short way after the FIRST bounce - the player plans the rest of the bank
+        bool shortAim = hardLevel && level > LevelLibrary.Onboarding; int pBounces = 0;
         bool rocketAim = drag.kind == "rocket" && !drag.spent;
         if (rocketAim) { len = ROCKET_SPEED * ROCKET_TIME * 0.85f; pc = new Color(1f, 0.55f, 0.2f); }   // rocket flies full thrust whatever the pull
         for (float s = 0; s < len; s += stepL)
@@ -3462,9 +3508,9 @@ public class GameController : MonoBehaviour
             gp += gv * stepL;
             if (whirls.Count > 0 && drag.kind != "rocket") { float om = WhirlTurn(gp, out _); if (om > 0) gv = Rot((gv + WhirlPull(gp) * (stepL / aimSpeed) / aimSpeed).normalized, om * stepL / aimSpeed * 1.1f); }
             if (flows.Count > 0 && drag.kind != "rocket") { var fdir = FlowAt(gp); if (fdir != Vector2.zero) gv = (gv * aimSpeed + fdir * FLOW_ACC * stepL / aimSpeed).normalized; }
-            if (TubWalls(ref gp, ref gv, drag.r, 1f)) { aimPath.Add(gp); if (pPerk == "bank") pBank = Mathf.Min(2, pBank + 1); }
+            if (TubWalls(ref gp, ref gv, drag.r, 1f)) { aimPath.Add(gp); if (pPerk == "bank") pBank = Mathf.Min(2, pBank + 1); if (shortAim && ++pBounces == 1) len = Mathf.Min(len, s + 70f); }
             foreach (var m in bumpers)
-                if (CircleRect(gp, drag.r, m, out var bh)) { gp += bh.n * bh.pen; Reflect(ref gv, bh.n, 1f); aimPath.Add(gp); }
+                if (CircleRect(gp, drag.r, m, out var bh)) { gp += bh.n * bh.pen; Reflect(ref gv, bh.n, 1f); aimPath.Add(gp); if (shortAim && ++pBounces == 1) len = Mathf.Min(len, s + 70f); }
             gv.Normalize();
             if (jumpIdx < 0 && s > 10)
                 foreach (var pt in portals)
@@ -3479,7 +3525,7 @@ public class GameController : MonoBehaviour
             if (!stop)
                 foreach (var b in blocks)
                 {
-                    if (!b.alive || Covered(b) || b.falling > 0 || aimHits.Contains(b)) continue;
+                    if (!b.alive || Covered(b) || b.falling > 0 || aimHits.Contains(b) || b.open) continue;
                     bool hitIt;
                     if (b.mvAmp > 0)
                     {   // moving target: test where it WILL be when the duck gets this far (honest preview = timing shot)
@@ -3938,6 +3984,7 @@ public class GameController : MonoBehaviour
             case "domino": Pick("domino", 1, "DOMINO", new Color(0.28f, 0.28f, 0.34f)); break;
             case "ring": Pick("ring", 2, "PHAO", new Color(0.92f, 0.66f, 0.1f)); break;
             case "ice": Pick("ice", 1, "BĂNG", new Color(0.45f, 0.75f, 1f)); break;
+            case "lever": Pick("lever", 1, "CÔNG TẮC", new Color(1f, 0.8f, 0.3f)); break;
             case "chest": Pick("chest", 1, "RƯƠNG VỊT", new Color(0.85f, 0.55f, 0.2f)); break;
             case "bumper": if (bumpers.Count > 0) { keyName = "ĐỆM CAO SU"; foreach (var m in bumpers) keyPts.Add(new Vector2(m.x + m.w / 2, m.y + m.h / 2)); } break;
             case "whirl": if (whirls.Count > 0) { keyName = "XOÁY NƯỚC"; foreach (var w in whirls) keyPts.Add(w.p); } break;

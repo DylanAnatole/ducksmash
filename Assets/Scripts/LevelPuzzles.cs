@@ -54,6 +54,7 @@ public static partial class LevelLibrary
     }
     // duck chest (+2 ducks when smashed) in place of whatever sits at (x, y)
     static void Treasure(LevelDef d, float x, float y) { d.blocks.RemoveAll(b => Mathf.Abs(b.x - x) < 1 && Mathf.Abs(b.y - y) < 1); d.blocks.Add(B("chest", x, y)); }
+    static void Gate(LevelDef d, float x, float y, float w, string set) => d.blocks.Add(new BlockDef { type = "gate", x = x, y = y, w = w, h = 18, rect = true, dir = set });
     static void StoneRow(LevelDef d, float x0, float x1, float y) { for (float x = x0; x <= x1 + 1; x += 40) d.blocks.Add(B("stone", x, y)); }
     static void StoneCol(LevelDef d, float x, float y0, float y1) { for (float y = y0; y <= y1 + 1; y += 40) d.blocks.Add(B("stone", x, y)); }
     static void Fill(LevelDef d, string t, float x0, float x1, float y0, float y1, float s = 40)
@@ -442,6 +443,30 @@ public static partial class LevelLibrary
                 Cup(d, 70, 480, "vnone", "vase", "glass");
                 Mix(d, 390, 470, 260, 300, "soap", "glass", "vase");   // top right: straight up from the right dock, off the bank lane
                 Mix(d, 190, 230, 620, 660, "glass", "soap");
+                Duck(d, 90, 805); Duck(d, 270, 805); Duck(d, 450, 805);
+                return d;
+            // ---------------- 2026-12-10 puzzle pass: SWITCH GATES - the ORDER of the shots matters ----------------
+            case 37:   // EASY lesson: two rooms under the top wall. The orange gate (right) starts down, the blue one (left) up.
+                       // Clear the open room, THEN hit the switch: the gates swap and the other room opens.
+                       // Hitting the switch too early shuts pieces in - hit it again (one more duck) to get back.
+                d.hint = "Dọn phòng đang mở trước, rồi bắn công tắc"; d.key = "lever";
+                StoneCol(d, 270, 190, 430);
+                Gate(d, 140, 430, 224, "a"); Gate(d, 400, 430, 224, "b");
+                Mix(d, 70, 230, 250, 290, "soap", "glass"); Mix(d, 310, 470, 250, 290, "glass", "soap");   // 2 rows a room: with 3 even the planning bot lost the lesson
+                d.blocks.Add(new BlockDef { type = "lever", x = 270, y = 600, r = 18 });
+                Mix(d, 110, 190, 560, 560, "glass", "soap"); Mix(d, 350, 430, 560, 560, "soap", "glass");
+                Duck(d, 90, 805); Duck(d, 270, 805); Duck(d, 450, 805);
+                return d;
+            case 38:   // MEDIUM puzzle: the same two rooms, but full of 2-hit vases (each room takes a few visits) and the switch
+                       // sits in the middle of the loose pile - a careless shot at the pile flips the gates and shuts the
+                       // half-cleared room. Plan: finish one room, flip once, finish the other; the pile last (or with care).
+                d.hint = "Cẩn thận công tắc giữa đống: dọn xong 1 phòng rồi mới đổi cổng"; d.key = "lever";
+                StoneCol(d, 270, 190, 430);
+                Gate(d, 140, 430, 224, "a"); Gate(d, 400, 430, 224, "b");
+                Mix(d, 70, 230, 250, 330, "vase", "glass", "soap"); Mix(d, 310, 470, 250, 330, "soap", "vase", "glass");
+                Mix(d, 190, 350, 560, 640, "glass", "soap", "vase");
+                d.blocks.RemoveAll(b => Mathf.Abs(b.x - 270) < 1 && Mathf.Abs(b.y - 600) < 1);
+                d.blocks.Add(new BlockDef { type = "lever", x = 270, y = 600, r = 18 });
                 Duck(d, 90, 805); Duck(d, 270, 805); Duck(d, 450, 805);
                 return d;
             default:   // 30 - EXTREME finale: the ducks are locked in a stone cage; the only ways out are the two pipes

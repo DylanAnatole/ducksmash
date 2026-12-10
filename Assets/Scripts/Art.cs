@@ -800,6 +800,29 @@ public static class Art
         return root;
     }
 
+    // switch gate (2026-12-10): a coloured bar that rises out of a floor slot; the "Body" child is squashed flat when the gate is down
+    public static readonly Color GateA = new Color(0.25f, 0.55f, 1f), GateB = new Color(1f, 0.55f, 0.15f);
+    public static Transform Gate(Transform parent, float w, float h, bool b)
+    {
+        var root = Root("Gate", parent); var c = b ? GateB : GateA;
+        Prim(PrimitiveType.Cube, root, new Vector3(0, 0.02f, 0), new Vector3(w * 1.02f, 0.04f, h * 1.3f), Mat(Color.Lerp(c, Color.black, 0.55f), 0.3f));
+        var body = Root("Body", root);
+        Prim(PrimitiveType.Cube, body, new Vector3(0, 0.3f, 0), new Vector3(w, 0.6f, h), Mat(c, 0.5f, 0, 0.25f, 0.0025f));
+        for (float x = -w * 0.5f + h; x < w * 0.5f - h * 0.5f; x += h * 2.2f)   // light stripes so a raised gate reads as a barrier
+            Prim(PrimitiveType.Cube, body, new Vector3(x, 0.61f, 0), new Vector3(h * 0.7f, 0.02f, h * 1.01f), Mat(Color.Lerp(c, Color.white, 0.55f), 0.5f), new Vector3(0, 35, 0));
+        return root;
+    }
+    // lever: a round switch, half blue half orange - touching it swaps the two gate colours
+    public static Transform Lever(Transform parent, float d)
+    {
+        var root = Root("Lever", parent);
+        Prim(PrimitiveType.Cylinder, root, new Vector3(0, 0.08f, 0), new Vector3(d * 1.1f, 0.08f, d * 1.1f), Mat(Hex("3a3f52"), 0.4f, 0, 0, 0.0025f));
+        Prim(PrimitiveType.Cube, root, new Vector3(-d * 0.22f, 0.3f, 0), new Vector3(d * 0.42f, 0.36f, d * 0.8f), Mat(GateA, 0.6f, 0, 0.35f));
+        Prim(PrimitiveType.Cube, root, new Vector3(d * 0.22f, 0.3f, 0), new Vector3(d * 0.42f, 0.36f, d * 0.8f), Mat(GateB, 0.6f, 0, 0.35f));
+        Prim(PrimitiveType.Sphere, root, new Vector3(0, 0.55f, 0), new Vector3(d * 0.3f, d * 0.3f, d * 0.3f), Mat(Color.white, 0.8f, 0, 0.6f));
+        return root;
+    }
+
     public static Transform Laser(Transform parent, float d, bool horizontal)
     {
         var root = Root("Laser", parent);

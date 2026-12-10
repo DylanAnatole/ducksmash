@@ -50,7 +50,7 @@ public static partial class LevelLibrary
         0, 0, 1, 0, 2,      // 11-15  laser · Vịt Bom · Vừa · phao · Khó
         0, 0, 1, 0, 0,      // 16-20  đệm · cống · Vừa · Vịt Sét · xoáy
         2, 0, 0, 0, 3,      // 21-25  Khó · Vịt Tên lửa · dòng nước · rương · CỰC KHÓ
-        0, 0, 2, 0, 3 };    // 26-30 (28 now the key-laser puzzle: Khó)  Vịt Cầu vồng · đệm trượt · Vừa · băng · CỰC KHÓ
+        0, 0, 2, 1, 3 };   // 2026-12-10: 27 = switch-gate lesson (Dễ), 29 = switch-gate puzzle (Vừa)    // 26-30 (28 now the key-laser puzzle: Khó)  Vịt Cầu vồng · đệm trượt · Vừa · băng · CỰC KHÓ
     // map slot -> hand-built design id (the case number in LevelPuzzles.Puzzle; also keys MovesTable / ParTable,
     // which were measured per design). Dependencies kept: every design only uses pieces/ducks introduced earlier.
     static readonly int[] Order = { 0, 1, 2, 3, 4, 5,
@@ -58,7 +58,7 @@ public static partial class LevelLibrary
         9, 12, 33, 11, 34,   // 2026-12-08 skill pass: 13 = side-wall bank lesson, 15 = five-cup level (were d10, d26)
         13, 19, 36, 14, 21,   // 2026-12-08: 18 = key-laser lesson (was d27)
         29, 16, 17, 20, 25,
-        18, 23, 35, 22, 30 };   // 2026-12-08: 28 = key-laser vault puzzle (was d28, a breather)
+        18, 37, 35, 38, 30 };   // 2026-12-10 puzzle pass: 27 d23 (sliding pad) -> d37 gate lesson, 29 d22 (ice) -> d38 gate puzzle   // 2026-12-08: 28 = key-laser vault puzzle (was d28, a breather)
     public static int Design(int n) => n >= 1 && n <= Count ? Order[n] : n;
     // Rule: a level that brings in a new mechanic (first block/obstacle of a kind, or a new special duck) is
     // always Dễ, so the player learns the new thing without also fighting a tight move budget.
@@ -155,7 +155,7 @@ public static partial class LevelLibrary
     public const int MaxMovesHard = 17, MaxMoves = 15;
     // 2026-12-09 pass 2 (tough pieces in, bot +-0.6 deg, no undo/boosters): 10 won 2/3 on its last duck, 15 2/3 with 3 spare,
     // 25 1/3, 28 2/3, 30 1/3 -> one or two ducks fewer; players still have 3 x Bắn lại + 3 boosters on top
-    static readonly Dictionary<int, int> HardTrim = new Dictionary<int, int> { { 32, 3 }, { 34, 6 }, { 25, 7 }, { 35, 6 }, { 30, 2 } };   // rerun: 15 still 3/4 with 2-7 spare, 30 3/4 -> 15 -2, 30 -1
+    static readonly Dictionary<int, int> HardTrim = new Dictionary<int, int> { { 32, 3 }, { 34, 6 }, { 25, 8 }, { 35, 6 }, { 30, 2 } };   // rerun: 15 still 3/4 with 2-7 spare, 30 3/4 -> 15 -2, 30 -1
     // 2026-12-09 feedback "the shooting spots should sit in different places, not all on one row": the launch docks are
     // staggered per level - V (outer docks up), A (middle up), or a stair either way. A raised dock only moves where the water
     // is clear (no block within 62 px); otherwise it tries half the lift, then stays on the bottom row.
@@ -317,7 +317,7 @@ public static partial class LevelLibrary
         { 16, 5 }, { 17, 8 }, { 18, 10 }, { 19, 10 }, { 20, 9 }, { 21, 7 }, { 22, 10 }, { 23, 7 }, { 24, 10 }, { 25, 10 },
         { 26, 6 }, { 27, 8 }, { 28, 5 }, { 29, 14 }, { 30, 6 },   // 29 (slot 21): noisy bot 1/3 at 10 (lost with 5-7 in the fort) -> 11
         // 2026-12-08 skill pass (bot with +-1.5 deg aim noise, unlimited ducks): d31 4-5, d32 13-14 (perfect aim 12), d33 3, d34 14+ (perfect aim 5)
-        { 31, 8 }, { 32, 9 }, { 33, 8 }, { 34, 14 }, { 35, 12 }, { 36, 7 },   // real budget, +-1 deg aim noise: 13 lost with 2 left, 11 lost with 4 left -> 14 each
+        { 31, 8 }, { 32, 9 }, { 33, 8 }, { 34, 14 }, { 35, 12 }, { 36, 7 }, { 37, 9 }, { 38, 8 },   // 2026-12-10: planning bot lost the gate lesson with 1-5 left at 9 ducks   // real budget, +-1 deg aim noise: 13 lost with 2 left, 11 lost with 4 left -> 14 each
     };
     // (3-star par, 2-star par) in shots: ~best bot run / median bot run (clamped to the budget)
     static readonly Dictionary<int, (int, int)> ParTable = new Dictionary<int, (int, int)>
@@ -326,7 +326,7 @@ public static partial class LevelLibrary
         { 6, (2, 3) }, { 7, (4, 5) }, { 8, (2, 3) }, { 9, (2, 3) }, { 10, (3, 4) }, { 11, (3, 4) }, { 12, (2, 3) }, { 13, (2, 3) },
         { 14, (2, 3) }, { 15, (6, 7) }, { 16, (3, 4) }, { 17, (4, 5) }, { 18, (3, 4) }, { 19, (3, 4) }, { 20, (5, 6) }, { 21, (3, 4) },
         { 22, (4, 6) }, { 23, (3, 3) }, { 24, (5, 7) }, { 25, (7, 9) }, { 26, (4, 5) }, { 27, (4, 5) }, { 28, (2, 3) }, { 29, (7, 9) }, { 30, (3, 5) },
-        { 31, (4, 6) }, { 32, (5, 8) }, { 33, (4, 6) }, { 34, (8, 12) }, { 35, (7, 11) }, { 36, (3, 5) },
+        { 31, (4, 6) }, { 32, (5, 8) }, { 33, (4, 6) }, { 34, (8, 12) }, { 35, (7, 11) }, { 36, (3, 5) }, { 37, (3, 4) }, { 38, (5, 7) },
     };
 
     static LevelDef L(int moves, string hint, params (float x, float y, string k)[] ducks)
